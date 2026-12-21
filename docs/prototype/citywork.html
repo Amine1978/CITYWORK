@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>CITYWORK – Gestion du centre</title>
+<meta name="claude:search" content="Application de gestion et de facturation pour un centre de domiciliation et espace coworking. On y suit les clients, le courrier reçu, les réservations de salles et les factures avec TVA. Interface sobre en français, données gardées dans le navigateur. Proche d'un logiciel de back-office pour coworking.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Public+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef1ee;--card:#fff;--ink:#16252b;--mute:#5d6e73;--line:#d5ddda;--main:#0e5a5c;--main-t:#e0efee;--warn:#b4630c;--warn-t:#fbeedc;--ok:#2d7a43;--ok-t:#e1f2e5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1d;--card:#172529;--ink:#e6eeee;--mute:#92a6a9;--line:#2a3d41;--main:#5fc0bd;--main-t:#183b3c;--warn:#f0a54f;--warn-t:#3d2c14;--ok:#6fcf8a;--ok-t:#17341f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a1d;--card:#172529;--ink:#e6eeee;--mute:#92a6a9;--line:#2a3d41;--main:#5fc0bd;--main-t:#183b3c;--warn:#f0a54f;--warn-t:#3d2c14;--ok:#6fcf8a;--ok-t:#17341f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
+.app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+aside{background:var(--main);color:#fff;padding:20px 14px}
+aside h1{font-size:22px;margin:0 8px 18px;color:#fff}
+aside button{display:block;width:100%;text-align:left;background:none;border:0;color:#d7ecea;padding:9px 10px;border-radius:6px;font:inherit;cursor:pointer}
+aside button:hover{background:rgba(255,255,255,.12)}
+aside button.on{background:#fff;color:#0e5a5c;font-weight:600}
+main{padding:24px;max-width:980px;width:100%}
+main h2{font-size:26px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.kpi,.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi b{display:block;font:700 24px "Bricolage Grotesque",system-ui,sans-serif}
+.kpi span{color:var(--mute);font-size:13px}
+.box{margin-bottom:16px;overflow-x:auto}
+.box h3{font-size:17px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px}
+th{color:var(--mute);font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.btn{font:inherit;font-weight:600;background:var(--main);color:var(--card);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+.btn.s{background:var(--main-t);color:var(--main);padding:5px 10px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.tag.due,.tag.recu{background:var(--warn-t);color:var(--warn)}
+.tag.paid,.tag.remis{background:var(--ok-t);color:var(--ok)}
+.msg{color:var(--warn);margin:8px 0 0;min-height:1.2em;font-size:14px}
+.empty{color:var(--mute);padding:8px 0}
+.num{text-align:right}
+.inv{max-width:760px;padding:28px;line-height:1.55}.inv h3{font-size:22px;margin:0 0 14px}.inv table{min-width:0}.inv tr:last-child td{font-size:16px;font-weight:700}
+.inv.classique h3{color:#1f3a5f;border-bottom:3px solid #1f3a5f;padding-bottom:6px}.inv.classique th{background:#1f3a5f;color:#fff}
+.inv.moderne h3{background:#0e7c7b;color:#fff;padding:12px 16px;border-radius:6px}.inv.moderne th{background:#d9efee;color:#0b4f4e}
+.inv.sobre h3{letter-spacing:.18em;text-transform:uppercase;border-bottom:1px solid currentColor;padding-bottom:6px;font-weight:500}.inv.sobre th{background:none;border-bottom:2px solid currentColor}
+@media print{:root:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#999}aside,.noprint{display:none!important}.app{display:block}main{padding:0;max-width:none}.sheet{border:0}}
+@media(max-width:700px){.app{grid-template-columns:1fr}aside{display:flex;flex-wrap:wrap;gap:4px;padding:12px}aside h1{width:100%;margin-bottom:6px}aside button{width:auto}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app"><aside><h1>CITYWORK</h1><nav id="nav"></nav></aside><main id="main"></main></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const F=new Proxy({},{get:(t,k)=>Object.hasOwn(t,k)?t[k]:['Formule supprimée',0]});
+const N={jour:365,semaine:52,mois:12,trimestre:4,semestre:2,année:1};
+let unit='mois';
+const cp=c=>c.px!=null?c.px:F[c.f][1];
+const pu=m=>m*12/N[unit],ulb=u=>u==='année'?'an':u;
+const perOpts=s=>Object.keys(N).map(u=>`<option value="${u}"${u===s?' selected':''}>${u}</option>`).join('');
+const usel=()=>`<div class="box"><label>Afficher les prix par<select onchange="unit=this.value;render()">${perOpts(unit)}</select></label></div>`;
+const SALLE=25,TVA=.19;
+const fmt=n=>n.toLocaleString('fr-TN',{minimumFractionDigits:3,maximumFractionDigits:3})+' TND';
+const uid=()=>Math.random().toString(36).slice(2,8);
+const today=()=>new Date().toISOString().slice(0,10);
+const mois=()=>today().slice(0,7);
+const hrs=(a,b)=>{const m=t=>+t.slice(0,2)*60+ +t.slice(3,5);return(m(b)-m(a))/60};
+function seed(){const m=mois();return{
+clients:[{id:'c1',nom:'Atlas Conseil SARL',contact:'Sami Ben Ali',f:'dom'},{id:'c2',nom:'Studio Médina',contact:'Leila Trabelsi',f:'cow'},{id:'c3',nom:'Nova Digital',contact:'Karim Jaziri',f:'bur'},{id:'c4',nom:'Sahel Import',contact:'Hela Mansour',f:'dom'}],
+courrier:[{id:'m1',cid:'c1',type:'Recommandé',date:today(),st:'recu'},{id:'m2',cid:'c4',type:'Colis',date:today(),st:'recu'},{id:'m3',cid:'c2',type:'Lettre',date:today(),st:'remis'}],
+resa:[{id:'r1',cid:'c3',salle:'Salle A',date:m+'-05',d:'09:00',f:'11:00',fact:false}],
+fac:[{id:'f1',num:'FA-'+m.slice(0,4)+'-0001',cid:'c2',date:today(),per:m,lignes:[['Coworking flex – '+m,250]],ht:250,st:'paid'},{id:'f2',num:'FA-'+m.slice(0,4)+'-0002',cid:'c1',date:today(),per:m,lignes:[['Domiciliation – '+m,90]],ht:90,st:'due'}]}}
+const add=(d,n,u)=>{const x=new Date(d);u==='m'?x.setMonth(x.getMonth()+n):x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const jr=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
+let S={bureaux:[],occup:[],devis:[],centre:[],formules:[],clients:[],courrier:[],resa:[],fac:[]},db=null,last={},st='Connexion à la base de données…',pend=false,adm=true;
+const COLS=['bureaux','occup','devis','centre','formules','clients','courrier','resa','fac'];
+const D=/^\d{4}-\d\d-\d\d$/,T=/^\d\d:\d\d$/,I=/^[\w-]{1,40}$/;
+const OK={
+bureaux:o=>I.test(o.id)&&NM.test(o.nom),
+occup:o=>I.test(o.id)&&I.test(o.cid)&&I.test(o.bur)&&D.test(o.du)&&D.test(o.au)&&o.au>=o.du&&(o.ct===undefined||typeof o.ct==='boolean'),
+devis:o=>I.test(o.id)&&I.test(o.cid)&&/^DV-\d{4}-\d{4}$/.test(o.num)&&D.test(o.date)&&D.test(o.pd)&&D.test(o.pf)&&D.test(o.valid)&&I.test(o.f)&&NM.test(o.nom)&&Number.isFinite(o.px)&&o.px>=0&&Number.isInteger(o.q)&&o.q>=1&&o.q<=120,
+centre:o=>o.id==='fiche'&&['nom','rep','mf','adr','tel','mail','hor'].every(k=>o[k]==null||typeof o[k]==='string')&&(o.modele===undefined||['classique','moderne','sobre'].includes(o.modele))&&(o.extra===undefined||(Array.isArray(o.extra)&&o.extra.length<=30&&o.extra.every(x=>x&&typeof x.k==='string'&&typeof x.v==='string')))&&(o.fil===undefined||(Array.isArray(o.fil)&&o.fil.length<=30&&o.fil.every(x=>x&&['nom','adr','tel','mail'].every(k=>typeof x[k]==='string')))),
+formules:o=>I.test(o.id)&&NM.test(o.nom)&&Number.isFinite(o.prix)&&o.prix>=0&&o.prix<=1e6&&(o.per===undefined||Object.hasOwn(N,o.per))&&(o.maj===undefined||(Number.isFinite(o.maj)&&o.maj>=0&&o.maj<=100))&&(o.bureau===undefined||typeof o.bureau==='boolean'),
+clients:o=>I.test(o.id)&&I.test(o.f)&&D.test(o.e)&&D.test(o.deb)&&typeof o.nom==='string'&&(o.contact==null||typeof o.contact==='string')&&['mf','adr','tel','mail'].every(k=>o[k]==null||typeof o[k]==='string')&&(o.px===undefined||(Number.isFinite(o.px)&&o.px>=0))&&(o.cpt===undefined||(typeof o.cpt==='string'&&/^(\d{3,12})?$/.test(o.cpt))),
+courrier:o=>I.test(o.id)&&I.test(o.cid)&&['Lettre','Recommandé','Colis'].includes(o.type)&&D.test(o.date)&&['recu','remis'].includes(o.st),
+resa:o=>I.test(o.id)&&I.test(o.cid)&&['Salle A','Salle B'].includes(o.salle)&&D.test(o.date)&&T.test(o.d)&&T.test(o.f),
+fac:o=>I.test(o.id)&&I.test(o.cid)&&/^FA-\d{4}-\d{4}$/.test(o.num)&&D.test(o.date)&&/^\d{4}-\d\d$/.test(o.per)&&['due','paid'].includes(o.st)&&Number.isFinite(o.ht)&&(o.rel===undefined||Number.isInteger(o.rel))&&(o.pd===undefined||D.test(o.pd))&&(o.pf===undefined||D.test(o.pf))&&(o.dv===undefined||/^DV-\d{4}-\d{4}$/.test(o.dv))&&(o.mode===undefined||MODES.includes(o.mode))&&(o.dpay===undefined||D.test(o.dpay))&&(o.ref===undefined||(typeof o.ref==='string'&&o.ref.length<=40))&&(o.regl===undefined||(Array.isArray(o.regl)&&o.regl.length<=50&&o.regl.every(x=>x&&D.test(x.d)&&MODES.includes(x.m)&&typeof x.ref==='string'&&x.ref.length<=40&&Number.isFinite(x.a)&&x.a>0&&(x.chq===undefined||(typeof x.chq==='string'&&x.chq.length<=20))&&(x.bq===undefined||(typeof x.bq==='string'&&x.bq.length<=40))&&(x.rap===undefined||D.test(x.rap))&&(x.ech===undefined||D.test(x.ech)))))&&Array.isArray(o.lignes)&&o.lignes.every(l=>Array.isArray(l)&&Number.isFinite(l[1]))};
+const NM=/^[^<>&"]{1,40}$/;
+const syncF=()=>{Object.keys(F).forEach(x=>delete F[x]);S.formules.forEach(o=>{F[o.id]=[o.nom,Math.round(o.prix*N[o.per||'mois']/12*1000)/1000,o.maj||0,!!o.bureau]})};
+const SORT={bureaux:(a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}),occup:(a,b)=>a.du.localeCompare(b.du),devis:(a,b)=>b.num.localeCompare(a.num),centre:()=>0,formules:(a,b)=>a.prix-b.prix,clients:(a,b)=>a.nom.localeCompare(b.nom),courrier:(a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id),resa:()=>0,fac:(a,b)=>b.num.localeCompare(a.num)};
+function save(){if(!db)return;COLS.forEach(k=>S[k].forEach(o=>{const p=k+'/'+o.id,j=JSON.stringify(o);if(last[p]===j)return;last[p]=j;db.doc(p).set(o).catch(e=>{st='Enregistrement refusé ('+((e&&(e.message||e.code))||'erreur')+'). Vos droits sont peut-être en lecture seule.';render()})}))}
+const busy=()=>{const a=document.activeElement;return a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)};
+function refresh(){if(busy())pend=true;else render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!busy()){pend=false;render()}}));
+let view='tb',open=null,msg='';
+const cn=id=>(S.clients.find(c=>c.id===id)||{nom:'?'}).nom;
+const ttc=f=>f.ht*(1+TVA);
+const TIMBRE=1,net=f=>ttc(f)+TIMBRE;
+const MODES=['Espèces','Chèque','Virement bancaire','Carte bancaire','Traite','Autre'];
+let pay=null;
+const histo=f=>f.regl&&f.regl.length?f.regl:(f.st==='paid'?[{d:f.dpay||f.date,m:f.mode||'Autre',ref:f.ref||'',a:net(f)}]:[]);
+const paye=f=>histo(f).reduce((s,x)=>s+x.a,0),reste=f=>f.st==='paid'?0:Math.max(0,Math.round((net(f)-paye(f))*1000)/1000);
+const stI=f=>f.st==='paid'?tag('paid','Payée'):paye(f)>0?tag('due','Partiel : reste '+fmt(reste(f))):tag('due','À payer');
+function syncPay(f){const h=f.regl||[],s=h.reduce((t,x)=>t+x.a,0);f.st=h.length&&s>=net(f)-0.0005?'paid':'due';const l=h[h.length-1];if(l){f.mode=l.m;f.dpay=l.d;f.ref=l.ref}else{delete f.mode;delete f.dpay;delete f.ref}}
+const TPLS={classique:{n:'Classique',acc:'1F3A5F',rgb:[31,58,95]},moderne:{n:'Moderne',acc:'0E7C7B',rgb:[14,124,123]},sobre:{n:'Sobre',acc:'333333',rgb:[51,51,51]}};
+let tpl=null;
+const TP=()=>TPLS[tpl]?tpl:(TPLS[CT().modele]?CT().modele:'classique');
+const opts=()=>S.clients.map(c=>`<option value="${c.id}">${esc(c.nom)}</option>`).join('');
+const val=id=>$('#'+id).value.trim();
+const tag=(c,t)=>`<span class="tag ${c}">${t}</span>`;
+const stF=s=>s==='paid'?tag('paid','Payée'):tag('due','À payer');
+
+function facturer(cid,a){
+ const per=mois(),c=S.clients.find(x=>x.id===cid);
+ if(S.fac.some(f=>f.cid===cid&&f.per===per&&!f.dv))return 0;
+ const l=[[F[c.f][0]+' – '+per,cp(c)]];
+ 
+ S.fac.unshift({id:uid(),num:'FA-'+per.slice(0,4)+'-'+String(a).padStart(4,'0'),cid,date:today(),per,pd:c.deb,pf:c.e,lignes:l,ht:l.reduce((s,x)=>s+x[1],0),st:'due'});
+ return 1}
+async function numeros(n){const ref=db.doc('meta/compteur'),y=today().slice(0,4),h=uid();
+for(let i=0;i<8;i++){const r=await ref.acquire({holder:h,ttlMs:8000});
+if(r.acquired){const s=await ref.get(),d=s.exists?{...s.data()}:{},mx=Math.max(0,...S.fac.filter(f=>f.num.startsWith('FA-'+y)).map(f=>+f.num.slice(-4))),a=Math.max(Number(d[y])||0,mx);d[y]=a+n;await ref.set(d);return a+1}
+await new Promise(r=>setTimeout(r,400+Math.random()*600))}
+throw new Error('compteur occupé, réessayez')}
+async function emettre(cs){if(!db){msg='Base de données indisponible.';return go('fa')}
+const todo=cs.filter(c=>!S.fac.some(f=>f.cid===c.id&&f.per===mois()&&!f.dv));
+if(!todo.length){msg='Déjà facturé pour '+mois()+'.';return go('fa')}
+try{const a=await numeros(todo.length);todo.forEach((c,i)=>facturer(c.id,a+i));save();msg=todo.length+' facture(s) créée(s) pour '+mois()+'.'}catch(e){msg='Numérotation impossible : '+((e&&(e.message||e.code))||'erreur')}
+go('fa')}
+const facturerTous=()=>emettre(S.clients);
+const facturerUn=id=>emettre(S.clients.filter(c=>c.id===id));
+async function addClient(){const nom=val('cn');if(!nom){msg='Saisissez la raison sociale.';return render()}const o={mf:val('cm'),cpt:val('cq'),adr:val('ca'),tel:val('cp'),mail:val('cx')};if(o.mail&&!/^\S+@\S+\.\S+$/.test(o.mail)){msg='Adresse e-mail invalide.';return render()}if(o.cpt&&!/^\d{3,12}$/.test(o.cpt)){msg='Compte comptable invalide : 3 à 12 chiffres, par exemple 411001.';return render()}const dd=val('cd'),de=val('ce');if(!D.test(dd)||!D.test(de)||de<dd){msg='Période invalide : indiquez un début et une fin, la fin après le début.';return render()}
+ const ct0=val('cc'),fo0=$('#cf').value,bs0=$('#cb')?$('#cb').value:'',hb0=!!$('#cb');
+if(o.cpt){const d0=S.clients.find(c=>c.cpt===o.cpt);if(d0){msg='Ce compte est déjà attribué à '+d0.nom+'.';return render()}}
+if(o.cpt&&o.cpt===sg&&db){try{o.cpt=String(await numCpt())}catch(e){msg='Compteur de comptes indisponible : '+((e&&(e.message||e.code))||'erreur');return render()}}
+const nc={id:uid(),nom,contact:ct0,...o,f:fo0,deb:dd,e:de};
+const needB=!!F[fo0][3]&&hb0&&S.bureaux.some(b=>!S.occup.some(x=>x.bur===b.id&&x.du<=de&&dd<=x.au));
+if(needB&&!bs0){msg='Cette formule réserve un bureau : choisissez un bureau libre pour la période.';return render()}
+if(bs0){const er=linkBureau(nc,bs0);if(er){msg=er;return render()}}
+S.clients.push(nc);msg='';save();render()}
+function addCourrier(){if(!S.clients.length)return;S.courrier.unshift({id:uid(),cid:$('#mc').value,type:$('#mt').value,date:today(),st:'recu'});save();render()}
+function remis(id){S.courrier.find(m=>m.id===id).st='remis';save();render()}
+function addResa(){
+ const r={id:uid(),cid:$('#rc').value,salle:$('#rs').value,date:val('rd'),d:val('rh'),f:val('rf'),fact:false};
+ if(!r.date||!r.d||!r.f||hrs(r.d,r.f)<=0){msg='Renseignez la date et des horaires valides.';return render()}
+ if(S.resa.some(x=>x.salle===r.salle&&x.date===r.date&&x.d<r.f&&r.d<x.f)){msg=r.salle+' est déjà réservée sur ce créneau.';return render()}
+ S.resa.push(r);msg='';save();render()}
+function payer(id){pay=id;render();window.scrollTo(0,0)}
+function payBox(){const f=adm&&S.fac.find(x=>x.id===pay);if(!f)return'';
+return`<div class="box noprint"><h3>Règlements de la facture ${f.num}</h3><p>Net à payer : ${fmt(net(f))} · Réglé : ${fmt(paye(f))} · Reste : ${fmt(reste(f))}</p><div class="row"><label>Mode de règlement<select id="pm" onchange="const c=this.value==='Chèque'||this.value==='Traite';$('#lq').style.display=$('#lb').style.display=c?'flex':'none';$('#le').style.display=this.value==='Traite'?'flex':'none'">${MODES.map(m=>`<option>${m}</option>`).join('')}</select></label><label>Date de règlement<input id="pd_" type="date" value="${today()}"></label><label>Référence (n° chèque, virement…)<input id="pr" maxlength="40" value=""></label><label id="lq" style="display:none">N° du chèque / de la traite<input id="pq" maxlength="20" style="width:130px"></label><label id="lb" style="display:none">Banque<input id="pb" maxlength="40"></label><label id="le" style="display:none">Échéance de la traite<input id="pe" type="date"></label><label>Montant (TND)<input id="pa" type="number" min="0" step="0.001" value="${reste(f)||''}" style="width:110px"></label><button class="btn" onclick="confirmPay()">Ajouter le règlement</button><button class="btn s" onclick="pay=null;render()">Fermer</button></div><p class="msg" id="pmsg"></p>${histTable(f)}</div>`}
+const histTable=f=>{const h=histo(f);return h.length?`<table><tr><th>Date</th><th>Mode</th><th>Référence</th><th class="num">Montant</th><th></th></tr>${h.map((x,i)=>`<tr><td>${fd(x.d)}</td><td>${esc(x.m)}</td><td>${esc(x.ref||'')}${x.bq?' – '+esc(x.bq):''}${x.rap?' '+tag('paid','Rapproché le '+fd(x.rap)):''}</td><td class="num">${fmt(x.a)}</td><td><button class="btn s" onclick="delRegl(${i})">Supprimer</button></td></tr>`).join('')}</table>`:'<p class="empty">Aucun règlement enregistré.</p>'};
+function delRegl(i){const f=S.fac.find(x=>x.id===pay);if(!f)return;const h=histo(f).map(x=>({...x}));h.splice(i,1);f.regl=h;syncPay(f);save();render()}
+function confirmPay(){const f=S.fac.find(x=>x.id===pay),m=$('#pmsg'),dt=val('pd_'),md=$('#pm').value;if(!f)return;
+if(!D.test(dt)){m.textContent='Indiquez une date de règlement valide.';return}
+const chq=val('pq'),bq=val('pb');if((md==='Chèque'||md==='Traite')&&!chq){m.textContent='Indiquez le numéro du chèque ou de la traite.';return}const ech=md==='Traite'?val('pe'):'';
+const a=Math.round(Number(val('pa'))*1000)/1000;if(!Number.isFinite(a)||a<=0){m.textContent='Indiquez un montant supérieur à 0.';return}if(a>reste(f)+0.0005){m.textContent='Le montant dépasse le reste à payer ('+fmt(reste(f))+').';return}
+f.regl=histo(f).map(x=>({...x,m:MODES.includes(x.m)?x.m:'Autre'}));f.regl.push({d:dt,m:md,ref:md==='Chèque'?('Chq '+chq).slice(0,40):md==='Traite'?('Trt '+chq).slice(0,40):val('pr'),a,...(md==='Chèque'||md==='Traite'?{chq,bq,...(ech?{ech}:{})}:{})});syncPay(f);save();render()}
+function voir(id){dvo=null;open=open===id?null:id;render()}
+function go(v){cdr=null;dvf=false;dvo=null;dcl=null;view=v;if(v!=='fa')open=null;render()}
+
+const V={
+tb(){const m=mois(),du=S.fac.filter(f=>f.st==='due');
+ return`<h2>Tableau de bord</h2><div class="kpis">
+ <div class="kpi"><b>${S.clients.length}</b><span>Clients actifs</span></div>
+ <div class="kpi"><b>${fmt(S.fac.filter(f=>f.per===m).reduce((s,f)=>s+ttc(f),0))}</b><span>Facturé ce mois (TTC)</span></div>
+ <div class="kpi"><b>${fmt(du.reduce((s,f)=>s+reste(f),0))}</b><span>Impayés</span></div>
+ <div class="kpi"><b>${S.courrier.filter(x=>x.st==='recu').length}</b><span>Courriers à remettre</span></div><div class="kpi"><b>${S.clients.filter(c=>jr(c.e,today())<=30).length}</b><span>Contrats à renouveler (30 j)</span></div><div class="kpi"><b>${eaRows().length}</b><span>Chèques et traites à encaisser</span></div></div>
+ <div class="box"><h3>Factures en attente de paiement</h3>${du.length?`<table><tr><th>N°</th><th>Client</th><th class="num">Reste à payer</th><th></th></tr>${du.map(f=>`<tr><td>${f.num}</td><td>${esc(cn(f.cid))}</td><td class="num">${fmt(reste(f))}</td><td>${adm?`<button class="btn s" onclick="payer('${f.id}')">Régler</button>`:''}</td></tr>`).join('')}</table>`:'<p class="empty">Aucun impayé.</p>'}</div>`},
+cl(){return`<h2>Clients</h2><div class="box"${adm?'':' hidden'}><h3>Nouveau client</h3><div class="row">
+ <label>Raison sociale<input id="cn"></label><label>Contact<input id="cc"></label><label>Matricule fiscal / CIN<input id="cm" maxlength="40"></label><label>N° de compte comptable client<input id="cq" maxlength="12" placeholder="411001" inputmode="numeric" value="${(sg=nextCpt())}"></label><label>Adresse<input id="ca" maxlength="120"></label><label>Téléphone<input id="cp" type="tel" maxlength="30"></label><label>E-mail<input id="cx" type="email" maxlength="80"></label>
+ <label>Formule<select id="cf">${Object.entries(F).map(([k,v])=>`<option value="${k}">${v[0]} – ${fmt(pu(v[1]))} / ${ulb(unit)}</option>`).join('')}</select></label>
+ <label>Afficher les prix par<select onchange="chUnit(this.value)">${perOpts(unit)}</select></label>
+ <label>Début de la période<input id="cd" type="date" value="${today()}" onchange="refBur()"></label><label>Fin de la période<input id="ce" type="date" value="${add(today(),12,'m')}" onchange="refBur()"></label><label>Bureau (si la formule en réserve un)<select id="cb">${bureauOpts(today(),add(today(),12,'m'),'','')}</select></label>
+ <button class="btn" onclick="addClient()">Ajouter le client</button></div><p class="msg">${esc(msg)}</p></div>
+ ${delBox()}${ecForm()}<div class="box"><table><tr><th>Client</th><th>Contact</th><th>Coordonnées</th><th>Formule</th><th class="num">HT</th><th></th></tr>${S.clients.map(c=>`<tr><td>${esc(c.nom)}</td><td>${esc(c.contact||'')}</td><td>${[c.mf,c.adr,c.tel,c.mail,c.cpt&&'Compte : '+c.cpt].filter(Boolean).map(x=>esc(x)).join('<br>')}</td><td>${adm?`<select onchange="setF('${c.id}',this.value)">${Object.entries(F).map(([k,v])=>`<option value="${k}"${k===c.f?' selected':''}>${v[0]}</option>`).join('')}</select>`:F[c.f][0]}</td><td class="num">${fmt(pu(cp(c)))}</td><td>${adm?`<button class="btn s" onclick="ec='${c.id}';dcl=null;render()">Modifier</button> <button class="btn s" onclick="facturerUn('${c.id}')">Facturer ${mois()}</button> <button class="btn s" onclick="dcl='${c.id}';ec=null;render()">Supprimer</button>`:''}</td></tr>`).join('')}</table></div>`},
+co(){return`<h2>Courrier et colis</h2><div class="box"><h3>Enregistrer une réception</h3><div class="row">
+ <label>Destinataire<select id="mc">${opts()}</select></label>
+ <label>Type<select id="mt"><option>Lettre</option><option>Recommandé</option><option>Colis</option></select></label>
+ <button class="btn" onclick="addCourrier()">Enregistrer</button></div></div>
+ <div class="box"><table><tr><th>Date</th><th>Client</th><th>Type</th><th>Statut</th><th></th></tr>${S.courrier.map(m=>`<tr><td>${m.date}</td><td>${esc(cn(m.cid))}</td><td>${m.type}</td><td>${tag(m.st,m.st==='recu'?'À remettre':'Remis')}</td><td>${m.st==='recu'?`<button class="btn s" onclick="remis('${m.id}')">Marquer remis</button>`:''}</td></tr>`).join('')}</table></div>`},
+reOld(){const l=[...S.resa].sort((a,b)=>(a.date+a.d).localeCompare(b.date+b.d));
+ return`<h2>Réservations de salles</h2><div class="box"><h3>Nouvelle réservation (${SALLE} TND/h HT)</h3><div class="row">
+ <label>Client<select id="rc">${opts()}</select></label><label>Salle<select id="rs"><option>Salle A</option><option>Salle B</option></select></label>
+ <label>Date<input id="rd" type="date" value="${today()}"></label><label>Début<input id="rh" type="time" value="09:00"></label><label>Fin<input id="rf" type="time" value="10:00"></label>
+ <button class="btn" onclick="addResa()">Réserver</button></div><p class="msg">${esc(msg)}</p></div>
+ <div class="box"><table><tr><th>Date</th><th>Horaire</th><th>Salle</th><th>Client</th><th>Facturée</th></tr>${l.map(r=>`<tr><td>${r.date}</td><td>${r.d}–${r.f}</td><td>${r.salle}</td><td>${esc(cn(r.cid))}</td><td>${r.fact?'Oui':'Non'}</td></tr>`).join('')}</table></div>`},
+fa(){const f0=S.fac.find(f=>f.id===open);
+ return`<h2 class="noprint">Factures</h2><div class="box noprint"><div class="row"><button class="btn" onclick="facturerTous()">Facturer tous les abonnements de ${mois()}</button><button class="btn" onclick="dvf=true;dvo=null;open=null;render()">Devis</button></div><div class="row" style="margin-top:12px"><label>Du<input id="xd" type="date" value="${mois()}-01"></label><label>Au<input id="xa" type="date" value="${today()}"></label><button class="btn s" onclick="xlsOut()">Export Excel de l'état de la facturation</button></div><p class="msg">${esc(msg)}</p></div>
+ ${dvForm()}${dvSheet()}${invSheet(f0)}${false?`<div class="box sheet"><h3>Facture ${f0.num}</h3><p>${esc(cn(f0.cid))}${(cl=>cl?[cl.mf&&'MF/CIN : '+cl.mf,cl.adr,cl.tel,cl.mail].filter(Boolean).map(x=>'<br>'+esc(x)).join(''):'')(S.clients.find(c=>c.id===f0.cid))}<br>Émise le ${f0.date}, échéance le ${add(f0.date,15)}<br>${esc(CT().nom||'CITYWORK')}${[CT().adr,CT().tel,CT().mail,CT().mf&&'MF : '+CT().mf].filter(Boolean).map(x=>', '+esc(x)).join('')}</p><div class="noprint row" style="margin:8px 0">${dbar('facture-'+f0.num)}</div><table><tr><th>Désignation</th><th class="num">HT</th></tr>${f0.lignes.map((l,i)=>`<tr><td>${esc(l[0])}${i?'':' – Période : du '+(f0.pd||(S.clients.find(c=>c.id===f0.cid)||{}).deb||'?')+' au '+(f0.pf||(S.clients.find(c=>c.id===f0.cid)||{}).e||'?')}</td><td class="num">${fmt(l[1])}</td></tr>`).join('')}<tr><td>Total HT</td><td class="num">${fmt(f0.ht)}</td></tr><tr><td>TVA 19 %</td><td class="num">${fmt(f0.ht*TVA)}</td></tr><tr><td><b>Total TTC</b></td><td class="num"><b>${fmt(ttc(f0))}</b></td></tr></table></div>`:''}
+ <div class="box noprint"><table><tr><th>N°</th><th>Date</th><th>Client</th><th class="num">TTC</th><th>Statut</th><th></th></tr>${S.fac.map(f=>`<tr><td>${f.num}</td><td>${f.date}</td><td>${esc(cn(f.cid))}</td><td class="num">${fmt(ttc(f))}</td><td>${stI(f)}</td><td><button class="btn s" onclick="voir('${f.id}')">Détail</button> ${adm?`<button class="btn s" onclick="payer('${f.id}')">${f.st==='due'&&!paye(f)?'Régler':'Règlements'}</button>`:''}</td></tr>`).join('')}</table></div>${dvList()}`},
+ct(){return`<h2 class="noprint">Contrats</h2><p class="msg noprint">${esc(msg)}</p>${docSheet()}<div class="box noprint"><table><tr><th>Client</th><th>Formule</th><th>Bureau</th><th class="num">HT / mois</th><th>Début</th><th>Échéance</th><th>Statut</th><th></th></tr>${[...S.clients].sort((a,b)=>a.e.localeCompare(b.e)).map(c=>{const j=jr(c.e,today());return`<tr><td>${esc(c.nom)}</td><td>${F[c.f][0]}</td><td>${esc(bureauOf(c)||'—')}</td><td class="num">${fmt(cp(c))}</td><td>${c.deb}</td><td>${c.e}</td><td>${j<0?tag('due','Expiré depuis '+-j+' j'):j<=30?tag('due','Expire dans '+j+' j'):tag('paid','Actif')}</td><td><button class="btn s" onclick="renew('${c.id}')">Renouveler 12 mois${F[c.f][2]?' (+'+F[c.f][2]+' %)':''}</button> <button class="btn s" onclick="dk='contrat';dc='${c.id}';render()">Établir contrat</button> <button class="btn s" onclick="dk='attest';dc='${c.id}';render()">Attestation de domiciliation</button></td></tr>`}).join('')}</table></div>`},
+rl(){const du=S.fac.filter(f=>f.st==='due'),f0=du.find(f=>f.id===ro);
+return`<h2>Relances d'impayés</h2><div class="box"><p class="empty">Échéance : 15 jours après la date de facture. Le ton du message dépend du nombre de relances déjà envoyées.</p>${du.length?`<table><tr><th>N°</th><th>Client</th><th class="num">Reste à payer</th><th>Retard</th><th>Relances</th><th></th></tr>${du.map(f=>{const j=jr(today(),add(f.date,15));return`<tr><td>${f.num}</td><td>${esc(cn(f.cid))}</td><td class="num">${fmt(reste(f))}</td><td>${j>0?tag('due',j+' j'):'Non échue'}</td><td>${f.rel||0}</td><td><button class="btn s" onclick="ro='${f.id}';render()">Préparer la relance</button></td></tr>`}).join('')}</table>`:'<p class="empty">Aucun impayé.</p>'}</div>${f0?`<div class="box"><h3>Relance niveau ${Math.min((f0.rel||0)+1,3)} : ${esc(cn(f0.cid))}</h3><textarea readonly style="width:100%;min-height:210px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)">${esc(txt(f0))}</textarea><p><button class="btn" onclick="sent('${f0.id}')">Marquer comme envoyée</button></p></div>`:''}`},
+po(){if(!S.clients.length)return'<h2>Portail client</h2><p class="empty">Aucun client.</p>';pc=S.clients.some(c=>c.id===pc)?pc:S.clients[0].id;const c=S.clients.find(x=>x.id===pc),j=jr(c.e,today()),mine=S.courrier.filter(m=>m.cid===pc),rs=S.occup.filter(r=>r.cid===pc);
+return`<h2>Portail client</h2><div class="box"><label>Espace de<select onchange="pc=this.value;msg='';render()">${S.clients.map(x=>`<option value="${x.id}"${x.id===pc?' selected':''}>${esc(x.nom)}</option>`).join('')}</select></label></div>
+<div class="box"><h3>Bonjour ${esc(c.contact||c.nom)}</h3><p>Formule ${F[c.f][0]}, contrat jusqu'au ${c.e} (${j<0?'expiré':j+' jours restants'}).</p></div>
+<div class="box"><h3>Mon courrier</h3>${mine.length?`<table><tr><th>Date</th><th>Type</th><th>Statut</th></tr>${mine.map(m=>`<tr><td>${m.date}</td><td>${m.type}</td><td>${tag(m.st,m.st==='recu'?'À retirer au centre':'Remis')}</td></tr>`).join('')}</table>`:'<p class="empty">Aucun courrier.</p>'}</div>
+<div class="box"><h3>Mes factures</h3><table><tr><th>N°</th><th>Date</th><th class="num">TTC</th><th>Statut</th><th></th></tr>${S.fac.filter(f=>f.cid===pc).map(f=>`<tr><td>${f.num}</td><td>${f.date}</td><td class="num">${fmt(ttc(f))}</td><td>${stI(f)}</td><td><button class="btn s" onclick="open='${f.id}';go('fa')">Voir / PDF</button></td></tr>`).join('')}</table></div>
+<div class="box"><h3>Mes bureaux</h3>${rs.length?rs.map(r=>`<div>${esc(bn(r.bur))} : du ${fd(r.du)} au ${fd(r.au)}</div>`).join(''):`<p class="empty">Aucune réservation de bureau.</p>`}</div>`},
+fm(){return`<h2>Formules d'abonnement</h2><div class="box"><h3>Nouvelle formule</h3><div class="row"><label>Nom<input id="fn" maxlength="40"></label><label>Prix HT (TND)<input id="fp" type="number" min="0" step="0.001"></label><label>Par<select id="fq">${perOpts('mois')}</select></label><label>Majoration annuelle (%)<input id="fj" type="number" min="0" max="100" step="0.1" value="0" style="width:90px"></label><label style="flex-direction:row;align-items:center;gap:6px"><input id="fk" type="checkbox"> Réserve un bureau</label><button class="btn" onclick="addFormule()">Ajouter la formule</button></div><p class="msg">${esc(msg)}</p></div>
+<div class="box"><table><tr><th>Nom</th><th>Prix HT</th><th>Par</th><th>Majoration annuelle %</th><th>Réserve un bureau</th><th>Clients</th><th></th></tr>${S.formules.map(f=>`<tr><td><input id="n_${f.id}" value="${f.nom}" maxlength="40"></td><td><input id="p_${f.id}" type="number" min="0" step="0.001" value="${f.prix}" style="width:100px"></td><td><select id="q_${f.id}">${perOpts(f.per||'mois')}</select></td><td><input id="j_${f.id}" type="number" min="0" max="100" step="0.1" value="${f.maj||0}" style="width:80px"></td><td><input id="k_${f.id}" type="checkbox"${f.bureau?' checked':''}></td><td>${S.clients.filter(c=>c.f===f.id).length}</td><td><button class="btn s" onclick="saveFormule('${f.id}')">Enregistrer</button> <button class="btn s" onclick="delFormule('${f.id}')">Supprimer</button></td></tr>`).join('')}</table><p class="empty">Un changement de prix s'applique aux prochaines factures. Les factures déjà émises ne changent pas. La facturation reste mensuelle : elle utilise l'équivalent par mois du prix saisi.</p></div>`},
+cs(){const c=cdr||CT(),ex=c.extra||[],fl=c.fil||[],t=(id,l,v,m,ty)=>`<label>${l}<input id="${id}" value="${esc(v||'')}" maxlength="${m}"${ty?` type="${ty}"`:''} style="min-width:240px"></label>`;
+return`<h2>Fiche coworking space</h2><div class="box"><div class="row">${t('csn','Raison sociale / nom du centre',c.nom,80)}${t('csr','Représentant légal',c.rep,60)}${t('csm','Matricule fiscal',c.mf,40)}${t('csa','Adresse',c.adr,160)}${t('cst','Téléphone',c.tel,30,'tel')}${t('csx','E-mail',c.mail,80,'email')}${t('csh',"Horaires d'ouverture",c.hor,80)}</div><h3 style="margin-top:16px">Autres informations</h3>${ex.map((x,i)=>`<div class="row xr" style="margin-bottom:8px"><label>Intitulé<input class="xk" value="${esc(x.k)}" maxlength="40"></label><label>Information<input class="xv" value="${esc(x.v)}" maxlength="160" style="min-width:260px"></label><button class="btn s" onclick="delRow('extra',${i})">Supprimer</button></div>`).join('')}<p><button class="btn s" onclick="addRow('extra')">Ajouter d'autres informations</button></p><h3 style="margin-top:16px">Filiales</h3>${fl.map((x,i)=>`<div class="row fr" style="margin-bottom:8px"><label>Nom de la filiale<input class="fn_" value="${esc(x.nom)}" maxlength="80"></label><label>Adresse<input class="fa_" value="${esc(x.adr)}" maxlength="160"></label><label>Téléphone<input class="ft_" type="tel" value="${esc(x.tel)}" maxlength="30"></label><label>E-mail<input class="fm_" type="email" value="${esc(x.mail)}" maxlength="80"></label><button class="btn s" onclick="delRow('fil',${i})">Supprimer</button></div>`).join('')}<p><button class="btn s" onclick="addRow('fil')">Ajouter d'autres filiales</button></p><p><button class="btn" onclick="saveCentre()">Enregistrer</button></p><p class="msg" id="smsg"></p><p class="empty">Ces informations sont reprises sur les factures, les contrats et les attestations de domiciliation.</p></div>`},
+jr(){const d1=jf||mois()+'-01',d2=jt||today(),L=jrRows(d1,d2,jm),tot=L.reduce((s,x)=>s+x.a,0),bm={};L.forEach(x=>{const b=bm[x.m]||(bm[x.m]={n:0,a:0});b.n++;b.a+=x.a});
+return`<h2>Journal de caisse</h2><div class="box"><div class="row"><label>Du<input type="date" value="${d1}" onchange="jf=this.value;render()"></label><label>Au<input type="date" value="${d2}" onchange="jt=this.value;render()"></label><label>Mode<select onchange="jm=this.value;render()"><option value="">Tous les modes</option>${MODES.map(m=>`<option${m===jm?' selected':''}>${m}</option>`).join('')}</select></label><button class="btn s" onclick="jrOut()">Export Excel</button></div><p class="msg">${esc(msg)}</p></div>
+<div class="box"><h3>Total par mode de règlement</h3><table><tr><th>Mode</th><th class="num">Nb</th><th class="num">Montant</th></tr>${Object.keys(bm).map(k=>`<tr><td>${esc(k)}</td><td class="num">${bm[k].n}</td><td class="num">${fmt(bm[k].a)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="num">${L.length}</td><td class="num"><b>${fmt(tot)}</b></td></tr></table></div>
+<div class="box"><h3>Détail des règlements</h3>${L.length?`<table><tr><th>Date</th><th>Mode</th><th>Référence</th><th>Facture</th><th>Client</th><th class="num">Montant</th></tr>${L.map(x=>`<tr><td>${fd(x.d)}</td><td>${esc(x.m)}</td><td>${esc(x.ref||'')}${x.bq?' – '+esc(x.bq):''}</td><td>${x.f.num}</td><td>${esc(cn(x.f.cid))}</td><td class="num">${fmt(x.a)}</td></tr>`).join('')}</table>`:'<p class="empty">Aucun règlement sur cette période.</p>'}</div>`},
+rb(){const op=S.fac.filter(f=>f.st==='due'&&reste(f)>0);
+return`<h2>Rapprochement bancaire</h2><div class="box"><p class="empty">Collez les crédits de votre relevé, une ligne par opération, au format <b>date;libellé;montant</b> (exemple : 12/12/2026;VIR ATLAS FA-2026-0002;90,000), ou chargez le relevé Excel (.xls, .xlsx) ou CSV de votre banque, avec les colonnes Date opération, Libellé opération, Réf. valeur, COMPTE, Débit et Crédit. Seuls les crédits des comptes clients (411…) sont analysés.</p><textarea id="bk" style="width:100%;min-height:130px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)">${esc(bkTxt)}</textarea><div class="row" style="margin-top:8px"><button class="btn" onclick="bkParse()">Analyser</button><label>Fichier relevé (Excel ou CSV)<input type="file" accept=".xls,.xlsx,.csv,.txt" onchange="bkFile(this)"></label>${bank.some(l=>!l.done)?`<button class="btn s" onclick="bkAll()">Valider toutes les suggestions</button>`:''}</div><p class="msg" id="bmsg">${esc(bkErr)}</p></div>${bank.length?`<div class="box"><table><tr><th>Date</th><th>Libellé</th><th class="num">Montant</th><th>État</th><th>Facture</th></tr>${bank.map((l,i)=>{const mt=l.done?{st:'done'}:bkMatch(l);const act=mt.st==='done'?tag('paid','Enregistré'):mt.st==='dup'?tag('paid','Déjà enregistré'):mt.st==='chq'?`${esc(mt.f.num)} <button class="btn s" onclick="bkOk(${i})">Rapprocher</button>`:`<select id="bs${i}"><option value="">— Choisir une facture —</option>${op.map(f=>`<option value="${f.id}"${mt.f&&mt.f.id===f.id?' selected':''}>${f.num} – ${esc(cn(f.cid))} – reste ${fmt(reste(f))}</option>`).join('')}</select> <button class="btn s" onclick="bkOk(${i})">Valider</button>`;return`<tr><td>${fd(l.d)}</td><td>${esc(l.lib)} <span class="empty">(${esc(l.m||'Virement bancaire')})</span></td><td class="num">${fmt(l.a)}</td><td>${mt.st==='ok'?tag('paid','Suggestion'):mt.st==='chq'?tag('paid','Chèque saisi'):mt.st==='none'?tag('due','Non rapproché'):''}</td><td>${act}</td></tr>`}).join('')}</table></div>`:''}`},
+ea(){const L=eaRows(),tot=L.reduce((s,x)=>s+x.a,0),nl=L.filter(x=>x.late).length;
+return`<h2>Chèques et traites à encaisser</h2><div class="kpis"><div class="kpi"><b>${L.length}</b><span>En attente d'encaissement</span></div><div class="kpi"><b>${fmt(tot)}</b><span>Montant total</span></div><div class="kpi"><b>${nl}</b><span>En retard</span></div></div>
+<div class="box"><div class="row"><label>Retard après (jours)<input type="number" min="1" max="90" value="${ejours}" style="width:90px" onchange="ejours=Math.max(1,Number(this.value)||10);render()"></label><button class="btn s" onclick="eaOut()">Export Excel</button></div><p class="empty">Un chèque est en retard au-delà de ce délai depuis sa réception. Une traite est en retard quand son échéance est dépassée. Le rapprochement bancaire retire automatiquement les chèques et traites trouvés sur le relevé.</p><p class="msg">${esc(msg)}</p></div>
+<div class="box">${L.length?`<table><tr><th>Reçu le</th><th>Mode</th><th>N°</th><th>Banque</th><th>Échéance</th><th>Facture</th><th>Client</th><th class="num">Montant</th><th>Situation</th><th></th></tr>${L.map(x=>`<tr><td>${fd(x.d)}</td><td>${esc(x.m)}</td><td>${esc(x.chq||'—')}</td><td>${esc(x.bq||'')}</td><td>${x.ech?fd(x.ech):''}</td><td>${x.f.num}</td><td>${esc(cn(x.f.cid))}</td><td class="num">${fmt(x.a)}</td><td>${x.ech2!==null?(x.ech2>0?tag('due','Échue depuis '+x.ech2+' j'):tag('paid','Échéance dans '+(-x.ech2)+' j')):(x.late?tag('due',x.age+' j, en retard'):tag('paid',x.age+' j'))}</td><td><button class="btn s" onclick="eaDone('${x.f.id}',${x.i})">Marquer encaissé</button></td></tr>`).join('')}</table>`:`<p class="empty">Aucun chèque ni traite en attente d'encaissement.</p>`}</div>`},
+re(){const dt=rsd||today(),bs=S.bureaux,occ=b=>S.occup.find(o=>o.bur===b.id&&o.du<=dt&&dt<=o.au),nxt=b=>S.occup.filter(o=>o.bur===b.id&&o.du>dt).sort((a,c)=>a.du.localeCompare(c.du))[0],nO=bs.filter(b=>occ(b)).length;
+const stt=o=>o.du>today()?tag('due','À venir'):o.au<today()?tag('paid','Terminée'):tag('paid','En cours');
+return`<h2>Réservations de bureaux</h2><div class="kpis"><div class="kpi"><b>${bs.length}</b><span>Bureaux</span></div><div class="kpi"><b>${nO}</b><span>Occupés</span></div><div class="kpi"><b>${bs.length-nO}</b><span>Vides</span></div><div class="kpi"><b>${bs.length?Math.round(nO*100/bs.length):0} %</b><span>Taux d'occupation</span></div></div>
+<div class="box"><div class="row"><label>Situation au<input type="date" value="${dt}" onchange="rsd=this.value;render()"></label></div></div>
+${adm?bureauxBox():''}
+<div class="box"><h3>Nouvelle réservation</h3>${bs.length&&S.clients.length?`<div class="row"><label>Client<select id="oc">${opts()}</select></label><label>Bureau<select id="ob">${bs.map(b=>`<option value="${b.id}">${b.nom}</option>`).join('')}</select></label><label>Du<input id="od" type="date" value="${today()}"></label><label>Au<input id="oa" type="date" value="${add(today(),12,'m')}"></label><button class="btn" onclick="addOcc()">Réserver</button></div><p class="msg" id="om"></p>`:`<p class="empty">Ajoutez au moins un bureau et un client pour réserver.</p>`}</div>
+<div class="box"><h3>État des bureaux au ${fd(dt)}</h3>${bs.length?`<table><tr><th>Bureau</th><th>État</th><th>Occupant</th><th>Période</th><th>Prochaine réservation</th></tr>${bs.map(b=>{const o=occ(b),n=nxt(b);return`<tr><td>${b.nom}</td><td>${o?tag('due','Occupé'):tag('paid','Vide')}</td><td>${o?esc(cn(o.cid)):''}</td><td>${o?'du '+fd(o.du)+' au '+fd(o.au):''}</td><td>${n?esc(cn(n.cid))+', à partir du '+fd(n.du):'—'}</td></tr>`}).join('')}</table>`:`<p class="empty">Aucun bureau.</p>`}</div>
+<div class="box"><h3>Réservations</h3>${S.occup.length?`<table><tr><th>Bureau</th><th>Client</th><th>Du</th><th>Au</th><th>Statut</th><th></th></tr>${S.occup.map(o=>`<tr><td>${esc(bn(o.bur))}</td><td>${esc(cn(o.cid))}</td><td>${fd(o.du)}</td><td>${fd(o.au)}</td><td>${stt(o)}${o.ct?' '+tag('paid','Contrat'):''}</td><td><button class="btn s" onclick="delOcc('${o.id}')">Libérer</button></td></tr>`).join('')}</table>`:`<p class="empty">Aucune réservation.</p>`}</div>`}
+};
+let ro=null,pc=null,ec=null,dk=null,dc=null;
+let ejours=10,rsd='';
+const curOcc=c=>S.occup.filter(o=>o.cid===c.id&&o.ct).sort((a,b)=>b.au.localeCompare(a.au))[0];
+const bureauOf=c=>{const o=curOcc(c);return o?bn(o.bur):''};
+const bureauOpts=(du,au,sel,cid)=>'<option value="">— Aucun —</option>'+S.bureaux.filter(b=>D.test(du)&&D.test(au)&&au>=du&&!S.occup.some(o=>o.bur===b.id&&o.cid!==cid&&o.du<=au&&du<=o.au)).map(b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${b.nom}</option>`).join('');
+function refBur(sel){const s=$('#cb');if(!s)return;s.innerHTML=bureauOpts(val('cd'),val('ce'),sel!==undefined?sel:s.value,'')}
+function delOccQ(id){if(db)db.doc('occup/'+id).delete().catch(()=>{});S.occup=S.occup.filter(o=>o.id!==id);delete last['occup/'+id]}
+function linkBureau(c,bid,dry){const cur=curOcc(c);
+if(bid){const x=S.occup.find(o=>o.bur===bid&&o.cid!==c.id&&o.du<=c.e&&c.deb<=o.au);if(x)return'Ce bureau est déjà réservé par '+cn(x.cid)+' du '+fd(x.du)+' au '+fd(x.au)+'.'}
+if(dry)return'';
+if(!bid){if(cur)delOccQ(cur.id);return''}
+if(cur){cur.bur=bid;cur.du=c.deb;cur.au=c.e}else S.occup.push({id:uid(),cid:c.id,bur:bid,du:c.deb,au:c.e,ct:true});return''}
+const bn=id=>(S.bureaux.find(b=>b.id===id)||{nom:'?'}).nom;
+function bureauxBox(){return`<div class="box"><h3>Bureaux</h3><div class="row"><label>Intitulé du nouveau bureau<input id="bn" maxlength="40"></label><button class="btn" onclick="addBureau()">Ajouter le bureau</button></div><p class="msg" id="bm">${esc(msg)}</p>${S.bureaux.length?`<table><tr><th>Intitulé</th><th></th></tr>${S.bureaux.map(b=>`<tr><td><input id="bn_${b.id}" value="${b.nom}" maxlength="40"></td><td><button class="btn s" onclick="saveBureau('${b.id}')">Enregistrer</button> <button class="btn s" onclick="delBureau('${b.id}')">Supprimer</button></td></tr>`).join('')}</table>`:`<p class="empty">Aucun bureau : ajoutez-en un pour commencer.</p>`}</div>`}
+function addBureau(){const n=val('bn'),m=$('#bm');if(!NM.test(n)){m.textContent='Intitulé invalide : 1 à 40 caractères, sans < > & ni guillemets doubles.';return}
+if(S.bureaux.some(b=>b.nom.toLowerCase()===n.toLowerCase())){m.textContent='Un bureau porte déjà cet intitulé.';return}
+S.bureaux.push({id:'b'+uid(),nom:n});S.bureaux.sort(SORT.bureaux);msg='';save();render()}
+function saveBureau(id){const n=val('bn_'+id),m=$('#bm'),b=S.bureaux.find(x=>x.id===id);if(!b)return;
+if(!NM.test(n)){m.textContent='Intitulé invalide : 1 à 40 caractères, sans < > & ni guillemets doubles.';return}
+if(S.bureaux.some(x=>x.id!==id&&x.nom.toLowerCase()===n.toLowerCase())){m.textContent='Un bureau porte déjà cet intitulé.';return}
+b.nom=n;S.bureaux.sort(SORT.bureaux);msg='';save();render()}
+function delBureau(id){if(!db)return;if(S.occup.some(o=>o.bur===id)){$('#bm').textContent="Suppression impossible : des réservations existent pour ce bureau. Libérez-les d'abord.";return}
+db.doc('bureaux/'+id).delete().catch(()=>{st='Suppression refusée.';render()});S.bureaux=S.bureaux.filter(b=>b.id!==id);delete last['bureaux/'+id];render()}
+function addOcc(){const cid=$('#oc').value,b=$('#ob').value,du=val('od'),au=val('oa'),m=$('#om');
+if(!cid||!b){m.textContent='Choisissez un client et un bureau.';return}
+if(!D.test(du)||!D.test(au)||au<du){m.textContent='Période invalide : la date de fin doit être égale ou postérieure à la date de début.';return}
+const x=S.occup.find(o=>o.bur===b&&o.du<=au&&du<=o.au);if(x){m.textContent='Ce bureau est déjà réservé par '+cn(x.cid)+' du '+fd(x.du)+' au '+fd(x.au)+'.';return}
+S.occup.push({id:uid(),cid,bur:b,du,au});save();render()}
+function delOcc(id){if(!db)return;db.doc('occup/'+id).delete().catch(()=>{st='Suppression refusée.';render()});S.occup=S.occup.filter(o=>o.id!==id);delete last['occup/'+id];render()}
+function eaRows(){return S.fac.flatMap(f=>histo(f).map((x,i)=>({...x,f,i}))).filter(x=>(x.m==='Chèque'||x.m==='Traite')&&!x.rap).map(x=>{const age=jr(today(),x.d),tr=x.m==='Traite'&&x.ech,e2=tr?jr(today(),x.ech):null;return{...x,age,ech2:e2,late:tr?e2>0:age>ejours}}).sort((a,b)=>(b.late-a.late)||a.d.localeCompare(b.d))}
+function eaDone(fid,i){const f=S.fac.find(x=>x.id===fid);if(!f)return;f.regl=histo(f).map(x=>({...x,m:MODES.includes(x.m)?x.m:'Autre'}));f.regl[i].rap=today();save();render()}
+async function eaOut(){const L=eaRows(),r3=x=>Math.round(x*1000)/1000;
+const rows=L.map(x=>[x.d,x.m,x.chq||'',x.bq||'',x.ech||'',x.f.num,cn(x.f.cid),(S.clients.find(c=>c.id===x.f.cid)||{}).cpt||'',r3(x.a),x.age,x.late?'En retard':'En cours']);
+try{const dl=await claude.use('downloads');if(!dl||!window.XLSX){msg='Export Excel indisponible.';return go('ea')}
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Date de réception','Mode','Numéro','Banque','Échéance','Facture','Client','Compte client','Montant','Jours depuis réception','Situation'],...rows,['Total','','','','','','','',r3(L.reduce((s,x)=>s+x.a,0)),'','']]),'À encaisser');
+await dl.save({filename:'cheques-traites-a-encaisser-'+today()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])});msg='Fichier Excel enregistré.'}catch(e){msg=e&&e.code==='declined'?'Enregistrement annulé.':'Export impossible : '+((e&&(e.message||e.code))||'erreur')}
+go('ea')}
+let bank=[],bkTxt='',bkErr='',jf='',jt='',jm='';
+const jrRows=(d1,d2,m)=>S.fac.flatMap(f=>histo(f).map(x=>({...x,f}))).filter(x=>x.d>=d1&&x.d<=d2&&(!m||x.m===m)).sort((a,b)=>a.d.localeCompare(b.d)||a.f.num.localeCompare(b.f.num));
+function bkRun(){bank=[];const ex=[];bkTxt.split(/\r?\n/).forEach(r=>{r=r.trim();if(!r)return;const p=r.split(/;|\t/).map(x=>x.trim());if(/^date/i.test(p[0]))return;if(p.length<3){ex.push(r);return}
+const m=p[0].match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{4})$/),d=m?m[3]+'-'+m[2]+'-'+m[1]:p[0],a=Number(p[p.length-1].replace(/\s/g,'').replace(',','.'));
+if(!D.test(d)||!Number.isFinite(a)){ex.push(r);return}if(a>0)(()=>{const L=p.slice(1,-1).join(' ').slice(0,120);bank.push({d,lib:L,a:Math.round(a*1000)/1000,cp:'',m:'Virement bancaire',rf:L.slice(0,40),done:false})})()});
+bkErr=ex.length?ex.length+' ligne(s) ignorée(s) : format attendu date;libellé;montant.':'';render()}
+function bkParse(){bkTxt=$('#bk').value;bkRun()}
+function bkFile(el){const f=el.files&&el.files[0];if(!f)return;const r=new FileReader();
+if(/\.xlsx?$/i.test(f.name)){r.onload=()=>{try{bkXls(r.result)}catch(e){bank=[];bkErr='Lecture du fichier impossible : '+((e&&e.message)||'format inconnu');render()}};r.readAsArrayBuffer(f)}
+else{r.onload=()=>{bkTxt=String(r.result);bkRun()};r.readAsText(f)}}
+function bkXls(buf){if(!window.XLSX)throw new Error('module Excel non chargé');
+const wb=XLSX.read(buf,{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}),nz=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');
+const hi=rows.findIndex(r=>r.some(c=>nz(c)==='credit')&&r.some(c=>nz(c).startsWith('libell')));
+if(hi<0)throw new Error('colonnes Libellé opération et Crédit introuvables');
+const H=rows[hi].map(nz),ix=p=>H.findIndex(h=>h.startsWith(p)),cD=ix('date'),cL=ix('libell'),cR=ix('ref'),cC=ix('compte'),cK=ix('credit');
+bank=[];let ign=0,bad=0;
+rows.slice(hi+1).forEach(r=>{const a=Math.round(Number(String(r[cK]).replace(/\s/g,'').replace(',','.'))*1000)/1000;if(!(a>0))return;
+const cp=cC>=0?String(r[cC]).trim():'';if(cp&&!/^411/.test(cp)){ign++;return}
+const v=r[cD];let d='';if(v instanceof Date)d=new Date(v.getTime()+432e5).toISOString().slice(0,10);else{const m=String(v).match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{4})$/);d=m?m[3]+'-'+m[2]+'-'+m[1]:String(v).slice(0,10)}
+if(!D.test(d)){bad++;return}
+const lib=String(r[cL]).trim(),ref=cR>=0?String(r[cR]).trim():'',chq=/chq|cheque/i.test(lib),trt=!chq&&/effet|traite/i.test(lib);
+bank.push({d,lib:(lib+(ref?' · '+ref:'')).slice(0,120),a,cp,m:chq?'Chèque':trt?'Traite':'Virement bancaire',chq:(chq||trt)?ref:'',rf:(chq?'Chq '+ref:trt?'Trt '+ref:lib+' '+ref).trim().slice(0,40),done:false})});
+bkTxt='';bkErr=bank.length+' crédit(s) client(s) lu(s)'+(ign?', '+ign+' crédit(s) hors comptes clients ignoré(s)':'')+(bad?', '+bad+' ligne(s) sans date valide':'')+'.';render()}
+function bkMatch(l){const ref=l.rf||l.lib.slice(0,40);if(S.fac.some(f=>histo(f).some(x=>x.d===l.d&&Math.abs(x.a-l.a)<0.001&&x.ref===ref)))return{st:'dup'};
+const nc=s=>String(s||'').replace(/\D/g,'').replace(/^0+/,'');
+if((l.m==='Chèque'||l.m==='Traite')&&nc(l.chq)){for(const f of S.fac){const h=histo(f);for(let i=0;i<h.length;i++){const x=h[i];if(x.m===l.m&&nc(x.chq)===nc(l.chq)&&Math.abs(x.a-l.a)<0.001)return x.rap?{st:'dup'}:{st:'chq',f,i}}}}
+const lib=l.lib.toLowerCase();let best=null,bs=0;
+const cl=l.cp?S.clients.find(x=>x.cpt===l.cp):null;S.fac.filter(f=>f.st==='due'&&reste(f)>0&&(!cl||f.cid===cl.id)).forEach(f=>{let s=cl?4:0;const c=S.clients.find(x=>x.id===f.cid)||{};
+if(lib.includes(f.num.toLowerCase()))s+=5;
+if(c.nom&&c.nom.toLowerCase().split(/\s+/).some(w=>w.length>=4&&lib.includes(w)))s+=2;
+if(Math.abs(l.a-reste(f))<0.001)s+=3;
+if(s>bs&&l.a<=reste(f)+0.0005){bs=s;best=f}});
+return bs>=3?{st:'ok',f:best}:{st:'none'}}
+function bkApply(i,id){const l=bank[i],f=S.fac.find(x=>x.id===id);if(!l||l.done||!f)return'Choisissez une facture.';
+if(l.a>reste(f)+0.0005)return'Le montant dépasse le reste à payer de '+f.num+' ('+fmt(reste(f))+').';
+f.regl=histo(f).map(x=>({...x,m:MODES.includes(x.m)?x.m:'Autre'}));f.regl.push({d:l.d,m:l.m||'Virement bancaire',ref:l.rf||l.lib.slice(0,40),a:l.a,rap:l.d,...(l.chq?{chq:String(l.chq).slice(0,20)}:{})});syncPay(f);l.done=true;return''}
+function bkRap(l,m){const f=m.f;f.regl=histo(f).map(x=>({...x,m:MODES.includes(x.m)?x.m:'Autre'}));f.regl[m.i].rap=l.d;l.done=true}
+function bkOk(i){const l0=bank[i],mt=l0&&!l0.done?bkMatch(l0):{};if(mt.st==='chq'){bkRap(l0,mt);save();render();return}const e=bkApply(i,$('#bs'+i).value);if(e){$('#bmsg').textContent=e;return}save();render()}
+function bkAll(){let n=0;bank.forEach((l,i)=>{if(l.done)return;const m=bkMatch(l);if(m.st==='chq'){bkRap(l,m);n++;return}if(m.st==='ok'&&!bkApply(i,m.f.id))n++});bkErr=n+' règlement(s) enregistré(s).';save();render()}
+async function jrOut(){const d1=jf||mois()+'-01',d2=jt||today(),L=jrRows(d1,d2,jm),r3=x=>Math.round(x*1000)/1000;
+const rows=L.map(x=>[x.d,x.m,x.ref||'',x.f.num,cn(x.f.cid),(S.clients.find(c=>c.id===x.f.cid)||{}).cpt||'',r3(x.a)]),bm={};L.forEach(x=>{const b=bm[x.m]||(bm[x.m]={n:0,a:0});b.n++;b.a+=x.a});
+try{const dl=await claude.use('downloads');if(!dl||!window.XLSX){msg='Export Excel indisponible.';return go('jr')}
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Date','Mode de règlement','Référence','Facture','Client','Compte client','Montant'],...rows,['Total','','','','','',r3(L.reduce((s,x)=>s+x.a,0))]]),'Journal');
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Mode','Nb règlements','Montant'],...Object.keys(bm).map(k=>[k,bm[k].n,r3(bm[k].a)])]),'Par mode');
+await dl.save({filename:'journal-caisse-'+d1+'_'+d2+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])});msg='Fichier Excel enregistré.'}catch(e){msg=e&&e.code==='declined'?'Enregistrement annulé.':'Export impossible : '+((e&&(e.message||e.code))||'erreur')}
+go('jr')}
+let cdr=null,dvf=false,dvo=null,dcl=null,sg='';
+const nextCpt=()=>String(Math.max(411000,...S.clients.map(c=>/^411\d{3}$/.test(c.cpt||'')?+c.cpt:0))+1);
+async function numCpt(){const ref=db.doc('meta/compteur'),h=uid();
+for(let i=0;i<8;i++){const r=await ref.acquire({holder:h,ttlMs:8000});
+if(r.acquired){const s=await ref.get(),d=s.exists?{...s.data()}:{},a=Math.max(411000,Number(d.cpt)||0,...S.clients.map(c=>/^411\d{3}$/.test(c.cpt||'')?+c.cpt:0))+1;d.cpt=a;await ref.set(d);return a}
+await new Promise(r=>setTimeout(r,400+Math.random()*600))}
+throw new Error('compteur occupé, réessayez')}
+function delBox(){const c=adm&&S.clients.find(x=>x.id===dcl);if(!c)return'';const nf=S.fac.filter(f=>f.cid===c.id).length+S.devis.filter(q=>q.cid===c.id).length;
+return`<div class="box noprint"><h3>Supprimer le client ${esc(c.nom)} ?</h3>${nf?`<p class="msg">Suppression impossible : ${nf} facture(s) ou devis lié(s). Conservez la fiche pour garder l'historique comptable.</p><button class="btn s" onclick="dcl=null;render()">Fermer</button>`:`<p>Cette action est définitive. Les courriers et les réservations de ce client seront aussi supprimés.</p><div class="row"><button class="btn" onclick="delClient('${c.id}')">Supprimer définitivement</button><button class="btn s" onclick="dcl=null;render()">Annuler</button></div>`}</div>`}
+function delClient(id){if(!db)return;const c=S.clients.find(x=>x.id===id);if(!c||S.fac.some(f=>f.cid===id)||S.devis.some(q=>q.cid===id)){dcl=null;return render()}
+const ps=['clients/'+id,...S.courrier.filter(m=>m.cid===id).map(m=>'courrier/'+m.id),...S.resa.filter(r=>r.cid===id).map(r=>'resa/'+r.id),...S.occup.filter(r=>r.cid===id).map(r=>'occup/'+r.id)];
+ps.forEach(p=>{delete last[p];db.doc(p).delete().catch(()=>{st='Suppression refusée.';render()})});
+S.clients=S.clients.filter(x=>x.id!==id);S.courrier=S.courrier.filter(m=>m.cid!==id);S.resa=S.resa.filter(r=>r.cid!==id);S.occup=S.occup.filter(r=>r.cid!==id);dcl=null;ec=null;render()}
+function setTpl(v){if(!TPLS[v])return;tpl=v;if(adm&&db){S.centre=[{...CT(),id:'fiche',modele:v}];save()}render()}
+function invSheet(f){if(!f)return'';const c=S.clients.find(x=>x.id===f.cid),ct=CT(),tp=TP(),pd=f.pd||(c||{}).deb||'?',pf=f.pf||(c||{}).e||'?';
+const sel=`<label class="noprint" style="flex-direction:row;align-items:center;gap:6px">Modèle<select onchange="setTpl(this.value)">${Object.entries(TPLS).map(([k,v])=>`<option value="${k}"${k===tp?' selected':''}>${v.n}</option>`).join('')}</select></label>`;
+return`<div class="box sheet inv ${tp}" data-tpl="${tp}"><div class="noprint row" style="margin:0 0 10px">${sel}${dbar('facture-'+f.num)}</div><h3>Facture N° ${f.num}</h3>
+<p><b>${esc(ct.nom||'CITYWORK')}</b>${[ct.adr,ct.tel&&'Tél. : '+ct.tel,ct.mail,ct.mf&&'MF : '+ct.mf].filter(Boolean).map(x=>'<br>'+esc(x)).join('')}</p>
+<p><b>Facturé à :</b><br>${esc(cn(f.cid))}${c?[c.mf&&'MF/CIN : '+c.mf,c.adr,c.tel,c.mail].filter(Boolean).map(x=>'<br>'+esc(x)).join(''):''}</p>
+<p>Date d'émission : ${fd(f.date)}<br>Échéance : ${fd(add(f.date,15))}${f.dv?'<br>Réf. devis : '+f.dv:''}</p>
+<table><tr><th>Désignation</th><th class="num">Montant HT</th></tr>${f.lignes.map((l,i)=>`<tr><td>${esc(l[0])}${i?'':' – Période : du '+fd(pd)+' au '+fd(pf)}</td><td class="num">${fmt(l[1])}</td></tr>`).join('')}<tr><td>Total HT</td><td class="num">${fmt(f.ht)}</td></tr><tr><td>TVA 19 %</td><td class="num">${fmt(f.ht*TVA)}</td></tr><tr><td>Total TTC</td><td class="num">${fmt(ttc(f))}</td></tr><tr><td>Droit de timbre</td><td class="num">${fmt(TIMBRE)}</td></tr><tr><td>Net à payer</td><td class="num">${fmt(net(f))}</td></tr></table>
+${histo(f).length?`<p><b>Règlements</b></p><table><tr><th>Date</th><th>Mode</th><th>Référence</th><th class="num">Montant</th></tr>${histo(f).map(x=>`<tr><td>${fd(x.d)}</td><td>${esc(x.m)}</td><td>${esc(x.ref||'')}</td><td class="num">${fmt(x.a)}</td></tr>`).join('')}<tr><td>Reste à payer</td><td></td><td></td><td class="num">${fmt(reste(f))}</td></tr></table>`:''}
+<p>Montants exprimés en dinars tunisiens (TND). Le droit de timbre est inclus dans le net à payer.</p></div>`}
+function dvForm(){if(!dvf)return'';return`<div class="box noprint"><h3>Nouveau devis</h3><div class="row"><label>Client<select id="dvc">${opts()}</select></label><label>Formule<select id="dvk">${Object.entries(F).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label><label>Début<input id="dvd" type="date" value="${today()}"></label><label>Fin<input id="dve" type="date" value="${add(today(),12,'m')}"></label><button class="btn" onclick="addDevis()">Créer le devis</button><button class="btn s" onclick="dvf=false;render()">Annuler</button></div><p class="msg" id="dvm"></p></div>`}
+function dvSheet(){const q=S.devis.find(x=>x.id===dvo);if(!q)return'';const c=S.clients.find(x=>x.id===q.cid)||{nom:'?'},ct=CT(),ht=q.px*q.q;
+return`<div class="box sheet" style="max-width:760px;line-height:1.6"><div class="noprint row"><button class="btn" onclick="dvo=null;render()">Fermer</button>${dbar('devis-'+q.num)}${adm&&!S.fac.some(f=>f.dv===q.num)?`<button class="btn s" onclick="devisToFac('${q.id}')">Convertir en facture</button>`:''}</div><h3>Devis ${q.num}</h3><p>${esc(c.nom)}${[c.mf&&'MF/CIN : '+c.mf,c.adr,c.tel,c.mail].filter(Boolean).map(x=>'<br>'+esc(x)).join('')}<br>Émis le ${fd(q.date)}, valable jusqu'au ${fd(q.valid)}<br>${esc(ct.nom||'CITYWORK')}${[ct.adr,ct.tel,ct.mail,ct.mf&&'MF : '+ct.mf].filter(Boolean).map(x=>', '+esc(x)).join('')}</p><table><tr><th>Désignation</th><th class="num">Qté</th><th class="num">PU HT</th><th class="num">Total HT</th></tr><tr><td>${q.nom} – Période : du ${fd(q.pd)} au ${fd(q.pf)}</td><td class="num">${q.q} mois</td><td class="num">${fmt(q.px)}</td><td class="num">${fmt(ht)}</td></tr><tr><td>Total HT</td><td></td><td></td><td class="num">${fmt(ht)}</td></tr><tr><td>TVA 19 %</td><td></td><td></td><td class="num">${fmt(ht*TVA)}</td></tr><tr><td>Total TTC</td><td></td><td></td><td class="num">${fmt(ht*(1+TVA))}</td></tr><tr><td>Droit de timbre</td><td></td><td></td><td class="num">${fmt(TIMBRE)}</td></tr><tr><td>Net à payer</td><td></td><td></td><td class="num">${fmt(ht*(1+TVA)+TIMBRE)}</td></tr></table><p>Bon pour accord : date, cachet et signature du client.</p></div>`}
+function dvList(){return`<div class="box noprint"><h3>Devis</h3>${S.devis.length?`<table><tr><th>N°</th><th>Date</th><th>Client</th><th class="num">Net à payer</th><th></th></tr>${S.devis.map(q=>`<tr><td>${q.num}</td><td>${q.date}</td><td>${esc(cn(q.cid))}</td><td class="num">${fmt(q.px*q.q*(1+TVA)+TIMBRE)}</td><td><button class="btn s" onclick="dvo='${q.id}';open=null;render()">Voir</button> ${S.fac.some(f=>f.dv===q.num)?'<span class="tag paid">Converti</span>':adm?`<button class="btn s" onclick="devisToFac('${q.id}')">Convertir en facture</button>`:''} <button class="btn s" onclick="delDevis('${q.id}')">Supprimer</button></td></tr>`).join('')}</table>`:'<p class="empty">Aucun devis.</p>'}</div>`}
+async function numDevis(){const ref=db.doc('meta/compteur'),y='dv'+today().slice(0,4),h=uid();
+for(let i=0;i<8;i++){const r=await ref.acquire({holder:h,ttlMs:8000});
+if(r.acquired){const s=await ref.get(),d=s.exists?{...s.data()}:{},mx=Math.max(0,...S.devis.filter(x=>x.num.startsWith('DV-'+y.slice(2))).map(x=>+x.num.slice(-4))),a=Math.max(Number(d[y])||0,mx);d[y]=a+1;await ref.set(d);return a+1}
+await new Promise(r=>setTimeout(r,400+Math.random()*600))}
+throw new Error('compteur occupé, réessayez')}
+async function addDevis(){const m=$('#dvm'),cid=$('#dvc').value,k=$('#dvk').value,pd=val('dvd'),pf=val('dve'),c=S.clients.find(x=>x.id===cid);
+if(!c||!Object.hasOwn(F,k)){m.textContent='Choisissez un client et une formule.';return}
+if(!D.test(pd)||!D.test(pf)||pf<=pd){m.textContent='Période invalide : la fin doit suivre le début.';return}
+if(!db){m.textContent='Base de données indisponible.';return}
+try{const n=await numDevis(),q=Math.min(120,Math.max(1,Math.round((new Date(pf)-new Date(pd))/(365.25/12*864e5)))),o={id:uid(),num:'DV-'+today().slice(0,4)+'-'+String(n).padStart(4,'0'),cid,date:today(),f:k,nom:F[k][0],px:c.f===k?cp(c):F[k][1],pd,pf,q,valid:add(today(),30)};
+S.devis.unshift(o);save();dvf=false;dvo=o.id;open=null;render()}catch(e){m.textContent='Numérotation impossible : '+((e&&(e.message||e.code))||'erreur')}}
+async function devisToFac(id){const q=S.devis.find(x=>x.id===id);if(!q||!db)return;
+if(S.fac.some(f=>f.dv===q.num)){msg='Ce devis a déjà été converti en facture.';return go('fa')}
+try{const a=await numeros(1),ht=Math.round(q.px*q.q*1000)/1000;
+S.fac.unshift({id:uid(),num:'FA-'+today().slice(0,4)+'-'+String(a).padStart(4,'0'),cid:q.cid,date:today(),per:mois(),pd:q.pd,pf:q.pf,dv:q.num,lignes:[[q.nom+' ('+q.q+' mois, devis '+q.num+')',ht]],ht,st:'due'});
+save();msg='Facture créée à partir du devis '+q.num+'.'}catch(e){msg='Conversion impossible : '+((e&&(e.message||e.code))||'erreur')}
+go('fa')}
+function delDevis(id){if(!db)return;db.doc('devis/'+id).delete().catch(()=>{st='Suppression refusée.';render()});S.devis=S.devis.filter(x=>x.id!==id);delete last['devis/'+id];if(dvo===id)dvo=null;render()}
+const X=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slug=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'client';
+const dbar=n=>`<button class="btn s" onclick="docOut('print','${n}')">Imprimer</button><button class="btn s" onclick="docOut('pdf','${n}')">Export PDF</button><button class="btn s" onclick="docOut('word','${n}')">Export Word</button><span class="noprint msg" id="dmsg"></span>`;
+function sheetClone(){const s=document.querySelector('.sheet').cloneNode(true);s.querySelectorAll('.noprint').forEach(n=>n.remove());s.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));return s}
+function sheetPdf(){const d=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),s=sheetClone(),W=210,M=18,TW=W-2*M;let y=M;const tp=s.dataset.tpl,AC=(TPLS[tp]||{rgb:[0,0,0]}).rgb;
+const hh=i=>{d.setFont('helvetica',i.b?'bold':'normal');d.setFontSize(i.sz);return d.splitTextToSize(i.t,i.w).length*i.sz*.42};
+const row=(a,g)=>{const h=Math.max(...a.map(hh));if(y+h>285){d.addPage();y=M}a.forEach(i=>{d.setFont('helvetica',i.b?'bold':'normal');d.setFontSize(i.sz);d.splitTextToSize(i.t,i.w).forEach((l,k)=>d.text(l,i.x,y+k*i.sz*.42,{align:i.al}))});y+=h+g};
+[...s.children].forEach(n=>{const g=n.tagName,t=n.textContent.trim();
+if(g==='H3'){if(tp==='moderne'){d.setFillColor(...AC);d.rect(M,y-6.5,TW,11,'F');d.setTextColor(255,255,255)}else if(tp)d.setTextColor(...(tp==='sobre'?[0,0,0]:AC));row([{t,x:tp==='moderne'?M+3:(tp?M:W/2),al:tp?'left':'center',w:TW-6,b:1,sz:tp?16:14}],tp==='moderne'?5:2);d.setTextColor(0,0,0);if(tp&&tp!=='moderne'){d.setDrawColor(...(tp==='sobre'?[0,0,0]:AC));d.line(M,y,W-M,y);y+=4}}
+else if(g==='P')row([{t,x:M,al:'left',w:TW,sz:11}],2);
+else if(g==='TABLE')n.querySelectorAll('tr').forEach(r=>{const c=[...r.children],hd=c[0].tagName==='TH',bd=hd||/^(Total|Net|Reste)/.test(c[0].textContent.trim());if(hd&&tp&&tp!=='sobre'){d.setFillColor(...(tp==='moderne'?[217,239,238]:AC));d.rect(M,y-4.5,TW,7,'F');d.setTextColor(...(tp==='classique'?[255,255,255]:[0,0,0]))}
+if(c.length===2)row([{t:c[0].textContent.trim(),x:M,al:'left',w:TW-45,b:bd,sz:10},{t:c[1].textContent.trim(),x:W-M,al:'right',w:45,b:bd,sz:10}],1.5);
+else{const w=TW/c.length;row(c.map((e,i)=>({t:e.textContent.trim(),x:M+i*w,al:'left',w:w-2,b:bd,sz:10})),1.5)}d.setTextColor(0,0,0)});
+else if(g==='DIV'){const sp=[...n.children];if(sp.length===2){y+=15;row([{t:sp[0].textContent,x:M,al:'left',w:80,sz:11},{t:sp[1].textContent,x:W-M,al:'right',w:80,sz:11}],2)}}});
+return d.output('blob')}
+const wr=(t,b,sz,col)=>`<w:r><w:rPr>${b?'<w:b/>':''}${col?`<w:color w:val="${col}"/>`:''}<w:sz w:val="${sz||22}"/></w:rPr>${String(t).split('\n').map((l,i)=>(i?'<w:br/>':'')+`<w:t xml:space="preserve">${X(l)}</w:t>`).join('')}</w:r>`;
+const wp=(t,o)=>{o=o||{};return`<w:p><w:pPr><w:spacing w:after="${o.sp||120}"/><w:jc w:val="${o.al||'left'}"/></w:pPr>${wr(t,o.b,o.sz,o.col)}</w:p>`};
+const wt=(rows,hex,tp)=>`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="4" w:color="999999"/>`).join('')}</w:tblBorders></w:tblPr><w:tblGrid>${rows[0].cells.map(()=>`<w:gridCol w:w="${Math.floor(9000/rows[0].cells.length)}"/>`).join('')}</w:tblGrid>${rows.map(r=>`<w:tr>${r.cells.map((c,i)=>`<w:tc>${r.h&&tp&&tp!=='sobre'?`<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${tp==='moderne'?'D9EFEE':hex}"/></w:tcPr>`:''}<w:p><w:pPr><w:jc w:val="${i&&r.cells.length===2?'right':'left'}"/></w:pPr>${wr(c,r.b,20,r.h&&tp==='classique'?'FFFFFF':'')}</w:p></w:tc>`).join('')}</w:tr>`).join('')}</w:tbl><w:p/>`;
+function sheetDocx(){const s=sheetClone();let body='';const tp=s.dataset.tpl,hex=(TPLS[tp]||{}).acc;
+[...s.children].forEach(n=>{const g=n.tagName,t=n.textContent.trim();
+if(g==='H3')body+=wp(t,{al:tp?'left':'center',b:1,sz:28,sp:200,col:tp&&tp!=='sobre'?hex:''});
+else if(g==='P')body+=wp(t);
+else if(g==='TABLE')body+=wt([...n.querySelectorAll('tr')].map(r=>{const c=[...r.children];return{cells:c.map(e=>e.textContent.trim()),h:c[0].tagName==='TH',b:c[0].tagName==='TH'||/^(Total|Net|Reste)/.test(c[0].textContent.trim())}}),hex,tp);
+else if(g==='DIV'){const sp=[...n.children];if(sp.length===2)body+=wp(sp[0].textContent,{sp:600})+wp(sp[1].textContent,{al:'right'})}});
+const Z=new JSZip(),hd='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+Z.file('[Content_Types].xml',hd+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+Z.file('_rels/.rels',hd+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+Z.file('word/document.xml',hd+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>');
+return Z.generateAsync({type:'blob'})}
+async function docOut(k,n){const m=$('#dmsg'),say=t=>{if(m)m.textContent=t};
+try{const dl=await claude.use('downloads');if(!dl){say("Téléchargement indisponible ici.");return}
+if(k==='word'){await dl.save({filename:n+'.docx',data:await sheetDocx()});say('Fichier Word enregistré.');return}
+if(!window.jspdf){say('Module PDF non chargé.');return}
+await dl.save({filename:n+'.pdf',data:sheetPdf()});say(k==='print'?"PDF enregistré : ouvrez-le pour l'imprimer.":'PDF enregistré.')}
+catch(e){say(e&&e.code==='declined'?'Enregistrement annulé.':'Export impossible : '+((e&&(e.message||e.code))||'erreur'))}}
+async function xlsOut(){const d1=val('xd'),d2=val('xa');if(!D.test(d1)||!D.test(d2)||d2<d1){msg='Période invalide : indiquez deux dates, la fin après le début.';return go('fa')}
+const L=S.fac.filter(f=>f.date>=d1&&f.date<=d2).sort((a,b)=>a.date.localeCompare(b.date)||a.num.localeCompare(b.num)),r3=x=>Math.round(x*1000)/1000;
+const head=['N° facture','Date','Client','Compte client','Début période','Fin période','Total HT','TVA','Total TTC','Droit de timbre','Net à payer','Statut','Montant réglé','Reste à payer','Modes de règlement','Dernier règlement'];
+const rows=L.map(f=>[f.num,f.date,cn(f.cid),(S.clients.find(c=>c.id===f.cid)||{}).cpt||'',f.pd||'',f.pf||'',r3(f.ht),r3(f.ht*TVA),r3(ttc(f)),TIMBRE,r3(net(f)),f.st==='paid'?'Payée':paye(f)>0?'Partiel':'À payer',r3(paye(f)),r3(reste(f)),[...new Set(histo(f).map(x=>x.m))].join(', '),histo(f).map(x=>x.d).sort().pop()||'']);
+const tot=['Total','','','','','',r3(L.reduce((s,f)=>s+f.ht,0)),r3(L.reduce((s,f)=>s+f.ht*TVA,0)),r3(L.reduce((s,f)=>s+ttc(f),0)),L.length*TIMBRE,r3(L.reduce((s,f)=>s+net(f),0)),'',r3(L.reduce((s,f)=>s+paye(f),0)),r3(L.reduce((s,f)=>s+reste(f),0)),'',''];
+const bm={};L.forEach(f=>{const k=f.date.slice(0,7),b=bm[k]||(bm[k]={n:0,ht:0,tva:0,ttc:0,enc:0});b.n++;b.ht+=f.ht;b.tva+=f.ht*TVA;b.ttc+=net(f);b.enc+=paye(f)});
+const syn=[['Mois','Nb factures','Total HT','TVA','Net à payer (timbre inclus)','Encaissé','Reste à payer'],...Object.keys(bm).sort().map(k=>{const b=bm[k];return[k,b.n,r3(b.ht),r3(b.tva),r3(b.ttc),r3(b.enc),r3(b.ttc-b.enc)]})];
+try{const dl=await claude.use('downloads');if(!dl||!window.XLSX){msg='Export Excel indisponible.';return go('fa')}
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows,tot]),'Factures');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(syn),'Synthèse');
+await dl.save({filename:'etat-facturation-'+d1+'_'+d2+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])});msg='Fichier Excel enregistré.'}catch(e){msg=e&&e.code==='declined'?'Enregistrement annulé.':'Export impossible : '+((e&&(e.message||e.code))||'erreur')}
+go('fa')}
+function collect(){const g=i=>val(i),o={id:'fiche',nom:g('csn'),rep:g('csr'),mf:g('csm'),adr:g('csa'),tel:g('cst'),mail:g('csx'),hor:g('csh'),extra:[],fil:[],...(CT().modele?{modele:CT().modele}:{})},q=(r,s)=>r.querySelector(s).value.trim();
+document.querySelectorAll('.xr').forEach(r=>o.extra.push({k:q(r,'.xk'),v:q(r,'.xv')}));
+document.querySelectorAll('.fr').forEach(r=>o.fil.push({nom:q(r,'.fn_'),adr:q(r,'.fa_'),tel:q(r,'.ft_'),mail:q(r,'.fm_')}));
+return o}
+function addRow(k){cdr=collect();if(cdr[k].length>=20){render();return}cdr[k].push(k==='extra'?{k:'',v:''}:{nom:'',adr:'',tel:'',mail:''});render()}
+function delRow(k,i){cdr=collect();cdr[k].splice(i,1);render()}
+function saveCentre(){const o=collect(),m=$('#smsg');
+if(!o.nom){m.textContent='Le nom du centre est obligatoire.';return}
+if(o.mail&&!/^\S+@\S+\.\S+$/.test(o.mail)){m.textContent='Adresse e-mail invalide.';return}
+o.extra=o.extra.filter(x=>x.k||x.v);o.fil=o.fil.filter(x=>x.nom||x.adr||x.tel||x.mail);for(const x of o.fil)if(x.mail&&!/^\S+@\S+\.\S+$/.test(x.mail)){m.textContent='E-mail invalide pour la filiale '+x.nom+'.';return}S.centre=[o];cdr=null;save();render();$('#smsg').textContent='Enregistré.'}
+const CT=()=>S.centre[0]||{};
+const fd=d=>d.split('-').reverse().join('/');
+function docSheet(){const c=S.clients.find(x=>x.id===dc);if(!c||!dk)return'';
+const f=F[c.f],mj=f[2]||0,bu=bureauOf(c),dom=/domicil/i.test(f[0]),P=esc(c.nom),A=esc(CT().adr||'[adresse du centre]'),N0=esc(CT().nom||'CITYWORK'),rep=esc(c.contact||'le représentant légal'),
+info=[c.mf&&'MF/CIN : '+c.mf,c.adr&&'adresse : '+c.adr,c.tel&&'tél. : '+c.tel,c.mail&&'e-mail : '+c.mail].filter(Boolean).map(x=>esc(x)).join(', '),
+d1=fd(c.deb),d2=fd(c.e),now=fd(today());
+const bar=`<div class="noprint row"><button class="btn" onclick="dk=null;render()">Fermer</button>${dbar((dk==='attest'?'attestation-':'contrat-')+slug(c.nom))}</div>`;
+if(dk==='attest')return`<div class="box sheet" style="max-width:760px;line-height:1.7">${bar}<h3 style="text-align:center">ATTESTATION DE DOMICILIATION</h3><p>Je soussigné(e), représentant du centre ${N0}, sis à ${A}, atteste que la société <b>${P}</b>${info?' ('+info+')':''} est domiciliée au siège du centre, à l'adresse indiquée ci-dessus, dans le cadre d'un contrat de domiciliation en vigueur du ${d1} au ${d2}.</p><p>La présente attestation est délivrée à l'intéressé(e) pour servir et valoir ce que de droit.</p><p>Fait à Tunis, le ${now}</p><p style="margin-top:40px">Cachet et signature du Centre</p></div>`;
+return`<div class="box sheet" style="max-width:760px;line-height:1.6">${bar}<h3 style="text-align:center">${dom?`CONTRAT DE DOMICILIATION D'ENTREPRISE`:`CONTRAT DE LOCATION D'ESPACE DE TRAVAIL`}</h3>
+<p><b>Entre les soussignés :</b><br>Le centre ${N0}, sis à ${A}, ci-après « le Centre » ;<br>Et la société <b>${P}</b>${info?', '+info:''}, représentée par ${rep}, ci-après « le Client ».</p>
+<p><b>Article 1 – Objet.</b> ${dom?`Le Centre met à la disposition du Client son adresse comme siège de domiciliation et assure la réception et la gestion de son courrier`:`Le Centre met à la disposition du Client un espace de travail${bu?` (bureau « ${esc(bu)} »)`:''}`}, selon la formule « ${f[0]} ».</p>
+<p><b>Article 2 – Durée.</b> Le contrat est conclu du ${d1} au ${d2}. Il peut être renouvelé par accord écrit des parties.</p>
+<p><b>Article 3 – Prix.</b> Le prix est de ${fmt(cp(c))} HT par mois, TVA de 19 % en sus.${mj?` À chaque renouvellement annuel, ce prix est majoré de ${mj} % par rapport au prix de l'année précédente.`:''}</p>
+<p><b>Article 4 – Paiement.</b> Le Centre émet une facture mensuelle, payable dans un délai de 15 jours à compter de sa date d'émission.</p>
+<p><b>Article 5 – Obligations du Centre.</b> Le Centre réceptionne le courrier et les colis destinés au Client, l'en informe et les lui remet sur demande.</p>
+<p><b>Article 6 – Obligations du Client.</b> Le Client exerce une activité licite, fournit les pièces justificatives demandées, signale tout changement le concernant et règle les factures à l'échéance.</p>
+<p><b>Article 7 – Résiliation.</b> Chaque partie peut résilier le contrat par lettre recommandée avec un préavis d'un mois. Le non-paiement d'une facture après relance autorise le Centre à suspendre les services.</p>
+<p><b>Article 8 – Litiges.</b> Tout litige relève des tribunaux compétents de Tunis.</p>
+<p>Fait à Tunis, le ${now}, en deux exemplaires.</p>
+<div style="display:flex;justify-content:space-between;margin-top:40px"><span>Pour le Centre</span><span>Pour le Client</span></div></div>`}
+function chUnit(u){const ids=['cn','cc','cm','cq','ca','cp','cx','cf','cd','ce','cb'],v=ids.map(i=>$('#'+i)&&$('#'+i).value);unit=u;render();ids.forEach((i,k)=>{const e=$('#'+i);if(e&&v[k]!=null)e.value=v[k]});refBur(v[ids.indexOf('cb')])}
+function ecForm(){const c=adm&&S.clients.find(x=>x.id===ec);if(!c)return'';
+const fo=Object.entries(F).map(([k,v])=>`<option value="${k}"${k===c.f?' selected':''}>${v[0]}</option>`).join('');
+const t=(id,l,v,m,ty)=>`<label>${l}<input id="${id}" value="${esc(v||'')}" maxlength="${m}"${ty?` type="${ty}"`:''}></label>`;
+return`<div class="box"><h3>Modifier la fiche : ${esc(c.nom)}</h3><div class="row">${t('en','Raison sociale',c.nom,80)}${t('ec_','Contact',c.contact,60)}${t('em','Matricule fiscal / CIN',c.mf,40)}${t('eq','N° de compte comptable client',c.cpt,12)}${t('ea','Adresse',c.adr,120)}${t('ep','Téléphone',c.tel,30,'tel')}${t('ex','E-mail',c.mail,80,'email')}${t('ed','Début de la période',c.deb,10,'date')}${t('ee','Fin de la période',c.e,10,'date')}<label>Formule<select id="ef">${fo}</select></label><label>Bureau attribué<select id="eb">${bureauOpts(c.deb,c.e,(curOcc(c)||{}).bur,c.id)}</select></label><button class="btn" onclick="saveClient()">Enregistrer</button><button class="btn s" onclick="ec=null;msg='';render()">Annuler</button></div><p class="msg" id="emsg"></p></div>`}
+function saveClient(){const c=S.clients.find(x=>x.id===ec);if(!c)return;const nom=val('en'),mail=val('ex'),m=$('#emsg');
+if(!nom){m.textContent='La raison sociale est obligatoire.';return}
+if(mail&&!/^\S+@\S+\.\S+$/.test(mail)){m.textContent='Adresse e-mail invalide.';return}
+const cq=val('eq');if(cq&&!/^\d{3,12}$/.test(cq)){m.textContent='Compte comptable invalide : 3 à 12 chiffres, par exemple 411001.';return}
+const dup=cq&&S.clients.find(x=>x.cpt===cq&&x.id!==c.id);if(dup){m.textContent='Ce compte est déjà attribué à '+dup.nom+'.';return}
+const dd=val('ed'),de=val('ee');if(!D.test(dd)||!D.test(de)||de<dd){m.textContent='Période invalide : la fin doit suivre le début.';return}
+const eb=$('#eb')?$('#eb').value:undefined;if(eb!==undefined){const er=linkBureau({...c,deb:dd,e:de},eb,true);if(er){m.textContent=er;return}}
+if(c.f!==$('#ef').value)delete c.px;Object.assign(c,{nom,contact:val('ec_'),mf:val('em'),cpt:val('eq'),adr:val('ea'),tel:val('ep'),mail,deb:dd,e:de,f:$('#ef').value});if(eb!==undefined)linkBureau(c,eb);ec=null;msg='';save();render()}
+function formVal(n,p,q,j,k){const nom=n.trim(),prix=Number(p);if(!Object.hasOwn(N,q)){msg='Choisissez une période.';return null}const maj=Number(j||0);if(!Number.isFinite(maj)||maj<0||maj>100){msg='La majoration doit être comprise entre 0 et 100 %.';return null}if(!NM.test(nom)){msg='Nom invalide : 1 à 40 caractères, sans < > & ni guillemets doubles.';return null}if(p===''||!Number.isFinite(prix)||prix<0||prix>1e6){msg='Indiquez un prix valide en TND.';return null}return{nom,prix,per:q,maj,bureau:!!k}}
+function addFormule(){const v=formVal($('#fn').value,$('#fp').value,$('#fq').value,$('#fj').value,$('#fk').checked);if(!v)return render();S.formules.push({id:'p'+uid(),...v});S.formules.sort(SORT.formules);syncF();msg='';save();render()}
+function saveFormule(id){const v=formVal($('#n_'+id).value,$('#p_'+id).value,$('#q_'+id).value,$('#j_'+id).value,$('#k_'+id).checked);if(!v)return render();Object.assign(S.formules.find(f=>f.id===id),v);S.formules.sort(SORT.formules);syncF();msg='';save();render()}
+function delFormule(id){if(!db)return;if(S.clients.some(c=>c.f===id)){msg='Impossible : des clients utilisent cette formule.';return render()}db.doc('formules/'+id).delete().catch(()=>{st='Suppression refusée.';render()});S.formules=S.formules.filter(f=>f.id!==id);delete last['formules/'+id];syncF();msg='';render()}
+function setF(id,k){const c=S.clients.find(x=>x.id===id);if(c.f!==k)delete c.px;c.f=k;save();render()}
+function renew(id){const c=S.clients.find(x=>x.id===id),m=F[c.f][2]||0,b=c.e>today()?c.e:today(),cur=curOcc(c);if(m)c.px=Math.round(cp(c)*(1+m/100)*1000)/1000;c.deb=b;c.e=add(b,12,'m');msg='';
+if(cur){const x=S.occup.find(o=>o.bur===cur.bur&&o.cid!==c.id&&o.du<=c.e&&c.deb<=o.au);if(x)msg="Contrat renouvelé, mais le bureau "+bn(cur.bur)+" n'est pas prolongé : il est réservé par "+cn(x.cid)+" du "+fd(x.du)+" au "+fd(x.au)+".";else S.occup.push({id:uid(),cid:c.id,bur:cur.bur,du:c.deb,au:c.e,ct:true})}
+save();render()}
+function sent(id){const f=S.fac.find(x=>x.id===id);f.rel=(f.rel||0)+1;f.lr=today();ro=null;save();render()}
+function txt(f){const n=Math.min((f.rel||0)+1,3),c=S.clients.find(x=>x.id===f.cid),m=fmt(reste(f)),e=add(f.date,15);
+const corps=['Sauf erreur de notre part, la facture '+f.num+' ('+m+'), échue le '+e+', reste impayée. Nous vous remercions de la régler dès que possible.','Malgré notre précédent rappel, la facture '+f.num+' ('+m+') reste impayée depuis le '+e+'. Merci de procéder au règlement sous 8 jours.','Dernier avis : la facture '+f.num+' ('+m+') demeure impayée. À défaut de règlement sous 8 jours, nous serons contraints de suspendre vos services, dont la domiciliation.'];
+return 'Objet : '+['Rappel de paiement','Deuxième rappel','Dernier avis'][n-1]+' – facture '+f.num+'\n\nBonjour '+(c.contact||'')+',\n\n'+corps[n-1]+'\n\nCordialement,\nCITYWORK'}
+function render(){
+ $('#nav').innerHTML=[['tb','Tableau de bord'],['cl','Clients'],['fm','Formules'],['ct','Contrats'],['co','Courrier'],['re','Réservations'],['fa','Factures'],['rl','Relances'],['jr','Journal de caisse'],['ea','Chèques et traites'],['rb','Rapprochement'],['cs','Fiche coworking space'],['po','Aperçu portail']].filter(x=>adm||'tb cl co re'.includes(x[0])).map(([k,t])=>`<button class="${k===view?'on':''}" onclick="msg='';go('${k}')">${t}</button>`).join('');
+ $('#main').innerHTML=(st?`<p class="msg">${esc(st)}</p>`:'')+payBox()+V[view]()}
+render();
+(async()=>{
+let ok=false;
+try{db=await claude.use('db')}catch(e){}
+try{const u=await claude.use('user');if(u){adm=await u.canEdit();if(await u.can('data.write')===false){db=null;st='Accès réservé au personnel du centre : vous n\'avez pas accès aux données.';render();return}}}catch(e){}
+if(!db){st='Base de données indisponible : ouvrez la page connecté à claude.ai.';render();return}
+const t=setTimeout(()=>{if(!ok){st='Les données ne sont pas encore joignables. Vérifiez votre connexion.';render()}},10000);
+COLS.forEach(k=>db.collection(k).onSnapshot(s=>{ok=true;clearTimeout(t);st='';S[k]=s.docs.map(d=>({...d.data()})).filter(OK[k]).sort(SORT[k]);S[k].forEach(o=>last[k+'/'+o.id]=JSON.stringify(o));if(k==='formules')syncF();refresh()},e=>{st='Erreur de lecture : '+((e&&(e.message||e.code))||'inconnue');render()}));
+})();
+</script>
+</body>
+</html>
