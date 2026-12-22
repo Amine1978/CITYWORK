@@ -15,6 +15,7 @@
                 <h1 class="truncate font-display text-2xl font-bold text-ink sm:text-3xl dark:text-white">{{ $client->raison_sociale }}</h1>
                 <div class="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted dark:text-slate-400">
                     <x-ui.badge color="neutral" icon="hashtag">{{ __('clients.account', ['compte' => $client->compte_comptable]) }}</x-ui.badge>
+                    @if ($client->passager)<x-ui.badge icon="presentation-chart-bar">{{ __('salles.passenger') }}</x-ui.badge>@endif
                     @if ($courant)
                         <x-ui.badge :color="$etat->color()" dot>{{ $courant->etatLabel() }}</x-ui.badge>
                     @endif

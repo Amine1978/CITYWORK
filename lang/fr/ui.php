@@ -9,6 +9,7 @@ return [
     'save' => 'Enregistrer',
     'saved' => 'Modifications enregistrées.',
     'delete' => 'Supprimer',
+    'back' => 'Retour',
     'edit' => 'Modifier',
     'add' => 'Ajouter',
     'actions' => 'Actions',

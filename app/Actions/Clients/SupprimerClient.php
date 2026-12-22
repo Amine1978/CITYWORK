@@ -7,8 +7,8 @@ use DomainException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Supprime un client sans facture ni devis, avec ses contrats, son courrier et ses
- * réservations (suppression en cascade).
+ * Supprime un client sans facture ni devis, avec ses contrats, son courrier, ses
+ * réservations de bureau et de salle (suppression en cascade).
  */
 class SupprimerClient
 {
@@ -20,6 +20,7 @@ class SupprimerClient
 
         DB::transaction(function () use ($client) {
             $client->occupations()->delete();
+            $client->reservationsSalles()->delete();
             $client->courriers()->delete();
             $client->contrats()->update(['precedent_id' => null]);
             $client->contrats()->delete();

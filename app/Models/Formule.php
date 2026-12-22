@@ -20,6 +20,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $id
  * @property string $nom
  * @property Money $prix
+ * @property int $demi_journees_incluses Demi-journées de salle de réunion incluses par mois.
  * @property Periode $periode
  * @property int $majoration Majoration annuelle en centièmes de pour cent.
  * @property bool $reserve_bureau
@@ -30,12 +31,13 @@ class Formule extends Model
     /** @use HasFactory<FormuleFactory> */
     use HasFactory, LogsActivity;
 
-    protected $fillable = ['nom', 'prix', 'periode', 'majoration', 'reserve_bureau', 'description'];
+    protected $fillable = ['nom', 'prix', 'periode', 'majoration', 'reserve_bureau', 'demi_journees_incluses', 'description'];
 
     protected $attributes = [
         'periode' => 'mois',
         'majoration' => 0,
         'reserve_bureau' => false,
+        'demi_journees_incluses' => 0,
     ];
 
     protected function casts(): array
@@ -45,6 +47,7 @@ class Formule extends Model
             'periode' => Periode::class,
             'majoration' => 'integer',
             'reserve_bureau' => 'boolean',
+            'demi_journees_incluses' => 'integer',
         ];
     }
 

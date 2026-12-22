@@ -3,6 +3,7 @@
         ['portal.home', 'home', __('portal.nav.home')],
         ['portal.factures', 'document-currency-euro', __('portal.nav.factures')],
         ['portal.devis', 'clipboard-document-list', __('portal.nav.devis')],
+        ['portal.salles', 'presentation-chart-bar', __('portal.nav.salles')],
     ];
 @endphp
 <!DOCTYPE html>

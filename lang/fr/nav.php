@@ -24,6 +24,7 @@ return [
     'centre.edit' => 'Fiche du centre',
     'charte.edit' => 'Logo et charte',
     'comptabilite.export' => 'Export comptable',
+    'salles.index' => 'Salles de réunion',
     'users.index' => 'Utilisateurs',
     'audit.index' => 'Journal d’audit',
     'profile' => 'Mon profil',

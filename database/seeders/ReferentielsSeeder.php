@@ -30,7 +30,7 @@ class ReferentielsSeeder extends Seeder
         $f = [];
         foreach ([
             'dom' => ['Domiciliation', '90', Periode::Mois, 500, false, 'Adresse du siège et gestion du courrier.'],
-            'domp' => ['Domiciliation Premium', '1200', Periode::Annee, 500, false, 'Domiciliation, scan du courrier et 2 h de salle par mois.'],
+            'domp' => ['Domiciliation Premium', '1200', Periode::Annee, 500, false, 'Domiciliation, scan du courrier et une demi-journée de salle de réunion par mois.'],
             'cow' => ['Coworking flex', '250', Periode::Mois, 0, false, 'Poste libre en open space, du lundi au samedi.'],
             'bur' => ['Bureau privé', '950', Periode::Mois, 500, true, 'Bureau fermé de 1 à 2 postes.'],
             'duo' => ['Bureau privé duo', '1600', Periode::Mois, 300, true, 'Bureau fermé de 3 à 4 postes.'],

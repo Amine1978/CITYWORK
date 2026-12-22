@@ -10,6 +10,9 @@ enum TypeFacture: string
     /** Facture issue d'un devis : ne compte pas comme facture d'abonnement. */
     case Devis = 'devis';
 
+    /** Facture d'une réservation de salle de réunion : hors abonnement mensuel. */
+    case Salle = 'salle';
+
     public function label(): string
     {
         return __('factures.types.'.$this->value);

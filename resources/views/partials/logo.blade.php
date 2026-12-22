@@ -16,7 +16,7 @@
 @endphp
 @if ($logo)
     @php
-        $cartouche = fn (string $classes) => '<span class="inline-flex rounded-xl bg-white px-2 py-1.5 '.$classes.'"><img src="'.e($logo).'" alt="'.e(__('charte.logo_alt', ['centre' => $nom])).'" class="w-auto object-contain '.($tailleCartouche ? '' : $hauteur).'"'.($tailleCartouche ? ' :class="'.e($tailleCartouche).'"' : '').'></span>';
+        $cartouche = fn (string $classes) => '<span class="rounded-xl bg-white px-2 py-1.5 '.($classes !== '' ? $classes : 'inline-flex').'"><img src="'.e($logo).'" alt="'.e(__('charte.logo_alt', ['centre' => $nom])).'" class="w-auto object-contain '.($tailleCartouche ? '' : $hauteur).'"'.($tailleCartouche ? ' :class="'.e($tailleCartouche).'"' : '').'></span>';
         $image = fn (string $src, string $classes) => '<img src="'.e($src).'" alt="'.e(__('charte.logo_alt', ['centre' => $nom])).'" class="w-auto object-contain '.($taille ? '' : $hauteur.' ').$classes.'"'.($taille ? ' :class="'.e($taille).'"' : '').'>';
     @endphp
     <span class="flex items-center">

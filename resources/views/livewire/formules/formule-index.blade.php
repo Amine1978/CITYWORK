@@ -63,6 +63,9 @@
                     @else
                         <span class="text-ink-muted dark:text-slate-500">{{ __('ui.no') }}</span>
                     @endif
+                    @if ($formule->demi_journees_incluses > 0)
+                        <p class="mt-1 text-xs text-ink-muted dark:text-slate-400">{{ trans_choice('formules.half_days', $formule->demi_journees_incluses, ['count' => $formule->demi_journees_incluses]) }}</p>
+                    @endif
                 </x-ui.td>
                 <x-ui.td align="right" class="tabular">{{ $formule->contrats_actifs_count }}</x-ui.td>
                 @if ($canManage)
@@ -128,6 +131,10 @@
             </x-ui.field>
 
             <x-ui.checkbox id="form.reserve_bureau" wire:model="form.reserve_bureau" :label="__('formules.labels.reserve_bureau')" :description="__('formules.reserve_bureau_hint')" />
+
+            <x-ui.field :label="__('formules.labels.demi_journees_incluses')" for="form.demi_journees_incluses" :hint="__('formules.demi_journees_hint')" :error="$errors->first('form.demi_journees_incluses')" class="sm:w-1/2">
+                <x-ui.input id="form.demi_journees_incluses" type="number" min="0" max="60" wire:model="form.demi_journees_incluses" />
+            </x-ui.field>
 
             <x-ui.field :label="__('formules.labels.description')" for="form.description">
                 <x-ui.textarea id="form.description" wire:model="form.description" rows="2" maxlength="255" />

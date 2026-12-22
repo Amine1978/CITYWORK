@@ -23,10 +23,12 @@ use App\Livewire\Formules\FormuleIndex;
 use App\Livewire\Portal\PortalDevis;
 use App\Livewire\Portal\PortalFactures;
 use App\Livewire\Portal\PortalHome;
+use App\Livewire\Portal\PortalSalles;
 use App\Livewire\Profile\ProfilePage;
 use App\Livewire\Rapprochement\RapprochementIndex;
 use App\Livewire\Rapprochement\ReleveShow;
 use App\Livewire\Relances\RelanceIndex;
+use App\Livewire\Salles\SalleIndex;
 use App\Livewire\Tresorerie\EffetsIndex;
 use App\Livewire\Tresorerie\JournalCaisse;
 use App\Livewire\Users\UserIndex;
@@ -75,6 +77,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/bureaux', BureauIndex::class)
             ->middleware('permission:'.Permission::BureauxVoir->value)
             ->name('bureaux.index');
+
+        Route::get('/salles', SalleIndex::class)
+            ->middleware('permission:'.Permission::BureauxVoir->value)
+            ->name('salles.index');
 
         Route::get('/courrier', CourrierIndex::class)
             ->middleware('permission:'.Permission::CourrierVoir->value)
@@ -160,6 +166,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', PortalHome::class)->name('home');
         Route::get('/factures', PortalFactures::class)->name('factures');
         Route::get('/devis', PortalDevis::class)->name('devis');
+        Route::get('/salles', PortalSalles::class)->name('salles');
 
         // Téléchargements : le scope du portail et les policies limitent aux pièces du client.
         Route::get('/factures/{facture}/telecharger/{format}', [DocumentController::class, 'facture'])

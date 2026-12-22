@@ -11,6 +11,7 @@ return [
     'types' => [
         'abonnement' => 'Abonnement',
         'devis' => 'Issue d’un devis',
+        'salle' => 'Salle de réunion',
     ],
     'statuts' => [
         'a_payer' => 'À payer',

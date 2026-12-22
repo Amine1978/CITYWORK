@@ -19,6 +19,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $contact
  * @property string|null $identifiant_fiscal Matricule fiscal ou CIN (chiffré).
  * @property string $compte_comptable
+ * @property bool $passager Visiteur externe créé pour louer une salle, sans contrat.
  * @property string|null $adresse
  * @property string|null $telephone
  * @property string|null $email
@@ -31,13 +32,14 @@ class Client extends Model
 
     protected $fillable = [
         'raison_sociale', 'contact', 'identifiant_fiscal', 'compte_comptable',
-        'adresse', 'telephone', 'email', 'notes',
+        'adresse', 'telephone', 'email', 'notes', 'passager',
     ];
 
     protected function casts(): array
     {
         return [
             'identifiant_fiscal' => 'encrypted',
+            'passager' => 'boolean',
         ];
     }
 
@@ -57,6 +59,14 @@ class Client extends Model
     public function contratCourant(): HasOne
     {
         return $this->hasOne(Contrat::class)->ofMany(['date_debut' => 'max', 'id' => 'max']);
+    }
+
+    /**
+     * @return HasMany<ReservationSalle, $this>
+     */
+    public function reservationsSalles(): HasMany
+    {
+        return $this->hasMany(ReservationSalle::class);
     }
 
     /**

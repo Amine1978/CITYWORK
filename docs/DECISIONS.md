@@ -548,3 +548,46 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
 - **Montants à 3 décimales** (dinar) dans les deux formats : le dossier comptable doit être en TND.
 - **À valider** par un essai d'import chez le cabinet. Sage permet de comparer avec un export fait par le même modèle ; Ciel, avec un export « Format Ciel ». Les positions sont centralisées dans `App\Exports\FormatsComptables` (constantes `CIEL` et `FEC_COLONNES`).
 - **Tests** : 3 nouveaux. Ils vérifient les 18 colonnes, l'encodage ANSI et le compte collectif pour Sage ; les 142 caractères, les zones, l'équilibre par mouvement et l'ASCII pour Ciel. 324 tests verts. Capture 91.
+
+## Après la phase 6 — Salles de réunion (22/12/2026)
+
+Choix validés : créneaux demi-journée et journée, facture à la réservation avec forfait inclus, réservation par l'accueil et par les clients sur le portail, visiteurs externes en fiche « passager ».
+
+- **Salles** (`salles`) : nom unique, capacité, équipements, tarif demi-journée et tarif journée (HT, en millimes), ouverte ou fermée.
+  - L'admin les crée et les modifie.
+  - Une salle déjà réservée ne peut pas être supprimée ; on la ferme.
+- **Créneaux** : matin (8 h – 13 h), après-midi (14 h – 19 h) ou journée, modifiables dans `config/citywork.php`.
+  - Une journée occupe les deux demi-journées.
+  - Deux réservations confirmées ne se chevauchent jamais sur une même salle. La salle est verrouillée (`lockForUpdate`) pendant la vérification, et le message de refus nomme le client et le créneau en conflit, comme pour les bureaux.
+  - Le portail affiche un message générique, sans nommer l'autre client.
+  - Un créneau commencé ou passé est refusé, ainsi qu'une réservation au-delà de J+90 ou une capacité dépassée.
+- **Forfait inclus** : nouveau champ des formules, « demi-journées de salle incluses par mois ». Pour la démonstration : Domiciliation Premium 1, Bureau privé duo 2.
+  - Le décompte se fait par mois civil, d'après le contrat en cours à la date réservée, et une journée compte pour deux.
+  - Une journée dont une seule demi-journée reste incluse est facturée « tarif journée − tarif demi-journée ».
+  - Une annulation rend les demi-journées au forfait.
+  - Le décompte est relu sous verrou du client, pour que deux réservations simultanées ne consomment pas deux fois la même demi-journée.
+- **Facturation** :
+  - type de facture **« Salle de réunion »** (FA-, même numérotation), une ligne `Salle de réunion X – jj/mm/aaaa – créneau (horaires)` ;
+  - TVA 19 %, timbre et échéance à 15 jours, comme toute facture. Cette facture ne compte pas comme facture d'abonnement du mois ;
+  - « Facturer » se fait réservation par réservation ; « Facturer les réservations passées » traite en lot les réservations payantes jusqu'à aujourd'hui ;
+  - une réservation facturée ne s'annule plus : la correction passe par un avoir ;
+  - une réservation entièrement incluse n'est pas facturée.
+- **Droits** :
+  - l'accueil et l'admin réservent et annulent (droits des bureaux) ;
+  - seul l'admin facture (droit de facturation) et gère les salles ;
+  - le comptable consulte.
+- **Passager** : l'accueil crée en une étape un client « passager » (nom, téléphone, e-mail, MF/CIN facultatif) avec son compte 411, sans contrat, pour pouvoir le facturer. Il est signalé par un badge dans les clients.
+  - **Hypothèse** : cette création rapide est permise à l'accueil, qui n'a pas le droit de gérer les fiches clients.
+  - La suppression d'un client sans facture supprime aussi ses réservations de salle.
+- **Portail** : nouvel onglet **Salles**.
+  - Le client choisit une date et voit les créneaux libres de chaque salle, avec le prix après forfait et le solde de son forfait du mois. Il réserve en deux clics, avec un objet et un nombre de personnes facultatifs.
+  - Il annule en ligne jusqu'à 24 h avant le début (réglable) ; passé ce délai, il contacte l'accueil.
+  - Il ne voit que ses propres réservations (scope du portail).
+- **Pas d'e-mail de confirmation** pour l'instant : le client voit sa réservation sur le portail. Un e-mail pourra être ajouté sur le modèle des relances.
+- **Correction** : le logo s'affichait deux fois sur le portail en mode clair. Le cartouche du mode sombre gardait `inline-flex` en plus de `hidden`.
+- **Tests** : 11 nouveaux, 335 verts. Ils couvrent :
+  - les chevauchements, le passé, la capacité et la salle fermée ;
+  - le forfait (journée à moitié incluse, mois suivant, restitution) ;
+  - la facture unique, hors abonnement, le lot et le passager avec son compte 411 ;
+  - les droits, l'isolation et l'annulation à 24 h sur le portail, et la suppression en cascade.
+- Captures 92 à 94.

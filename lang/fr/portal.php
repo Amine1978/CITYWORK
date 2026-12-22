@@ -9,6 +9,7 @@ return [
         'home' => 'Accueil',
         'factures' => 'Factures',
         'devis' => 'Devis',
+        'salles' => 'Salles',
     ],
     'not_linked_title' => 'Compte non rattaché',
     'not_linked_text' => 'Votre compte n’est relié à aucune fiche client. Contactez l’accueil du centre.',

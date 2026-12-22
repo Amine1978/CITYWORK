@@ -14,6 +14,8 @@ return [
     'active_contracts' => 'Contrats actifs',
     'monthly_equivalent' => 'Équivalent mensuel facturé',
     'majoration_hint' => 'Appliquée au prix à chaque renouvellement de 12 mois, de façon cumulative. 0 si aucune.',
+    'demi_journees_hint' => 'Salle de réunion offerte chaque mois aux clients de cette formule (une journée compte pour deux).',
+    'half_days' => '{1} + 1 demi-journée de salle / mois|[2,*] + :count demi-journées de salle / mois',
     'reserve_bureau_hint' => 'Un bureau libre doit être attribué au client à la création du contrat.',
     'billing_hint' => 'Facturation mensuelle sur l’équivalent mensuel (prix × périodes par an ÷ 12, arrondi au millime). Un changement de prix s’applique aux prochaines factures des contrats sans prix négocié ; les factures émises ne changent pas.',
     'placeholders' => ['nom' => 'Ex. : Domiciliation, Bureau privé…'],
@@ -36,6 +38,7 @@ return [
         'periode' => 'période',
         'majoration' => 'majoration annuelle',
         'reserve_bureau' => 'réserve un bureau',
+        'demi_journees_incluses' => 'demi-journées de salle incluses',
         'description' => 'description',
     ],
     'labels' => [
@@ -44,6 +47,7 @@ return [
         'periode' => 'Période',
         'majoration' => 'Majoration annuelle',
         'reserve_bureau' => 'Réserve un bureau',
+        'demi_journees_incluses' => 'Demi-journées de salle incluses / mois',
         'description' => 'Description',
     ],
     'periodes' => [

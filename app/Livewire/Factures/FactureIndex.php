@@ -233,7 +233,7 @@ class FactureIndex extends Component
         $query = Facture::query()
             ->with(['client:id,raison_sociale,compte_comptable', 'lignes' => fn ($q) => $q->where('position', 1), 'devis:id,numero'])
             ->search($this->search)
-            ->when(in_array($this->type, ['abonnement', 'devis'], true), fn (Builder $q) => $q->where('type', $this->type))
+            ->when(in_array($this->type, ['abonnement', 'devis', 'salle'], true), fn (Builder $q) => $q->where('type', $this->type))
             ->when($this->validDate($this->du), fn (Builder $q) => $q->whereDate('date', '>=', $this->du))
             ->when($this->validDate($this->au), fn (Builder $q) => $q->whereDate('date', '<=', $this->au));
 

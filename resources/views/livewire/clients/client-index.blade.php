@@ -51,6 +51,7 @@
                         <div class="min-w-0">
                             <a href="{{ route('clients.show', $client) }}" class="block truncate font-semibold hover:text-primary-700 focus-visible:underline dark:hover:text-primary-300">{{ $client->raison_sociale }}</a>
                             <p class="truncate text-xs text-ink-muted dark:text-slate-400">
+                                @if ($client->passager)<x-ui.badge class="mr-1">{{ __('salles.passenger') }}</x-ui.badge>@endif
                                 {{ $client->contact ?: $client->email }}
                                 @if ($client->courriers_a_remettre_count)
                                     <span class="ml-1 inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-300"><x-heroicon-m-envelope class="size-3.5" aria-hidden="true" />{{ $client->courriers_a_remettre_count }}<span class="sr-only"> {{ __('courrier.to_hand_over') }}</span></span>

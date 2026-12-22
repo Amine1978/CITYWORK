@@ -63,4 +63,16 @@ return [
         // Chèques et traites : compte d'attente à la réception, banque à l'encaissement.
         'comptes_attente' => true,
     ],
+
+    /*
+    | Salles de réunion : horaires des demi-journées et délai d'annulation sur le portail.
+    */
+    'salles' => [
+        'horaires' => [
+            'matin' => ['08:00', '13:00'],
+            'apres_midi' => ['14:00', '19:00'],
+        ],
+        'delai_annulation_heures' => 24,
+        'horizon_jours' => 90, // réservation possible jusqu'à J+90
+    ],
 ];

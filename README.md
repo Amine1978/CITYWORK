@@ -66,6 +66,15 @@ cp .env.example .env    # puis DB_HOST=mysql, REDIS_HOST=redis, MAIL_HOST=mailpi
 
 Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL.
 
+## Salles de réunion
+
+**Gestion → Salles de réunion** : planning de la semaine par demi-journée ; un clic sur une case libre ouvre la réservation.
+- **Réservation** pour un client, ou pour un visiteur « passager » créé à la volée avec un compte 411.
+- **Facturation** à la réservation, ou en lot (« Facturer les réservations passées »).
+- **Gestion des salles** (capacité, équipements, tarifs demi-journée et journée).
+
+Les formules peuvent inclure des demi-journées de salle par mois, déduites automatiquement. Les clients réservent et annulent (jusqu'à 24 h avant) depuis l'onglet **Salles** du portail. Les horaires et le délai se règlent dans `config/citywork.php` (`salles`).
+
 ## Export comptable
 
 **Trésorerie → Export comptable** (admin et comptable) : écritures en partie double de la période. Elles couvrent les factures, les avoirs, les règlements et l'encaissement des chèques et des traites. La page vérifie l'équilibre, affiche la balance, et télécharge les écritures en **Excel** (feuilles Écritures et Balance) ou en **CSV** (`;`, virgule décimale), à importer dans le logiciel du cabinet.
