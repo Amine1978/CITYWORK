@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -35,6 +36,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Interdit les commandes destructrices en production (migrate:fresh, db:wipe…).
         DB::prohibitDestructiveCommands($this->app->isProduction());
+
+        // Derrière HTTPS en production : liens, redirections et liens signés en https.
+        if ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
 
         Password::defaults(fn () => Password::min(10)->letters()->numbers());
 

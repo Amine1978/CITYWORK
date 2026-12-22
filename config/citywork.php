@@ -85,4 +85,11 @@ return [
         'code_tentatives' => 5,
         'code_delai_secondes' => 60, // entre deux envois de code
     ],
+
+    /*
+    | Sauvegardes du serveur (deploy/sauvegarder.sh) : dossier contrôlé par citywork:diagnostic.
+    */
+    'sauvegardes' => [
+        'dossier' => env('CITYWORK_SAUVEGARDES'),
+    ],
 ];

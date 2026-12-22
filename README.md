@@ -136,6 +136,16 @@ Invitations au portail, avis de courrier et relances partent par le **serveur SM
 
 Les réponses des clients aux relances arrivent à l'e-mail du centre (fiche du centre), indiqué en adresse de réponse.
 
+## Déploiement en production (VPS)
+
+Le guide complet est dans **[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)**. Les scripts sont dans `deploy/` (Ubuntu 24.04, Nginx, PHP-FPM, MySQL, Redis, Supervisor, Let's Encrypt).
+
+- **Installation** (une fois, en root) : `deploy/installer-serveur.sh --domaine … --archive …`.
+- **Initialisation** : `php artisan citywork:installer` crée les rôles, la charte et le premier administrateur.
+- **Mise en ligne d'une version** depuis le poste : `deploy/envoyer.sh root@IP`. Le site reste accessible pendant la mise en ligne, et la version précédente est rétablie automatiquement si le contrôle de santé échoue.
+- **Contrôle** : `php artisan citywork:diagnostic` (configuration, base, Redis, worker, planificateur, e-mails, stockage, sauvegardes).
+- **Sauvegardes** quotidiennes (base, fichiers, `.env`) gardées 14 jours, avec une copie distante en option.
+
 ## Commandes utiles
 
 | Commande | Rôle |

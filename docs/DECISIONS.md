@@ -608,3 +608,29 @@ Choix validés : signature intégrée simple ; signature du représentant pré-e
 - **À valider par un juriste** : la valeur probante d'une signature électronique simple en droit tunisien (loi n° 2000-83). Pour une signature qualifiée, il faudrait un prestataire agréé (TunTrust).
 - Tests : `tests/Feature/Signatures/SignatureContratTest.php` (7). Captures 95 à 102.
 
+## Après la phase 6 — Déploiement sur le VPS (22/12/2026)
+
+Choix validés : Ubuntu 24.04 LTS ; installation directe (sans Docker) ; mise à jour par un script de déploiement ; domaine pas encore choisi (passé en paramètre `--domaine`).
+
+- **Versions séparées et bascule atomique** : `releases/AAAAMMJJ-HHMMSS`, avec `shared/.env` et `shared/storage`, puis le lien `current` basculé par `mv -T`. Nginx passe `$realpath_root` à PHP-FPM, et OPcache ne revérifie pas les fichiers. PHP-FPM est rechargé et le worker relancé (`queue:restart`) à chaque bascule. On garde les 5 dernières versions, et `--retour` revient à la précédente.
+- **Contrôle de santé** : après la bascule, `/up` doit répondre 200, en HTTPS ou sinon en HTTP ; une redirection ne compte pas. En cas d'échec, la version précédente est rétablie automatiquement. Puis `citywork:diagnostic` est lancé.
+- **Code envoyé par archive** (`git archive`) depuis le poste : le projet n'a pas de dépôt distant. `--git URL` est prévu pour plus tard. L'archive exclut les tests, les captures et le prototype (`export-ignore`).
+- **Compilation Vite sur le serveur** (Node 22, NodeSource) : les ressources compilées ne sont pas versionnées. Swap de 2 Go si la RAM est sous 2 Go.
+- **Sécurité** :
+  - utilisateur système `citywork` et pool PHP-FPM dédié ;
+  - MySQL (utf8mb4, +01:00) et Redis (mot de passe, `noeviction` pour ne pas perdre de tâches) liés à 127.0.0.1 ;
+  - secrets générés par `openssl` et jamais régénérés à la relance ;
+  - un seul droit `sudo` : recharger PHP-FPM ;
+  - UFW (SSH, 80, 443), fail2ban, mises à jour automatiques ;
+  - cookies `Secure` et URL forcées en HTTPS en production (`URL::forceScheme`) ;
+  - en-têtes de sécurité Nginx ; `.env` et fichiers cachés jamais servis.
+- **`.env` de production** : journaux quotidiens gardés 30 jours au niveau `warning`, sessions chiffrées, `CITYWORK_SAUVEGARDES`.
+- **Composer** est installé par l'installateur officiel dont la signature SHA-384 est vérifiée ; Node vient du dépôt APT signé de NodeSource (pas de `curl | bash`).
+- **Sauvegarde quotidienne** : une archive (base `--single-transaction`, `storage/app`, `.env` avec APP_KEY) en mode 600, gardée 14 jours, avec une copie `rsync` distante en option. Sans APP_KEY, les CIN et les matricules chiffrés seraient perdus ; d'où aussi la consigne de la garder hors du serveur.
+- **Commandes** :
+  - `citywork:installer` est idempotent : rôles, fiche du centre, charte, premier administrateur avec un mot de passe saisi ou généré, e-mail vérifié. Sans `--email`, le mode non interactif saute la création de l'administrateur.
+  - `citywork:diagnostic` fait 12 contrôles (ok, alerte ou erreur) et sort avec le code 1 en cas d'erreur.
+  - Un témoin du planificateur est écrit chaque minute dans le cache, et `queue:prune-failed` tourne chaque jour.
+- **Limite** : faute de WSL ou de Docker sur le poste, les scripts sont vérifiés (`bash -n`, fins de ligne LF, contenu de l'archive) mais **n'ont pas été exécutés sur Ubuntu**. Il faut un premier passage sur un serveur de test ou sur le VPS vide.
+- Tests : `tests/Feature/Exploitation/ExploitationTest.php` (6).
+
