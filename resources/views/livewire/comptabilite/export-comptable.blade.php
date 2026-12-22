@@ -3,7 +3,20 @@
     <x-ui.page-header :title="__('comptabilite.title')" :description="__('comptabilite.description')" icon="calculator">
         <x-slot:actions>
             <x-ui.button variant="secondary" icon="adjustments-horizontal" wire:click="$set('showReglages', true)">{{ __('comptabilite.settings') }}</x-ui.button>
-            <x-ui.button variant="secondary" icon="document-text" wire:click="telecharger('csv')" loading="telecharger">{{ __('comptabilite.download_csv') }}</x-ui.button>
+            <x-ui.dropdown width="w-72" align="right">
+                <x-slot:trigger>
+                    <x-ui.button variant="secondary" icon="document-text" icon-right="chevron-down" aria-haspopup="menu">{{ __('comptabilite.software') }}</x-ui.button>
+                </x-slot:trigger>
+                <x-ui.dropdown-item icon="document-text" wire:click="telecharger('sage')">
+                    <span>{{ __('comptabilite.formats.sage') }}<span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('comptabilite.formats.sage_hint') }}</span></span>
+                </x-ui.dropdown-item>
+                <x-ui.dropdown-item icon="document-text" wire:click="telecharger('ciel')">
+                    <span>{{ __('comptabilite.formats.ciel') }}<span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('comptabilite.formats.ciel_hint') }}</span></span>
+                </x-ui.dropdown-item>
+                <x-ui.dropdown-item icon="table-cells" wire:click="telecharger('csv')">
+                    <span>{{ __('comptabilite.formats.csv') }}<span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('comptabilite.formats.csv_hint') }}</span></span>
+                </x-ui.dropdown-item>
+            </x-ui.dropdown>
             <x-ui.button icon="arrow-down-tray" wire:click="telecharger('xlsx')" loading="telecharger">{{ __('comptabilite.download_xlsx') }}</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
@@ -124,6 +137,9 @@
                     @endforeach
                 </div>
             </div>
+            <x-ui.field :label="__('comptabilite.collectif')" for="cpt-collectif" :hint="__('comptabilite.collectif_hint')" :error="$errors->first('collectifClients')" class="sm:w-1/2">
+                <x-ui.input id="cpt-collectif" wire:model="collectifClients" class="font-mono" maxlength="20" placeholder="411000" />
+            </x-ui.field>
             <label class="flex items-start gap-3 text-sm">
                 <input type="checkbox" wire:model="comptesAttente" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
                 <span><span class="font-semibold">{{ __('comptabilite.waiting') }}</span><span class="block text-ink-muted dark:text-slate-400">{{ __('comptabilite.waiting_hint') }}</span></span>

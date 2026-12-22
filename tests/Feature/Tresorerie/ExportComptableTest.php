@@ -5,6 +5,7 @@ use App\Actions\Facturation\EnregistrerReglement;
 use App\Enums\ModeReglement;
 use App\Enums\Role;
 use App\Exports\EcrituresExport;
+use App\Exports\FormatsComptables;
 use App\Livewire\Comptabilite\ExportComptable;
 use App\Models\Centre;
 use App\Models\Client;
@@ -142,4 +143,61 @@ it('ouvre l’export au comptable (sans réglages) et le ferme à l’accueil', 
 
     $this->actingAs(userWithRole(Role::Accueil));
     $this->get(route('comptabilite.export'))->assertForbidden();
+});
+
+it('produit le fichier Sage 100 au format FEC (tabulations, ANSI, 18 colonnes)', function () {
+    $fec = (new EcrituresExport($this->du, $this->au))->logiciel('sage');
+    $lignes = array_map(fn ($l) => explode("\t", $l), explode("\r\n", rtrim($fec, "\r\n")));
+    $n = app(Ecritures::class)->periode($this->du, $this->au)->count();
+    $client = collect($lignes)->first(fn ($l) => $l[4] === '411001');
+
+    expect(mb_check_encoding($fec, 'UTF-8') && preg_match('/[\x80-\xFF]/', $fec) ? 'utf8' : 'ansi')->toBe('ansi')
+        ->and($lignes[0])->toBe(FormatsComptables::FEC_COLONNES)
+        ->and($lignes)->toHaveCount($n + 1)
+        ->and(collect($lignes)->every(fn ($l) => count($l) === 18))->toBeTrue()
+        ->and($client)->toMatchArray([0 => 'VT', 1 => 'Ventes', 2 => '1', 3 => '20270310', 5 => 'Atlas Conseil', 6 => '', 8 => $this->facture->numero, 11 => '1131,500', 12 => '0,000'])
+        ->and(collect($lignes)->first(fn ($l) => $l[4] === '4366')[5])->toBe(mb_convert_encoding('TVA collectée', 'Windows-1252', 'UTF-8'));
+
+    // Compte collectif : 411000 au général, compte client en tiers.
+    Centre::current()->update(['comptabilite' => ['collectif_clients' => '411000']]);
+    $client = collect(explode("\r\n", (new EcrituresExport($this->du, $this->au))->logiciel('sage')))
+        ->map(fn ($l) => explode("\t", $l))->first(fn ($l) => ($l[6] ?? '') === '411001');
+    expect($client[4])->toBe('411000')->and($client[7])->toBe('Atlas Conseil');
+});
+
+it('produit le fichier Ciel Compta XIMPORT à positions fixes de 142 caractères', function () {
+    $ciel = (new EcrituresExport($this->du, $this->au))->logiciel('ciel');
+    $lignes = explode("\r\n", rtrim($ciel, "\r\n"));
+    $champ = function (string $ligne, string $nom) {
+        $pos = 0;
+        foreach (FormatsComptables::CIEL as $c => $l) {
+            if ($c === $nom) {
+                return trim(substr($ligne, $pos, $l));
+            }
+            $pos += $l;
+        }
+    };
+    $client = collect($lignes)->first(fn ($l) => $champ($l, 'piece') === $this->facture->numero && $champ($l, 'compte') === '411001');
+
+    expect(preg_match('/[^\x20-\x7E\r\n]/', $ciel))->toBe(0)
+        ->and(collect($lignes)->every(fn ($l) => strlen($l) === 142))->toBeTrue()
+        ->and($champ($client, 'mouvement'))->toBe('1')
+        ->and($champ($client, 'journal'))->toBe('VT')
+        ->and($champ($client, 'date'))->toBe('20270310')
+        ->and($champ($client, 'echeance'))->toBe('20270325')
+        ->and($champ($client, 'libelle'))->toBe('Fact. Atlas Conseil')
+        ->and($champ($client, 'montant'))->toBe('1131.500')
+        ->and($champ($client, 'sens'))->toBe('D')
+        ->and(substr($client, -5))->toBe('O2003');
+
+    $sens = collect($lignes)->groupBy(fn ($l) => $champ($l, 'mouvement'))
+        ->every(fn ($p) => $p->sum(fn ($l) => ($champ($l, 'sens') === 'D' ? 1 : -1) * (int) round((float) $champ($l, 'montant') * 1000)) === 0);
+    expect($sens)->toBeTrue();
+});
+
+it('télécharge les fichiers Sage et Ciel depuis la page', function () {
+    Livewire::test(ExportComptable::class)->set('du', '2027-03-01')->set('au', '2027-03-31')
+        ->call('telecharger', 'sage')->assertFileDownloaded('ecritures-2027-03-01-au-2027-03-31.sage-fec.txt')
+        ->call('telecharger', 'ciel')->assertFileDownloaded('XIMPORT-20270301-20270331.TXT')
+        ->set('collectifClients', '411 000')->call('enregistrerReglages')->assertHasErrors('collectifClients');
 });

@@ -15,7 +15,7 @@ final class PlanComptable
     public const JOURNAUX = ['ventes', 'banque', 'caisse'];
 
     /**
-     * @return array{comptes: array<string, string>, journaux: array<string, string>, comptes_attente: bool}
+     * @return array{comptes: array<string, string>, journaux: array<string, string>, comptes_attente: bool, collectif_clients: string}
      */
     public function reglages(?Centre $centre = null): array
     {
@@ -37,7 +37,18 @@ final class PlanComptable
             'comptes' => $comptes,
             'journaux' => $journaux,
             'comptes_attente' => (bool) ($perso['comptes_attente'] ?? $defaut['comptes_attente']),
+            'collectif_clients' => (string) ($perso['collectif_clients'] ?? ''),
         ];
+    }
+
+    /**
+     * Intitulé d'un compte pour les formats qui le demandent (FEC, Ciel).
+     */
+    public function intitule(string $compte, ?string $tiers = null): string
+    {
+        $cle = array_search($compte, $this->reglages()['comptes'], true);
+
+        return $cle !== false ? __('comptabilite.accounts.'.$cle) : ($tiers ?? $compte);
     }
 
     public function compte(string $cle): string

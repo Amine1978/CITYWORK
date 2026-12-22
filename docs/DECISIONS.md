@@ -515,3 +515,36 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
 - **Traçabilité** : chaque téléchargement est tracé dans le journal d'audit (période, format, nombre de lignes).
 - **Pagination** : le texte « Affichage de 1 à 50 sur N résultats » est maintenant traduit (`lang/fr.json`) sur toutes les listes ; il restait en anglais.
 - **Tests** : 8 nouveaux, 321 verts. Captures 89 et 90.
+
+### Modèles d'import Sage et Ciel (22/12/2026)
+
+- **Sage 100 → FEC** :
+  - le fichier des écritures comptables (18 colonnes : JournalCode, JournalLib, EcritureNum, EcritureDate, CompteNum, CompteLib, CompAuxNum, CompAuxLib, PieceRef, PieceDate, EcritureLib, Debit, Credit, EcritureLet, DateLet, ValidDate, Montantdevise, Idevise) ;
+  - mise en forme : tabulations, dates AAAAMMJJ, virgule décimale, encodage ANSI (Windows-1252), fins de ligne CRLF ;
+  - import dans Sage 100 avec le modèle d'import FEC livré par Sage (dossier « Modèles d'importation »). Sage ne publie pas de positions officielles pour son format ASCII propriétaire, alors que le FEC est normalisé et documenté ;
+  - option « compte collectif clients » : rempli (ex. `411000`), il est placé en compte général et le compte 411NNN de la fiche passe en compte tiers. Vide, chaque client garde son compte 411NNN individuel.
+- **Ciel Compta → XIMPORT.TXT** :
+  - format historique « Ciel 2003 » à positions fixes, de 142 caractères :
+
+    | Zone | Longueur |
+    |---|---|
+    | N° de mouvement | 5 |
+    | Journal | 2 |
+    | Date AAAAMMJJ | 8 |
+    | Échéance | 8 |
+    | Pièce | 12 |
+    | Compte | 11 |
+    | Libellé | 25 |
+    | Montant | 13 |
+    | Sens D/C | 1 |
+    | Pointage | 12 |
+    | Analytique | 6 |
+    | Intitulé du compte | 34 |
+    | `O2003` | 5 |
+
+  - ASCII sans accents, CRLF ;
+  - libellé abrégé : « Fact. », « Rgt », « Enc. » ou « Avoir », puis le client, le numéro de pièce ayant sa propre zone ;
+  - les codes journaux doivent faire 2 caractères (VT, BQ, CA par défaut).
+- **Montants à 3 décimales** (dinar) dans les deux formats : le dossier comptable doit être en TND.
+- **À valider** par un essai d'import chez le cabinet. Sage permet de comparer avec un export fait par le même modèle ; Ciel, avec un export « Format Ciel ». Les positions sont centralisées dans `App\Exports\FormatsComptables` (constantes `CIEL` et `FEC_COLONNES`).
+- **Tests** : 3 nouveaux. Ils vérifient les 18 colonnes, l'encodage ANSI et le compte collectif pour Sage ; les 142 caractères, les zones, l'équilibre par mouvement et l'ASCII pour Ciel. 324 tests verts. Capture 91.

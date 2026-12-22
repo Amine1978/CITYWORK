@@ -70,6 +70,10 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 
 **Trésorerie → Export comptable** (admin et comptable) : écritures en partie double de la période. Elles couvrent les factures, les avoirs, les règlements et l'encaissement des chèques et des traites. La page vérifie l'équilibre, affiche la balance, et télécharge les écritures en **Excel** (feuilles Écritures et Balance) ou en **CSV** (`;`, virgule décimale), à importer dans le logiciel du cabinet.
 
+Le menu « Logiciel comptable » produit aussi :
+- un fichier **Sage 100** au format FEC, à importer avec le modèle FEC de Sage ;
+- un fichier **Ciel Compta** `XIMPORT.TXT`, par Fichier → Importer → Écritures.
+
 Les comptes (plan tunisien : 706, 4366, 4371, 532, 54, 5111, 4131 ; clients 411NNN) et les codes journaux (VT, BQ, CA) se règlent dans « Comptes et journaux ».
 
 ## Logo et charte

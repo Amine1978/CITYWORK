@@ -22,7 +22,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Export comptable : écritures de la période (ventes, règlements, encaissements), contrôle
- * d'équilibre, balance, téléchargement .xlsx ou .csv, réglage des comptes et journaux.
+ * d'équilibre, balance, téléchargement .xlsx, .csv, Sage 100 (FEC) ou Ciel Compta (XIMPORT),
+ * réglage des comptes et journaux.
  *
  * @phpstan-import-type Ecriture from Ecritures
  *
@@ -49,6 +50,8 @@ class ExportComptable extends Component
     public array $journaux = [];
 
     public bool $comptesAttente = true;
+
+    public string $collectifClients = '';
 
     public bool $showReglages = false;
 
@@ -106,6 +109,12 @@ class ExportComptable extends Component
 
             return response()->streamDownload(fn () => print ($contenu), $export->nomFichier('csv'), ['Content-Type' => 'text/csv; charset=UTF-8']);
         }
+        if (in_array($format, ['sage', 'ciel'], true)) {
+            $contenu = $export->logiciel($format);
+            $nom = $format === 'ciel' ? 'XIMPORT-'.$du->format('Ymd').'-'.$au->format('Ymd').'.TXT' : $export->nomFichier('sage-fec.txt');
+
+            return response()->streamDownload(fn () => print ($contenu), $nom, ['Content-Type' => 'text/plain; charset='.($format === 'ciel' ? 'US-ASCII' : 'Windows-1252')]);
+        }
 
         return Excel::download($export, $export->nomFichier());
     }
@@ -120,13 +129,16 @@ class ExportComptable extends Component
         foreach (PlanComptable::JOURNAUX as $cle) {
             $regles['journaux.'.$cle] = ['required', 'regex:/^[0-9A-Za-z]{1,8}$/'];
         }
+        $regles['collectifClients'] = ['nullable', 'regex:/^[0-9A-Za-z]{2,20}$/'];
         $this->validate($regles, [], collect(PlanComptable::COMPTES)->mapWithKeys(fn ($c) => ['comptes.'.$c => __('comptabilite.accounts.'.$c)])
-            ->merge(collect(PlanComptable::JOURNAUX)->mapWithKeys(fn ($j) => ['journaux.'.$j => __('comptabilite.journals.'.$j)]))->all());
+            ->merge(collect(PlanComptable::JOURNAUX)->mapWithKeys(fn ($j) => ['journaux.'.$j => __('comptabilite.journals.'.$j)]))
+            ->put('collectifClients', __('comptabilite.collectif'))->all());
 
         Centre::current()->update(['comptabilite' => [
             'comptes' => array_map('strtoupper', array_map('trim', $this->comptes)),
             'journaux' => array_map('strtoupper', array_map('trim', $this->journaux)),
             'comptes_attente' => $this->comptesAttente,
+            'collectif_clients' => strtoupper(trim($this->collectifClients)),
         ]]);
         $this->remplirReglages($plan);
         unset($this->ecritures);
@@ -149,6 +161,7 @@ class ExportComptable extends Component
         $this->comptes = $r['comptes'];
         $this->journaux = $r['journaux'];
         $this->comptesAttente = $r['comptes_attente'];
+        $this->collectifClients = $r['collectif_clients'];
     }
 
     /**

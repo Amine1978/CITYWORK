@@ -144,7 +144,7 @@ final class Ecritures
     }
 
     /**
-     * @param  array{comptes: array<string, string>, journaux: array<string, string>, comptes_attente: bool}  $r
+     * @param  array{comptes: array<string, string>, journaux: array<string, string>, comptes_attente: bool, collectif_clients: string}  $r
      * @return array{0: string, 1: string} journal et compte de trésorerie
      */
     private function tresorerie(ModeReglement $mode, array $r): array

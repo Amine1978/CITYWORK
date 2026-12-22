@@ -45,6 +45,17 @@ final class EcrituresExport implements Export, WithMultipleSheets, WithPropertie
     }
 
     /**
+     * Fichier d'import Sage 100 (FEC) ou Ciel Compta (XIMPORT.TXT).
+     */
+    public function logiciel(string $format): string
+    {
+        $ecritures = app(Ecritures::class)->periode($this->du, $this->au);
+        $formats = app(FormatsComptables::class);
+
+        return $format === 'ciel' ? $formats->ciel($ecritures) : $formats->sage($ecritures);
+    }
+
+    /**
      * Contenu CSV des écritures (format importable par la plupart des logiciels comptables).
      */
     public function csv(): string
