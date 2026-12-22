@@ -16,7 +16,7 @@
         'secondary' => 'bg-white text-ink ring-1 ring-inset ring-slate-300 shadow-xs hover:bg-slate-50 dark:bg-white/5 dark:text-slate-100 dark:ring-white/15 dark:hover:bg-white/10',
         'soft' => 'bg-primary-50 text-primary-700 hover:bg-primary-100 dark:bg-primary-400/10 dark:text-primary-200 dark:hover:bg-primary-400/20',
         'ghost' => 'text-ink-muted hover:bg-slate-100 hover:text-ink dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white',
-        'accent' => 'bg-amber-400 text-ink shadow-sm hover:bg-amber-300 focus-visible:outline-amber-500',
+        'accent' => 'bg-accent-400 text-ink shadow-sm hover:bg-accent-300 focus-visible:outline-accent-500',
         'danger' => 'bg-red-600 text-white shadow-sm hover:bg-red-700 focus-visible:outline-red-600',
         'danger-soft' => 'bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/20',
     ];

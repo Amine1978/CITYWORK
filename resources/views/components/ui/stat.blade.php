@@ -3,9 +3,9 @@
 
 @php
     $tones = [
-        'primary' => ['bg-primary-50 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300', '#0e7c7b'],
-        'night' => ['bg-night-50 text-night-700 dark:bg-night-400/15 dark:text-night-200', '#1f3a5f'],
-        'amber' => ['bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300', '#e3850d'],
+        'primary' => ['bg-primary-50 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300', 'var(--color-primary-600)'],
+        'night' => ['bg-night-50 text-night-700 dark:bg-night-400/15 dark:text-night-200', 'var(--color-night-700)'],
+        'amber' => ['bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300', 'var(--color-amber-500)'],
         'danger' => ['bg-red-50 text-red-700 dark:bg-red-400/10 dark:text-red-300', '#dc2626'],
         'success' => ['bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300', '#059669'],
     ];
@@ -33,7 +33,7 @@
         <span class="font-display text-[1.65rem] leading-none font-bold text-ink tabular dark:text-white">{{ $value }}</span>
         @if ($points)
             <svg viewBox="0 0 100 30" class="h-8 w-24 overflow-visible" preserveAspectRatio="none" aria-hidden="true">
-                <polyline points="{{ $points }}" fill="none" stroke="{{ $stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+                <polyline points="{{ $points }}" fill="none" style="stroke: {{ $stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
             </svg>
         @endif
     </div>

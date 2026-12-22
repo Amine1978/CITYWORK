@@ -63,5 +63,6 @@ class DemoSeeder extends Seeder
         $this->call(FacturationSeeder::class);
         $this->call(TresorerieSeeder::class);
         $this->call(PortailEtRelancesSeeder::class);
+        $this->call(CharteSeeder::class);
     }
 }

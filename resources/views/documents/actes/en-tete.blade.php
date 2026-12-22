@@ -1,6 +1,10 @@
 <table class="acte-head" role="presentation">
     <tr>
         <td>
+            @php $logoActe = app(\App\Services\Marque::class)->dataUri(); @endphp
+            @if ($logoActe)
+                <img src="{{ $logoActe }}" alt="{{ $acte['centre']['nom'] }}" class="acte-logo">
+            @endif
             <p class="acte-brand">{{ $acte['centre']['nom'] }}</p>
             <p class="acte-muted">{{ $acte['centre']['adresse'] }}</p>
             @if ($acte['centre']['telephone'] || $acte['centre']['email'])

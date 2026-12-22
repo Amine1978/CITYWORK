@@ -22,6 +22,7 @@ return [
     'effets.index' => 'Chèques et traites',
     'rapprochement.index' => 'Rapprochement',
     'centre.edit' => 'Fiche du centre',
+    'charte.edit' => 'Logo et charte',
     'users.index' => 'Utilisateurs',
     'audit.index' => 'Journal d’audit',
     'profile' => 'Mon profil',

@@ -4,8 +4,14 @@
     l'impression et au PDF (DomPDF ne gère ni flexbox ni grid).
     Modèles : classique (bleu nuit), moderne (bandeau turquoise), sobre (noir, filets fins).
 --}}
+@php
+    // Couleurs et logo de la charte du centre (data URI : utilisable par DomPDF).
+    $dc ??= \App\Support\Charte\Charte::documents();
+    $logoDoc ??= app(\App\Services\Marque::class)->dataUri();
+@endphp
 @once
 <style>
+    .doc-logo { display: block; max-height: 64px; max-width: 200px; margin: 0 0 10px; }
     .doc { position: relative; box-sizing: border-box; width: 100%; max-width: 820px; margin: 0 auto; padding: 44px 48px 40px; background: #fff; color: #16252b; font-family: Inter, 'Public Sans', 'DejaVu Sans', Arial, sans-serif; font-size: 12.5px; line-height: 1.5; }
     .doc * { box-sizing: border-box; }
     .doc table { width: 100%; border-collapse: collapse; }
@@ -41,18 +47,18 @@
     .doc-stamp.danger { color: #c62828; border-color: #c62828; }
     .doc-stamp.success { color: #1b8a5a; border-color: #1b8a5a; }
 
-    /* Classique : bleu nuit, titre souligné, en-tête de tableau plein. */
-    .doc--classique .doc-brand { color: #1f3a5f; }
-    .doc--classique .doc-title { color: #1f3a5f; padding-bottom: 6px; border-bottom: 3px solid #1f3a5f; }
-    .doc--classique .doc-lines th { background: #1f3a5f; color: #fff; }
-    .doc--classique .doc-totals tr.strong td { color: #1f3a5f; border-top-color: #1f3a5f; }
+    /* Classique : couleur secondaire (bleu nuit), titre souligné, en-tête de tableau plein. */
+    .doc--classique .doc-brand { color: #{{ $dc['secondaire'] }}; }
+    .doc--classique .doc-title { color: #{{ $dc['secondaire'] }}; padding-bottom: 6px; border-bottom: 3px solid #{{ $dc['secondaire'] }}; }
+    .doc--classique .doc-lines th { background: #{{ $dc['secondaire'] }}; color: #fff; }
+    .doc--classique .doc-totals tr.strong td { color: #{{ $dc['secondaire'] }}; border-top-color: #{{ $dc['secondaire'] }}; }
 
-    /* Moderne : bandeau turquoise, en-tête de tableau pastel. */
-    .doc--moderne .doc-brand { color: #0e7c7b; }
-    .doc--moderne .doc-title { background: #0e7c7b; color: #fff; padding: 12px 16px; border-radius: 6px; }
-    .doc--moderne .doc-lines th { background: #d9efee; color: #0b4f4e; }
-    .doc--moderne .doc-party { background: #f4f9f9; border-color: #d9efee; }
-    .doc--moderne .doc-totals tr.strong td { color: #0b4f4e; border-top-color: #0e7c7b; }
+    /* Moderne : bandeau de la couleur primaire, en-tête de tableau pastel. */
+    .doc--moderne .doc-brand { color: #{{ $dc['primaire'] }}; }
+    .doc--moderne .doc-title { background: #{{ $dc['primaire'] }}; color: #fff; padding: 12px 16px; border-radius: 6px; }
+    .doc--moderne .doc-lines th { background: #{{ $dc['pastel'] }}; color: #{{ $dc['fonce'] }}; }
+    .doc--moderne .doc-party { background: #{{ $dc['fond'] }}; border-color: #{{ $dc['pastel'] }}; }
+    .doc--moderne .doc-totals tr.strong td { color: #{{ $dc['fonce'] }}; border-top-color: #{{ $dc['primaire'] }}; }
 
     /* Sobre : noir, filets fins, titre espacé. */
     .doc--sobre { color: #111; }
@@ -72,6 +78,9 @@
     <table class="doc-head" role="presentation">
         <tr>
             <td style="width: 55%">
+                @if ($logoDoc)
+                    <img src="{{ $logoDoc }}" alt="{{ $doc['emetteur']['nom'] }}" class="doc-logo">
+                @endif
                 <p class="doc-brand">{{ $doc['emetteur']['nom'] }}</p>
                 @foreach ($doc['emetteur']['lignes'] as $l)
                     <div class="muted">{{ $l }}</div>

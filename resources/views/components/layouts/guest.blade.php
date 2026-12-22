@@ -8,9 +8,9 @@
         {{-- Panneau d'ambiance --}}
         <aside class="relative hidden overflow-hidden bg-primary-800 p-12 text-white lg:flex lg:flex-col lg:justify-between">
             <div class="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-primary-600/50 blur-3xl"></div>
-            <div class="pointer-events-none absolute -bottom-32 -left-20 size-[28rem] rounded-full bg-amber-400/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-32 -left-20 size-[28rem] rounded-full bg-accent-400/20 blur-3xl"></div>
 
-            <a href="{{ url('/') }}" class="relative">@include('partials.logo', ['class' => 'text-white'])</a>
+            <a href="{{ url('/') }}" class="relative">@include('partials.logo', ['class' => 'text-white', 'fond' => 'sombre', 'grand' => true])</a>
 
             <div class="relative max-w-md">
                 <x-ui.illustration name="desk" class="mb-10 h-48 w-auto [&_.fill-white]:fill-white/95" />

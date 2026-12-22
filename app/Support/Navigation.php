@@ -44,6 +44,7 @@ final class Navigation
             ],
             'administration' => [
                 ['centre.edit', 'building-storefront', Permission::ParametresGerer, 'centre.*'],
+                ['charte.edit', 'swatch', Permission::ParametresGerer, 'charte.*'],
                 ['users.index', 'user-group', Permission::UtilisateursGerer, 'users.*'],
                 ['audit.index', 'finger-print', Permission::AuditVoir, 'audit.*'],
             ],

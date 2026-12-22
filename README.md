@@ -66,6 +66,20 @@ cp .env.example .env    # puis DB_HOST=mysql, REDIS_HOST=redis, MAIL_HOST=mailpi
 
 Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL.
 
+## Logo et charte
+
+**Paramètres → Logo et charte** (admin) :
+- **Logo** : téléverser le logo (SVG idéal, sinon PNG haute définition), plus une version pour fond sombre en option. Un fond blanc uni est rendu transparent automatiquement.
+- **Charte** : « Proposer depuis le logo » calcule une charte (primaire, secondaire, accent) avec ses nuances et ses contrôles de contraste. On applique ensuite la charte, ou on revient à la charte d'origine.
+
+Le logo et les couleurs s'appliquent :
+- à l'interface et au portail ;
+- aux graphiques ;
+- aux PDF et aux documents Word ;
+- aux e-mails.
+
+Le logo officiel est fourni dans `resources/brand/` ; les données de démonstration le chargent avec sa charte (`CharteSeeder`).
+
 ## Envoi des e-mails (production)
 
 Invitations au portail, avis de courrier et relances partent par le **serveur SMTP de l'hébergeur du domaine**. En local, ils restent capturés par Mailpit.

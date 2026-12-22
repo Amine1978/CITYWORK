@@ -2,6 +2,8 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Marque;
+use App\Support\Charte\Charte;
 use App\Support\Documents;
 use PhpOffice\PhpWord\Element\Cell;
 use PhpOffice\PhpWord\Element\Section;
@@ -37,7 +39,7 @@ final class WordPiece
      */
     public function construire(array $doc): PhpWord
     {
-        $m = self::MODELES[$doc['modele']] ?? self::MODELES['classique'];
+        $m = $this->modele($doc['modele']);
 
         $word = new PhpWord;
         $word->setDefaultFontName('Arial');
@@ -61,6 +63,22 @@ final class WordPiece
     }
 
     /**
+     * Couleurs du modèle, adaptées à la charte du centre.
+     *
+     * @return array{accent: string, entete: string|null, enteteTexte: string}
+     */
+    private function modele(string $modele): array
+    {
+        $c = Charte::documents();
+
+        return match ($modele) {
+            'moderne' => ['accent' => $c['primaire'], 'entete' => $c['pastel'], 'enteteTexte' => $c['fonce']],
+            'sobre' => self::MODELES['sobre'],
+            default => ['accent' => $c['secondaire'], 'entete' => $c['secondaire'], 'enteteTexte' => 'FFFFFF'],
+        };
+    }
+
+    /**
      * @param  Doc  $doc
      * @param  array{accent: string, entete: string|null, enteteTexte: string}  $m
      */
@@ -70,6 +88,10 @@ final class WordPiece
         $row = $table->addRow();
 
         $gauche = $row->addCell(5600);
+        $logo = app(Marque::class)->cheminMatriciel();
+        if ($logo !== null) {
+            $gauche->addImage($logo, ['height' => 42, 'wrappingStyle' => 'inline']);
+        }
         $gauche->addText($doc['emetteur']['nom'], ['bold' => true, 'size' => 15, 'color' => $m['accent']], ['spaceAfter' => 60]);
         foreach ($doc['emetteur']['lignes'] as $l) {
             $gauche->addText($l, ['color' => self::GRIS, 'size' => 9]);

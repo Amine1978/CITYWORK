@@ -2,7 +2,7 @@
     {{-- Bandeau d'accueil --}}
     <section class="relative mb-8 overflow-hidden rounded-[20px] bg-primary-700 px-6 py-8 text-white shadow-[var(--shadow-lift)] sm:px-10 dark:bg-primary-900">
         <div class="pointer-events-none absolute -top-20 -right-10 size-72 rounded-full bg-primary-400/40 blur-3xl"></div>
-        <div class="pointer-events-none absolute -bottom-24 left-1/3 size-72 rounded-full bg-amber-400/25 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 left-1/3 size-72 rounded-full bg-accent-400/25 blur-3xl"></div>
         <div class="relative flex flex-wrap items-center justify-between gap-6">
             <div>
                 <p class="text-sm font-medium text-primary-100">{{ ucfirst(now()->translatedFormat('l j F Y')) }}</p>

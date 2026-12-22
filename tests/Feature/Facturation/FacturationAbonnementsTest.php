@@ -36,7 +36,8 @@ function contratMars(Formule $formule, array $attrs = []): Contrat
 
 it('émet une facture par client au prix mensuel effectif, avec timbre et échéance à 15 jours', function () {
     $atlas = contratMars($this->dom, ['client_id' => Client::factory()->create(['raison_sociale' => 'Atlas'])->id]);
-    contratMars($this->dom, ['prix_mensuel' => 80_000]);
+    // Nom fixe : la facturation suit l'ordre alphabétique des clients (Atlas d'abord).
+    contratMars($this->dom, ['prix_mensuel' => 80_000, 'client_id' => Client::factory()->create(['raison_sociale' => 'Zitouna'])->id]);
 
     $res = $this->action->handle($this->mars);
 
@@ -73,7 +74,7 @@ it('protège l’unicité du mois au niveau de la base', function () {
 
     expect(fn () => $this->action->facturer($c, $this->mars))->toThrow(UniqueConstraintViolationException::class);
     expect(Facture::query()->count())->toBe(1)
-        ->and(DB::table('document_sequences')->value('dernier_numero'))->toBe(1);
+        ->and(DB::table('document_sequences')->where('type', 'facture')->where('annee', 2027)->value('dernier_numero'))->toBe(1);
 });
 
 it('facture un autre mois séparément', function () {

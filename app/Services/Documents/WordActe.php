@@ -2,6 +2,8 @@
 
 namespace App\Services\Documents;
 
+use App\Services\Marque;
+use App\Support\Charte\Charte;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\Shared\Html;
@@ -36,18 +38,24 @@ final class WordActe
 
     public function construire(string $html, string $titre, string $auteur): PhpWord
     {
+        $couleurs = Charte::documents();
         $word = new PhpWord;
         $word->setDefaultFontName('Arial');
         $word->setDefaultFontSize(10);
         $word->setDefaultParagraphStyle(['spaceAfter' => 100, 'alignment' => 'both', 'lineHeight' => 1.15]);
-        $word->addTitleStyle(1, ['bold' => true, 'size' => 16, 'color' => '1F3A5F'], ['alignment' => 'center', 'spaceBefore' => 360, 'spaceAfter' => 80]);
-        $word->addTitleStyle(2, ['bold' => true, 'size' => 11, 'color' => '1F3A5F'], ['spaceBefore' => 200, 'spaceAfter' => 60, 'keepNext' => true]);
+        $word->addTitleStyle(1, ['bold' => true, 'size' => 16, 'color' => $couleurs['secondaire']], ['alignment' => 'center', 'spaceBefore' => 360, 'spaceAfter' => 80]);
+        $word->addTitleStyle(2, ['bold' => true, 'size' => 11, 'color' => $couleurs['secondaire']], ['spaceBefore' => 200, 'spaceAfter' => 60, 'keepNext' => true]);
         $word->getDocInfo()->setTitle($titre)->setCreator($auteur)->setCompany($auteur);
 
         $marge = (int) Converter::cmToTwip(2);
         $section = $word->addSection(['paperSize' => 'A4', 'marginLeft' => $marge, 'marginRight' => $marge, 'marginTop' => $marge, 'marginBottom' => $marge]);
 
-        Html::addHtml($section, $this->preparer($html), false, false);
+        $logo = app(Marque::class)->cheminMatriciel();
+        if ($logo !== null) {
+            $section->addImage($logo, ['height' => 42, 'wrappingStyle' => 'inline']);
+        }
+
+        Html::addHtml($section, $this->preparer($html, $couleurs['primaire']), false, false);
 
         return $word;
     }
@@ -55,9 +63,11 @@ final class WordActe
     /**
      * Retire le CSS et ce que Word ignore, puis traduit les classes en styles en ligne.
      */
-    public function preparer(string $html): string
+    public function preparer(string $html, string $primaire = '0E7C7B'): string
     {
         $html = (string) preg_replace('#<style\b[^>]*>.*?</style>#si', '', $html);
+        // Le logo est ajouté par construire() (PhpWord ne lit pas les images en data URI).
+        $html = (string) preg_replace('#<img\b[^>]*>#i', '', $html);
         $html = (string) preg_replace('#\s(role|aria-[a-z]+)="[^"]*"#i', '', $html);
 
         // Cellules des tableaux à bordures : on annote chaque <td> du tableau concerné.
@@ -68,8 +78,8 @@ final class WordActe
             return '<table class="'.$m[1].'"'.$contenu.'</table>';
         }, $html);
 
-        return (string) preg_replace_callback('#class="([^"]+)"#', function (array $m) {
-            $styles = array_filter(array_map(fn (string $c) => self::STYLES[$c] ?? null, explode(' ', $m[1])));
+        return (string) preg_replace_callback('#class="([^"]+)"#', function (array $m) use ($primaire) {
+            $styles = array_filter(array_map(fn (string $c) => isset(self::STYLES[$c]) ? str_replace('#0E7C7B', '#'.$primaire, self::STYLES[$c]) : null, explode(' ', $m[1])));
 
             return $styles === [] ? '' : 'style="'.implode('; ', $styles).'"';
         }, $html);

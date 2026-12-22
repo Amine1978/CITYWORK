@@ -54,6 +54,19 @@
     --color-amber-900: #6c2d10;
     --color-amber-950: #3e1504;
 
+    /* Accent de marque (remplacé par la charte du centre) ; l'ambre reste la couleur des états « à payer », « occupé ». */
+    --color-accent-50: #fff8eb;
+    --color-accent-100: #feecc7;
+    --color-accent-200: #fdd78a;
+    --color-accent-300: #fbbf4d;
+    --color-accent-400: #f5a524;
+    --color-accent-500: #e3850d;
+    --color-accent-600: #c46208;
+    --color-accent-700: #a2440b;
+    --color-accent-800: #84360f;
+    --color-accent-900: #6c2d10;
+    --color-accent-950: #3e1504;
+
     /* Surfaces et encre. */
     --color-canvas: #f4f7f6;
     --color-ink: #16252b;

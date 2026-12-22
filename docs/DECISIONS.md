@@ -457,3 +457,37 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
   - **quota d'envoi horaire** : les relances automatiques sont envoyées une à une par la file d'attente, donc un quota de l'ordre de 100 à 300 par heure suffit pour le volume du centre.
 - Délivrabilité : SPF, DKIM et DMARC à vérifier dans la zone DNS (README).
 - Tests : 7 nouveaux (configuration et mode test, page, erreur serveur, limite, commande, rendu). **304 tests verts**, Pint et Larastan propres. Capture 83.
+
+## Après la phase 6 — Logo et charte (22/12/2026)
+
+- **Logo officiel** reçu (PNG 175 × 148 px, fond blanc), placé dans `resources/brand/citywork-logo.png` et chargé par `CharteSeeder` pour la démonstration.
+- **Page Paramètres → Logo et charte** (admin) :
+  - deux logos : fond clair, et fond sombre en option. Sans logo pour fond sombre, le logo clair est posé sur un cartouche blanc ;
+  - formats SVG, PNG, JPEG ou WebP, 1 Mo au plus ;
+  - avertissement quand le logo est en basse résolution.
+- **Fond retiré automatiquement** : un logo matriciel dont le bord est uni et clair (c'est le cas du logo reçu) est rendu transparent au téléversement, par remplissage depuis les bords. Le logo se pose ainsi sur tout fond, sans carré pâle.
+- **Sécurité** :
+  - SVG nettoyés : scripts, gestionnaires d'événements, `foreignObject`, liens externes et entités XML retirés ;
+  - fichiers sur le disque privé, servis par `/marque/{variante}` avec `Content-Security-Policy: sandbox` et `nosniff`.
+- **Charte tirée du logo** (« Proposer depuis le logo ») :
+  - **primaire** : la couleur saturée la plus présente ;
+  - **accent** : couleur claire de la teinte la plus éloignée ;
+  - **secondaire** : couleur foncée du logo, sinon bleu nuit dérivé de la primaire.
+  Pour le logo CITYWORK : **primaire `#1060D8`** (bleu du nom), **secondaire `#1C3868`** (dérivé, le logo n'a pas de couleur foncée), **accent `#F0E008`** (jaune du « C »). Le rose `#F00060` et le turquoise `#28D8D8` restent affichés comme couleurs du logo. Proposition appliquée en démonstration, à valider.
+- **Nuances** : chaque couleur donne les 11 nuances (50 à 950), en reprenant la luminosité (OKLCH) des échelles d'origine.
+  - Les contrastes du design sont ainsi conservés.
+  - La couleur de marque est posée telle quelle sur la nuance de même luminosité. L'accent clair devient la nuance 400 (fond des boutons d'accent).
+  - Six contrôles WCAG AA (4,5:1) sont affichés avant d'appliquer, avec un aperçu (menu, boutons, lien, badge, en-tête de document) et un retour possible à la charte d'origine.
+- **Application** : variables CSS injectées après le thème (prioritaires sur la couche Tailwind) pour les familles `primary`, `night` et une nouvelle famille **`accent`**. Elles s'appliquent aussi aux graphiques (lus dans les variables), aux illustrations, aux mini-courbes et à la couleur de la barre du navigateur mobile. Le favicon devient le logo.
+- **L'ambre reste la couleur des états** (« à payer », « occupé », alertes), comme l'exige le cahier des charges : l'accent de marque a sa propre famille, pour qu'un jaune ou un rose de marque ne change pas le sens des badges. Les couleurs vert et rouge des états ne changent pas non plus.
+- **Documents** :
+  - facture, devis et avoir (modèles Classique : secondaire ; Moderne : primaire), contrat et attestation en PDF et en Word ;
+  - le logo s'affiche en tête des documents ;
+  - en Word, le logo n'apparaît que s'il est en PNG ou JPEG, PhpWord ne lisant pas le SVG ;
+  - avec la charte d'origine, les couleurs historiques des modèles sont inchangées.
+- **E-mails** : logo en en-tête (PNG, JPEG ou WebP ; un SVG laisse le nom du centre, car les messageries l'affichent mal).
+- **Hypothèse** : le logo et les couleurs ne font pas partie de l'instantané d'une facture émise. Une facture déjà émise, retéléchargée, prend le logo actuel ; son contenu (montants, mentions, coordonnées figées) ne change pas.
+- **Polices inchangées** (Bricolage Grotesque, Inter) : le logo n'impose pas de police de texte.
+- **Tests** : 9 nouveaux. Ils couvrent les nuances, les contrastes, l'extraction sur le vrai logo et sur un SVG, le nettoyage SVG, le téléversement avec retrait du fond, l'application et le retour à l'origine, le service du logo, les documents PDF et Word, et les droits.
+- **Tests fiabilisés** : deux tests de numérotation dépendaient d'un nom de client aléatoire ou du premier compteur de la table. C'est l'échec isolé noté en phase 5 ; il est corrigé.
+- **313 tests verts**, Pint et Larastan propres. Captures 84 à 88.

@@ -2,9 +2,11 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\LogoController;
 use App\Livewire\Audit\AuditIndex;
 use App\Livewire\Auth\AcceptInvitation;
 use App\Livewire\Bureaux\BureauIndex;
+use App\Livewire\Centre\CharteEdit;
 use App\Livewire\Centre\EditCentre;
 use App\Livewire\Clients\ClientIndex;
 use App\Livewire\Clients\ClientShow;
@@ -34,6 +36,11 @@ Route::get('/', function () {
         ? redirect()->route(auth()->user()->homeRoute())
         : redirect()->route('login');
 })->name('home');
+
+Route::get('/marque/{variante}', LogoController::class)
+    ->whereIn('variante', ['logo', 'logo_sombre'])
+    ->middleware('throttle:120,1')
+    ->name('marque.logo');
 
 Route::get('/invitation/{token}', AcceptInvitation::class)
     ->middleware(['guest', 'throttle:20,1'])
@@ -125,6 +132,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tresorerie/rapprochement/{releve}', ReleveShow::class)
             ->middleware('permission:'.Permission::RapprochementGerer->value)
             ->name('rapprochement.show');
+
+        Route::get('/parametres/charte', CharteEdit::class)
+            ->middleware('permission:'.Permission::ParametresGerer->value)
+            ->name('charte.edit');
 
         Route::get('/parametres/centre', EditCentre::class)
             ->middleware('permission:'.Permission::ParametresGerer->value)

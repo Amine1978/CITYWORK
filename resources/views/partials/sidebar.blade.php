@@ -2,7 +2,7 @@
 
 <div class="flex h-16 shrink-0 items-center justify-between gap-2 px-5">
     <a href="{{ route('home') }}" class="rounded-lg">
-        @include('partials.logo', ['class' => 'text-white', 'hideable' => ! $mobile])
+        @include('partials.logo', ['class' => 'text-white', 'hideable' => ! $mobile, 'fond' => 'sombre'])
     </a>
     @if ($mobile)
         <button type="button" class="rounded-lg p-1.5 text-primary-100 hover:bg-white/10" x-on:click="$store.sidebar.mobileOpen = false">

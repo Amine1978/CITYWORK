@@ -94,7 +94,12 @@ Alpine.data('commandPalette', () => ({
 }));
 
 /* ---------- Graphiques (ApexCharts chargé à la demande) ---------- */
-const PALETTE = { primary: '#0E7C7B', night: '#1F3A5F', amber: '#F5A524', green: '#059669', red: '#DC2626', slate: '#94A3B8' };
+// Couleurs lues dans les variables CSS : elles suivent la charte du centre.
+const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+const palette = () => ({
+    primary: cssVar('--color-primary-600', '#0E7C7B'), night: cssVar('--color-night-700', '#1F3A5F'),
+    amber: cssVar('--color-accent-400', '#F5A524'), green: '#059669', red: '#DC2626', slate: '#94A3B8',
+});
 const montant = (v) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(v) + ' TND';
 const compact = (v) => new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 
@@ -122,7 +127,7 @@ Alpine.data('chart', (cfg) => ({
                 animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, speed: 200 },
             },
             theme: { mode: dark ? 'dark' : 'light' },
-            colors: (cfg.colors || ['primary', 'amber']).map((c) => PALETTE[c] || c),
+            colors: (cfg.colors || ['primary', 'amber']).map((c) => palette()[c] || c),
             series: cfg.series,
             dataLabels: { enabled: false },
             legend: { position: 'bottom', fontSize: '13px', markers: { size: 6, shape: 'circle', strokeWidth: 0 } },

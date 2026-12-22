@@ -9,7 +9,7 @@
     @php $menu = \App\Support\Navigation::for(auth()->user()); @endphp
 
     {{-- Barre latérale (bureau) --}}
-    <aside class="no-print fixed inset-y-0 left-0 z-40 hidden flex-col bg-primary-800 text-white transition-[width] duration-200 ease-out lg:flex dark:bg-[#0a2225] dark:border-r dark:border-white/6"
+    <aside class="no-print fixed inset-y-0 left-0 z-40 hidden flex-col bg-primary-800 text-white transition-[width] duration-200 ease-out lg:flex dark:bg-primary-950 dark:border-r dark:border-white/6"
         :class="$store.sidebar.collapsed ? 'w-[76px]' : 'w-[260px]'">
         @include('partials.sidebar', ['menu' => $menu])
     </aside>
@@ -17,7 +17,7 @@
     {{-- Barre latérale (mobile / tablette) --}}
     <div class="no-print lg:hidden" x-show="$store.sidebar.mobileOpen" x-cloak>
         <div class="fixed inset-0 z-40 bg-ink/50" x-transition.opacity x-on:click="$store.sidebar.mobileOpen = false"></div>
-        <aside class="fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-primary-800 text-white shadow-2xl dark:bg-[#0a2225]"
+        <aside class="fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-primary-800 text-white shadow-2xl dark:bg-primary-950"
             x-show="$store.sidebar.mobileOpen"
             x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
             x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full"
