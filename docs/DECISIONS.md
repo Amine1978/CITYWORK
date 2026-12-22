@@ -442,3 +442,18 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
   - journal d'audit et détail ;
   - fiche client avec l'accès portail ;
   - portail : accueil, factures, devis, mobile, sombre.
+
+## Après la phase 6 — Serveur SMTP (22/12/2026)
+
+- **Choix validé** : le SMTP de l'hébergeur du domaine `citywork.tn`, en **production uniquement**. En local, les e-mails restent capturés par Mailpit, pour ne jamais écrire aux adresses fictives de la démonstration.
+- **`.env.production.example`** : modèle complet pour le VPS (debug coupé, sessions chiffrées, Redis). Le bloc SMTP est commenté : 465/SSL ou 587/STARTTLS, nom EHLO, expéditeur appartenant au compte SMTP. Les secrets restent hors du dépôt.
+- **Vérification** :
+  - commande `citywork:mail-test [adresse]` ;
+  - carte « Envoi des e-mails » sur la fiche du centre (admin) : serveur, port, sécurité, expéditeur, bandeau « mode test » quand les e-mails sont capturés localement, bouton d'e-mail de test.
+  L'e-mail de test est envoyé **sans file d'attente** pour montrer tout de suite l'erreur du serveur (identifiants, port, chiffrement). Il est limité à 5 par minute et tracé dans l'audit.
+- **Hypothèses à confirmer avec l'hébergeur** :
+  - nom du serveur (`mail.citywork.tn` dans le modèle) et port ;
+  - boîte d'envoi (`contact@citywork.tn`) ;
+  - **quota d'envoi horaire** : les relances automatiques sont envoyées une à une par la file d'attente, donc un quota de l'ordre de 100 à 300 par heure suffit pour le volume du centre.
+- Délivrabilité : SPF, DKIM et DMARC à vérifier dans la zone DNS (README).
+- Tests : 7 nouveaux (configuration et mode test, page, erreur serveur, limite, commande, rendu). **304 tests verts**, Pint et Larastan propres. Capture 83.

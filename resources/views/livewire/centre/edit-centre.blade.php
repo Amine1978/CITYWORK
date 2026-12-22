@@ -116,6 +116,27 @@
                 </x-ui.field>
             </x-ui.card>
 
+            {{-- Envoi des e-mails --}}
+            <x-ui.card :title="__('messagerie.title')" :description="__('messagerie.description')">
+                <dl class="space-y-2 text-sm">
+                    <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('messagerie.fields.hote') }}</dt><dd class="truncate font-medium">{{ $mail['hote'] ?? $mail['mailer'] }}@if ($mail['port']):{{ $mail['port'] }}@endif</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('messagerie.fields.securite') }}</dt><dd class="font-medium">{{ $mail['chiffrement'] }} · {{ $mail['identifiant'] ? __('messagerie.auth_on') : __('messagerie.auth_off') }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('messagerie.fields.expediteur') }}</dt><dd class="truncate font-medium">{{ $mail['expediteur'] }}</dd></div>
+                </dl>
+                <p @class(['mt-3 flex gap-2 rounded-xl px-3 py-2 text-xs',
+                    'bg-amber-50 text-amber-800 dark:bg-amber-400/10 dark:text-amber-200' => $mail['mode_test'],
+                    'bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200' => ! $mail['mode_test']])>
+                    <x-dynamic-component :component="'heroicon-o-'.($mail['mode_test'] ? 'beaker' : 'check-circle')" class="size-4 shrink-0" aria-hidden="true" />
+                    {{ $mail['mode_test'] ? __('messagerie.test_mode') : __('messagerie.live_mode') }}
+                </p>
+                <div class="mt-4 space-y-3">
+                    <x-ui.field :label="__('messagerie.fields.destinataire')" for="testDestinataire" :error="$errors->first('testDestinataire')">
+                        <x-ui.input id="testDestinataire" type="email" wire:model="testDestinataire" x-on:keydown.enter.prevent="$wire.envoyerTest()" autocomplete="email" />
+                    </x-ui.field>
+                    <x-ui.button type="button" variant="secondary" class="w-full" icon="paper-airplane" wire:click="envoyerTest" loading="envoyerTest">{{ __('messagerie.send_test') }}</x-ui.button>
+                </div>
+            </x-ui.card>
+
             <div class="rounded-2xl bg-night-700 p-5 text-sm text-night-50 dark:bg-night-800">
                 <p class="flex items-center gap-2 font-semibold text-white"><x-heroicon-o-information-circle class="size-5" aria-hidden="true" />{{ __('centre.usage_title') }}</p>
                 <p class="mt-1.5 text-night-100/90">{{ __('centre.usage_text') }}</p>

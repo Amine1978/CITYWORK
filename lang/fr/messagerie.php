@@ -1,0 +1,40 @@
+<?php
+
+return [
+    'title' => 'Envoi des e-mails',
+    'description' => 'Serveur utilisé pour les invitations, l’avis de courrier et les relances. Il se règle dans le fichier .env du serveur.',
+    'none' => 'aucun',
+    'test_mode' => 'Mode test : les e-mails sont capturés localement (Mailpit) et n’arrivent pas aux destinataires.',
+    'live_mode' => 'Envoi réel par le serveur SMTP.',
+    'fields' => [
+        'parametre' => 'Paramètre',
+        'valeur' => 'Valeur',
+        'mailer' => 'Transport',
+        'hote' => 'Serveur',
+        'port' => 'Port',
+        'identifiant' => 'Authentification',
+        'securite' => 'Sécurité',
+        'expediteur' => 'Expéditeur',
+        'destinataire' => 'Envoyer un test à',
+    ],
+    'auth_on' => 'avec identifiant',
+    'auth_off' => 'sans identifiant',
+    'send_test' => 'Envoyer un e-mail de test',
+    'sent' => 'E-mail de test envoyé à :email.',
+    'sent_title' => 'E-mail de test envoyé',
+    'sent_text' => 'Vérifiez la boîte de :email (et le dossier indésirables).',
+    'failed' => 'Échec de l’envoi : :erreur',
+    'failed_title' => 'Le serveur a refusé l’envoi',
+    'throttled' => 'Trop d’essais. Réessayez dans une minute.',
+    'mail' => [
+        'subject' => 'Test d’envoi des e-mails – :centre',
+        'title' => 'La messagerie fonctionne',
+        'intro' => 'Cet e-mail confirme que l’application de :centre peut envoyer des messages : invitations au portail, avis de courrier et relances.',
+        'sent_on' => 'Envoyé le',
+        'by' => 'Demandé par',
+        'outro' => 'Aucune action n’est nécessaire.',
+    ],
+    'command' => [
+        'no_recipient' => 'Indiquez une adresse valide : php artisan citywork:mail-test vous@exemple.tn',
+    ],
+];

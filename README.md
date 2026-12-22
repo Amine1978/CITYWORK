@@ -66,6 +66,32 @@ cp .env.example .env    # puis DB_HOST=mysql, REDIS_HOST=redis, MAIL_HOST=mailpi
 
 Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL.
 
+## Envoi des e-mails (production)
+
+Invitations au portail, avis de courrier et relances partent par le **serveur SMTP de l'hébergeur du domaine**. En local, ils restent capturés par Mailpit.
+
+1. Copier `.env.production.example` en `.env` sur le VPS. Compléter le bloc `MAIL_*` avec les valeurs fournies par l'hébergeur (rubrique « E-mail » de l'espace client) :
+
+   | Variable | Exemple | Remarque |
+   |---|---|---|
+   | `MAIL_HOST` | `mail.citywork.tn` | serveur sortant (SMTP) |
+   | `MAIL_PORT` / `MAIL_SCHEME` | `465` / `smtps` | ou `587` / `smtp` (STARTTLS) |
+   | `MAIL_USERNAME` / `MAIL_PASSWORD` | `contact@citywork.tn` / … | identifiants de la boîte d'envoi |
+   | `MAIL_FROM_ADDRESS` | `contact@citywork.tn` | même boîte, ou un alias autorisé |
+
+2. `php artisan config:cache`, puis redémarrer le worker de file d'attente (`php artisan queue:restart`).
+3. Vérifier l'envoi :
+   - en ligne de commande : `php artisan citywork:mail-test vous@citywork.tn` ;
+   - ou dans **Paramètres → Fiche du centre → Envoi des e-mails → Envoyer un e-mail de test**.
+
+   L'e-mail de test part immédiatement, sans file d'attente. Si le serveur refuse l'envoi, son message d'erreur s'affiche.
+4. **Délivrabilité** : les relances ne doivent pas tomber en indésirables. Pour cela, vérifier dans la zone DNS de `citywork.tn` :
+   - un enregistrement **SPF** qui autorise le serveur de l'hébergeur ;
+   - la signature **DKIM** activée chez l'hébergeur ;
+   - un enregistrement **DMARC** (au minimum `v=DMARC1; p=none; rua=mailto:…`).
+
+Les réponses des clients aux relances arrivent à l'e-mail du centre (fiche du centre), indiqué en adresse de réponse.
+
 ## Commandes utiles
 
 | Commande | Rôle |
@@ -77,6 +103,7 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 | `vendor/bin/pint` | Corrige le style |
 | `php artisan migrate:fresh --seed` | Réinitialise la base de développement avec les données de démonstration |
 | `php artisan db:seed --class=RolesAndPermissionsSeeder` | Resynchronise rôles et permissions |
+| `php artisan citywork:mail-test [adresse]` | Affiche la configuration SMTP et envoie un e-mail de test |
 | `php artisan citywork:relances [--dry-run]` | Relances automatiques des factures en retard (planifiée chaque jour si `CITYWORK_RELANCES_AUTO=true`) |
 
 En production (VPS) : un worker `php artisan queue:work redis` (supervisor, envoie invitations, courrier et relances), le cron `* * * * * php artisan schedule:run` (relances automatiques) et `php artisan optimize` après chaque déploiement.
