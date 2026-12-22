@@ -2,14 +2,14 @@
 
 Application de gestion et de facturation d'un centre de domiciliation d'entreprises et d'espace de coworking en Tunisie : clients et contrats, bureaux et réservations, courrier, factures en TND (TVA 19 %, timbre fiscal), règlements, rapprochement bancaire, relances et portail client.
 
-> État : **phases 1 à 3** terminées (fondations ; référentiels : formules, clients, contrats et renouvellements, bureaux et réservations, courrier ; facturation : factures d'abonnement, trois modèles, règlements partiels, avoirs, devis et conversion). Voir [`docs/DECISIONS.md`](docs/DECISIONS.md) et le plan dans [`CLAUDE.md`](CLAUDE.md).
+> État : **phases 1 à 4** terminées (fondations ; référentiels : formules, clients, contrats et renouvellements, bureaux et réservations, courrier ; facturation : factures d'abonnement, trois modèles, règlements partiels, avoirs, devis et conversion ; documents et exports : PDF, Word, contrat, attestation de domiciliation, état de facturation Excel). Voir [`docs/DECISIONS.md`](docs/DECISIONS.md) et le plan dans [`CLAUDE.md`](CLAUDE.md).
 
 ## Pile technique
 
 - Laravel 13, PHP 8.3+, MySQL 8.4, Redis (cache et files d'attente)
 - Livewire 3 + Alpine.js + Tailwind CSS 4, Vite
 - Fortify (connexion, double authentification), spatie/laravel-permission, spatie/laravel-activitylog
-- DomPDF, PhpWord, Laravel Excel (documents et exports en phase 4)
+- DomPDF (PDF), PhpWord (Word .docx), Laravel Excel (exports .xlsx)
 - Pest, Larastan, Pint
 
 ## Installation avec Laragon (Windows)
@@ -86,25 +86,30 @@ app/
   Actions/            Actions métier (Fortify, invitation des utilisateurs…)
   Casts/MoneyCast     Montants en millimes <-> App\Support\Money
   Enums/              Role, Permission (matrice des droits dans Role::permissions())
+  Http/Controllers/   DocumentController (téléchargements PDF et Word)
   Http/Middleware/    staff, client, compte actif
+  Exports/            EtatFacturationExport ; Feuilles/ (feuille Excel commune : en-tête, formats, totaux)
   Livewire/           Pages (Dashboard, Clients, Contrats, Formules, Bureaux, Courrier, Centre, Users, Profile, Portal)
     Forms/            Formulaires Livewire (validation + enregistrement)
     Concerns/         Comportements partagés (tri sécurisé)
   Models/             User, Centre (ligne unique), Filiale, Formule, Client, Contrat, Bureau, Occupation, Courrier,
                       Facture (+ lignes, immuable), Devis (+ lignes), Reglement, Avoir
   Services/           Reservations (sans chevauchement, verrouillage), ComptesClients (série 411),
-                      Numerotation (FA-/DV-/AV-AAAA-NNNN, sans trou ni doublon)
+                      Numerotation (FA-/DV-/AV-AAAA-NNNN, sans trou ni doublon), EtatFacturation,
+                      Documents/ (PdfRenderer, WordPiece, WordActe, WordWriter)
   Actions/            CreerClient, SupprimerClient, RenouvelerContrat, ModifierContrat, EnregistrerCourrier…
     Facturation/      EmettreFacture, FacturerAbonnements, EnregistrerReglement, SupprimerReglement,
                       EmettreAvoir, CreerDevis, ConvertirDevis, SupprimerDevis
   Policies/           Autorisations par modèle
-  Support/            Money, Totaux (TVA, timbre, net), Documents (données des pièces), Fmt, Navigation
+  Support/            Money, Totaux (TVA, timbre, net), Documents (pièces), Actes (contrat, attestation), Fmt, Navigation
 config/citywork.php   TVA, timbre, échéances, préfixe 411…
 lang/fr/              Tous les textes de l'interface
 resources/views/
   components/ui/      Design system (bouton, carte, badge, tiroir, modale, tableau, KPI…)
   components/layouts/ app (back-office), guest (connexion), portal (client)
-  documents/piece     Facture, devis et avoir (modèles Classique, Moderne, Sobre ; prêt pour DomPDF)
+  documents/piece     Facture, devis et avoir (modèles Classique, Moderne, Sobre)
+  documents/actes/    Contrat et attestation de domiciliation : textes modifiables (à faire valider par un juriste)
+  documents/pdf       Enveloppe DomPDF (police DejaVu Sans, marges A4)
 docs/
   DECISIONS.md        Choix techniques et hypothèses
   prototype/          Prototype HTML de référence
@@ -117,5 +122,6 @@ docs/
 - **Numérotation** : table `document_sequences` verrouillée ligne par ligne dans la transaction d'émission.
 - **Factures émises immuables** : seules les colonnes de suivi (statut, montant réglé) changent ; une correction passe par un avoir.
 - **Autorisations** : middleware de route + policy dans chaque composant.
-- **Audit** : connexions, invitations, rôles, paramètres, factures, devis et règlements sont tracés dans `activity_log`.
+- **Audit** : connexions, invitations, rôles, paramètres, factures, devis, règlements et téléchargements de documents sont tracés dans `activity_log`.
+- **Documents** : l'aperçu à l'écran, l'impression, le PDF et le Word partagent les mêmes données (`App\Support\Documents`, `App\Support\Actes`) ; les textes du contrat et de l'attestation se modifient dans `resources/views/documents/actes/`.
 - **Données affichées** en français : dates `jj/mm/aaaa`, montants `1 234,567 TND`, fuseau Africa/Tunis.

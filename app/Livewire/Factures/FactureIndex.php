@@ -3,8 +3,10 @@
 namespace App\Livewire\Factures;
 
 use App\Actions\Facturation\FacturerAbonnements;
+use App\Enums\Permission;
 use App\Enums\StatutFacture;
 use App\Enums\TypeFacture;
+use App\Exports\EtatFacturationExport;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Concerns\WithSorting;
 use App\Models\Contrat;
@@ -21,6 +23,8 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * @property-read Collection<int, Contrat> $aFacturer
@@ -53,6 +57,12 @@ class FactureIndex extends Component
     /** Mois à facturer (AAAA-MM). */
     public string $mois = '';
 
+    public bool $showExportModal = false;
+
+    public string $exportDu = '';
+
+    public string $exportAu = '';
+
     /** @var list<string> */
     protected array $sortable = ['numero', 'date', 'echeance', 'net'];
 
@@ -71,6 +81,42 @@ class FactureIndex extends Component
         if (in_array($property, ['search', 'statut', 'type', 'du', 'au'], true)) {
             $this->resetPage();
         }
+    }
+
+    // --- Export de l'état de facturation --------------------------------------
+
+    /**
+     * Ouvre l'export sur la période filtrée, ou sur le mois en cours.
+     */
+    public function openExport(): void
+    {
+        $this->authorize(Permission::ExportsVoir->value);
+        $this->exportDu = $this->validDate($this->du) ? $this->du : today()->startOfMonth()->toDateString();
+        $this->exportAu = $this->validDate($this->au) ? $this->au : today()->endOfMonth()->toDateString();
+        $this->resetErrorBag();
+        $this->showExportModal = true;
+    }
+
+    public function export(): ?BinaryFileResponse
+    {
+        $this->authorize(Permission::ExportsVoir->value);
+        $this->validate([
+            'exportDu' => ['required', 'date_format:Y-m-d'],
+            'exportAu' => ['required', 'date_format:Y-m-d', 'after_or_equal:exportDu'],
+        ], attributes: ['exportDu' => __('exports.from'), 'exportAu' => __('exports.to')]);
+
+        $du = CarbonImmutable::createFromFormat('!Y-m-d', $this->exportDu);
+        $au = CarbonImmutable::createFromFormat('!Y-m-d', $this->exportAu);
+        if ($du->addYears(3)->lessThan($au)) {
+            $this->addError('exportAu', __('exports.range_too_long'));
+
+            return null;
+        }
+
+        $this->showExportModal = false;
+        $export = new EtatFacturationExport($du, $au);
+
+        return Excel::download($export, $export->nomFichier());
     }
 
     // --- Facturation des abonnements ----------------------------------------
@@ -218,6 +264,7 @@ class FactureIndex extends Component
     {
         return view('livewire.factures.facture-index', [
             'canBill' => auth()->user()->can('create', Facture::class),
+            'canExport' => auth()->user()->can(Permission::ExportsVoir->value),
             'types' => TypeFacture::cases(),
         ]);
     }

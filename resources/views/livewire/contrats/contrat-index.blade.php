@@ -81,11 +81,14 @@
                 <x-ui.td class="whitespace-nowrap tabular">@date($contrat->date_fin)</x-ui.td>
                 <x-ui.td class="whitespace-nowrap"><x-ui.badge :color="$contrat->etat()->color()" dot>{{ $contrat->etatLabel() }}</x-ui.badge></x-ui.td>
                 <x-ui.td align="right" class="whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1">
+                    @include('livewire.contrats.partials.documents-menu', ['contrat' => $contrat, 'compact' => true])
                     @can('renew', $contrat)
                         <x-ui.button :variant="in_array($contrat->etat(), [\App\Enums\EtatContrat::BientotExpire, \App\Enums\EtatContrat::Expire], true) ? 'primary' : 'soft'" size="sm" icon="arrow-path" wire:click="confirmRenew({{ $contrat->id }})">
                             {{ __('contrats.renew_short') }}@if ($contrat->formule->majoration > 0) <span class="opacity-80">+{{ $contrat->formule->majorationLabel() }}</span>@endif
                         </x-ui.button>
                     @endcan
+                    </div>
                 </x-ui.td>
             </tr>
         @empty

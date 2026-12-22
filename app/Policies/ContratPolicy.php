@@ -27,4 +27,20 @@ class ContratPolicy
     {
         return $user->can(Permission::ContratsGerer->value) && $contrat->estRenouvelable();
     }
+
+    /**
+     * Contrat à signer (aperçu, PDF, Word) : personnes qui consultent les contrats.
+     */
+    public function document(User $user, Contrat $contrat): bool
+    {
+        return $user->can(Permission::ContratsVoir->value);
+    }
+
+    /**
+     * Attestation de domiciliation : l'accueil, qui la remet au client, y a aussi accès.
+     */
+    public function attestation(User $user, Contrat $contrat): bool
+    {
+        return $user->can(Permission::ContratsVoir->value) || $user->can(Permission::ClientsVoir->value);
+    }
 }

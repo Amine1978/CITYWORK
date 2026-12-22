@@ -9,6 +9,7 @@ use App\Enums\ModeleFacture;
 use App\Enums\StatutFacture;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Forms\ReglementForm;
+use App\Models\Avoir;
 use App\Models\Facture;
 use App\Models\Reglement;
 use App\Support\Documents;
@@ -164,6 +165,7 @@ class FactureShow extends Component
 
         return view('livewire.factures.facture-show', [
             'doc' => $avoir ? Documents::avoir($avoir, $modele) : Documents::facture($this->facture, $modele),
+            'telechargements' => $this->telechargements($avoir, $modele),
             'modeleCourant' => $modele ?? $this->facture->modele,
             'deleting' => $deleting instanceof Reglement ? $deleting : null,
             'canPay' => auth()->user()->can('pay', $this->facture),
@@ -172,5 +174,22 @@ class FactureShow extends Component
             'cancelBlocked' => auth()->user()->can('create', Facture::class) && $this->facture->statut->estOuverte() && ! $this->facture->montant_regle->isZero(),
             'echeanceLabel' => Fmt::date($this->facture->echeance),
         ])->title($this->facture->numero);
+    }
+
+    /**
+     * Liens de téléchargement de la pièce affichée, dans le modèle choisi.
+     *
+     * @return array{pdf: string, docx: string}
+     */
+    private function telechargements(?Avoir $avoir, ?ModeleFacture $modele): array
+    {
+        $route = $avoir ? 'avoirs.download' : 'factures.download';
+        $cle = $avoir ? ['avoir' => $avoir->id] : ['facture' => $this->facture->id];
+        $query = $modele ? ['modele' => $modele->value] : [];
+
+        return [
+            'pdf' => route($route, $cle + ['format' => 'pdf'] + $query),
+            'docx' => route($route, $cle + ['format' => 'docx'] + $query),
+        ];
     }
 }

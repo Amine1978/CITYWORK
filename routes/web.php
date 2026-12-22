@@ -1,11 +1,13 @@
 <?php
 
 use App\Enums\Permission;
+use App\Http\Controllers\DocumentController;
 use App\Livewire\Auth\AcceptInvitation;
 use App\Livewire\Bureaux\BureauIndex;
 use App\Livewire\Centre\EditCentre;
 use App\Livewire\Clients\ClientIndex;
 use App\Livewire\Clients\ClientShow;
+use App\Livewire\Contrats\ContratDocument;
 use App\Livewire\Contrats\ContratIndex;
 use App\Livewire\Courrier\CourrierIndex;
 use App\Livewire\Dashboard;
@@ -76,6 +78,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/devis/{devis}', DevisShow::class)
             ->middleware('permission:'.Permission::FacturesVoir->value)
             ->name('devis.show');
+
+        // Documents : PDF et Word (droits vérifiés par les policies).
+        Route::get('/factures/{facture}/telecharger/{format}', [DocumentController::class, 'facture'])
+            ->whereIn('format', ['pdf', 'docx'])
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('factures.download');
+        Route::get('/avoirs/{avoir}/telecharger/{format}', [DocumentController::class, 'avoir'])
+            ->whereIn('format', ['pdf', 'docx'])
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('avoirs.download');
+        Route::get('/devis/{devis}/telecharger/{format}', [DocumentController::class, 'devis'])
+            ->whereIn('format', ['pdf', 'docx'])
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('devis.download');
+        Route::get('/contrats/{contrat}/{type}', ContratDocument::class)
+            ->whereIn('type', ['contrat', 'attestation'])
+            ->name('contrats.document');
+        Route::get('/contrats/{contrat}/{type}/telecharger/{format}', [DocumentController::class, 'acte'])
+            ->whereIn('type', ['contrat', 'attestation'])
+            ->whereIn('format', ['pdf', 'docx'])
+            ->name('contrats.download');
 
         Route::get('/parametres/centre', EditCentre::class)
             ->middleware('permission:'.Permission::ParametresGerer->value)

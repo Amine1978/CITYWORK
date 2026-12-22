@@ -74,6 +74,15 @@ class Formule extends Model
             : $this->equivalentMensuel()->multiplyFraction(12, $unite->parAn());
     }
 
+    /**
+     * Une formule de domiciliation se reconnaît à son nom (« Domiciliation », « Domiciliation Premium »…) :
+     * elle détermine l'intitulé du contrat (domiciliation ou location d'espace de travail).
+     */
+    public function estDomiciliation(): bool
+    {
+        return ! $this->reserve_bureau && str_contains(mb_strtolower($this->nom), 'domicil');
+    }
+
     public function majorationLabel(): string
     {
         return Percent::format($this->majoration);

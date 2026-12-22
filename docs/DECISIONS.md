@@ -204,3 +204,58 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
 - **Pest : 217 tests verts** (71 nouveaux) : totaux, TVA et arrondi, numérotation concurrente avec de vrais processus, changement d'année, numéro non consommé en cas d'échec, une seule facture d'abonnement par mois (y compris au niveau de la base), choix du contrat le plus récent, immuabilité, coordonnées figées, règlements partiels et statuts, règles des chèques et traites, montant supérieur au reste, avoirs et refacturation, devis (quantités, tarifs, expiration, conversion unique), droits par rôle, pages.
 - **Pint : propre. Larastan niveau 6 : 0 erreur.** Migrations rejouables. Données de démonstration sur trois mois : 34 factures, des règlements de tous les modes, des paiements partiels, des retards, trois devis (dont un converti et payé) et un avoir.
 - Captures 29 à 45 dans `docs/screens/`, dont le mode sombre, l'impression et la tablette.
+
+
+## Phase 4 — Documents et exports (22/12/2026)
+
+### Principe : un seul contenu par document
+
+- Chaque document est décrit une seule fois : les données viennent de `App\Support\Documents` (facture, devis, avoir) ou de `App\Support\Actes` (contrat, attestation). Le même gabarit Blade sert à l'aperçu, à l'impression et au PDF. L'aperçu à l'écran est donc fidèle au PDF.
+- **PDF** (DomPDF) : enveloppe `documents/pdf` qui ne fait qu'ajuster la police (DejaVu Sans, qui contient tous les caractères utilisés, dont l'espace fine des milliers), les marges A4 et la taille du texte. Les polices sont embarquées en partie seulement : 25 à 40 Ko par document, au lieu de 880 Ko.
+  - Deux pièges de DomPDF, corrigés et commentés dans le code. Les marges `@page` passent par l'élément `html`, qu'il ne faut pas remettre à zéro. Un `width: 100 %` sur le bloc du document le faisait déborder à droite, d'où une largeur utile explicite de 184 mm.
+- **Word (.docx)** :
+  - les pièces sont construites avec PhpWord à partir des mêmes données, avec les couleurs du modèle choisi (Classique, Moderne, Sobre) ;
+  - le contrat et l'attestation sont produits à partir du HTML du modèle Blade (`Html::addHtml`) : le texte n'est écrit qu'une fois ;
+  - les classes CSS sont traduites en styles que Word comprend ;
+  - chaque cellule se termine par un paragraphe, sinon Word signale un fichier endommagé.
+- Le PDF s'ouvre dans un nouvel onglet ; le Word se télécharge. Les deux respectent le modèle affiché à l'écran (paramètre `modele`). Une facture garde sinon le modèle enregistré à son émission.
+- Chaque téléchargement est tracé dans le journal d'audit (journal « documents »).
+
+### Contrat et attestation
+
+- **Intitulé** : « Contrat de domiciliation d'entreprise » pour une formule de domiciliation, « Contrat de location d'espace de travail » sinon. Une formule est reconnue comme domiciliation si elle ne réserve pas de bureau et que son nom contient « domicil » (hypothèse simple, sans nouveau champ ; à revoir si d'autres intitulés apparaissent).
+- **Huit articles** : objet (bureau attribué, espace partagé ou adresse du siège), durée, prix et majoration (prix effectif du contrat, donc le prix négocié, et majoration cumulative si la formule en a une), paiement sous 15 jours, obligations du centre, obligations du client, résiliation avec préavis d'un mois (`config/citywork.php`), litiges devant les tribunaux de Tunis (ville réglable). Bloc de signatures « Lu et approuvé ».
+- Le contrat est daté du **début de la période** (« Fait à Tunis, le … »). L'attestation est datée **du jour** et passe au passé (« a été domiciliée ») quand le contrat est terminé, pour ne jamais certifier une domiciliation échue.
+- Textes dans `resources/views/documents/actes/` (Blade simple, sans logique métier). Un bandeau sur l'aperçu rappelle que le modèle doit être **validé par un juriste** ; ce bandeau n'apparaît pas dans le document produit.
+- **Droits** : le contrat est réservé aux personnes qui voient les contrats (admin, comptable). L'**attestation est aussi ouverte à l'accueil**, qui la remet au client.
+- Accès : menu « Documents » sur le contrat en cours et sur l'historique de la fiche client, icône dans la liste des contrats ; onglets Contrat / Attestation sur la page d'aperçu.
+
+### État de facturation (Excel)
+
+- Bouton « Exporter » sur la liste des factures (admin et comptable, permission `exports.voir`). La période proposée est celle des filtres, sinon le mois en cours ; elle est limitée à 3 ans.
+- **Feuille Factures** : les colonnes demandées, plus une ligne de totaux et une mention des factures annulées. Le compte est écrit en texte, les dates en vraies dates Excel (jj/mm/aaaa) et les montants en nombres au format `#,##0.000`. L'en-tête est figé et filtrable.
+- **Feuille Synthèse mensuelle** : nombre, HT, TVA, net, encaissé, reste par mois, avec un total.
+- **Factures annulées par avoir** : listées (avec le numéro de l'avoir), mais **exclues des totaux et de la synthèse**, puisque l'avoir les neutralise.
+- Les factures retenues sont celles dont la **date d'émission** est dans la période. « Réglé » et « reste » sont les montants au jour de l'export.
+- Les calculs se font en millimes (entiers). La division par 1 000 n'a lieu qu'à l'écriture de la cellule, car Excel ne stocke que des nombres décimaux. Les totaux sont calculés en entiers puis écrits, et non recalculés par Excel.
+- La feuille commune `App\Exports\Feuilles\Feuille` (en-tête, formats, totaux, notes) servira aux exports de la phase 5 (journal de caisse, chèques et traites).
+
+### Qualité à la fin de la phase 4
+
+- **Pest : 245 tests verts** (28 nouveaux) :
+  - PDF et Word de la facture, de l'avoir et du devis ;
+  - montants, règlements et coordonnées figées dans le Word ;
+  - même gabarit pour le PDF et l'aperçu ;
+  - journal d'audit, format refusé, droits ;
+  - intitulés et huit articles du contrat, prix négocié, majoration présente ou absente ;
+  - attestation (y compris au passé) ;
+  - conversion du HTML en Word, accès de l'accueil à l'attestation seulement ;
+  - état de facturation : lignes, totaux hors annulées, synthèse, période ;
+  - fichier Excel relu avec PhpSpreadsheet : feuilles, en-têtes, nombres, formats, totaux, filtre ;
+  - export depuis la liste et validation de la période.
+- **Pint : propre. Larastan niveau 6 : 0 erreur.** Migrations rejouables (aucune nouvelle migration dans cette phase).
+- Captures 46 à 58 dans `docs/screens/` :
+  - aperçus du contrat et de l'attestation, menus de téléchargement, export ;
+  - mode sombre, tablette de l'accueil ;
+  - rendus des PDF réels et aperçu de l'état Excel.
+- Le rendu des fichiers Word a été vérifié par leur structure (XML valide, relecture par PhpWord, contenu). Il n'a pas été ouvert dans Microsoft Word sur ce poste : à contrôler à la recette.

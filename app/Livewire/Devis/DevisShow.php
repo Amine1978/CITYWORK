@@ -74,6 +74,10 @@ class DevisShow extends Component
 
         return view('livewire.devis.devis-show', [
             'doc' => Documents::devis($this->devis, $modele),
+            'telechargements' => [
+                'pdf' => route('devis.download', ['devis' => $this->devis->id, 'format' => 'pdf'] + ($modele ? ['modele' => $modele->value] : [])),
+                'docx' => route('devis.download', ['devis' => $this->devis->id, 'format' => 'docx'] + ($modele ? ['modele' => $modele->value] : [])),
+            ],
             'modeleCourant' => $modele ?? ModeleFacture::parDefaut(),
             'etat' => $this->devis->etat(),
             'canConvert' => auth()->user()->can('convert', $this->devis),

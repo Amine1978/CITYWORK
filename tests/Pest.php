@@ -9,6 +9,8 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Tests\TestCase;
 
 /*
@@ -44,4 +46,29 @@ function factureAbonnement(int $prixMillimes = 90_000, array $contrat = []): Fac
     $c = Contrat::factory()->create(['formule_id' => $formule->id] + $contrat);
 
     return app(FacturerAbonnements::class)->facturer($c, CarbonImmutable::today());
+}
+
+/**
+ * Texte brut d'un fichier Word (.docx) : contenu de word/document.xml sans balises,
+ * espaces (y compris insécables) ramenées à une espace simple.
+ */
+function docxTexte(string $chemin): string
+{
+    $zip = new ZipArchive;
+    expect($zip->open($chemin))->toBeTrue();
+    $xml = (string) $zip->getFromName('word/document.xml');
+    $zip->close();
+
+    return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('</w:p>', ' </w:p>', $xml)), ENT_QUOTES | ENT_XML1, 'UTF-8')));
+}
+
+/**
+ * Fichier servi par une réponse de téléchargement (BinaryFileResponse).
+ */
+function fichierTelecharge(TestResponse $response): string
+{
+    $base = $response->baseResponse;
+    expect($base)->toBeInstanceOf(BinaryFileResponse::class);
+
+    return $base->getFile()->getPathname();
 }

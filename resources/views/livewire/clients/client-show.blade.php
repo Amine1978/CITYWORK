@@ -55,6 +55,7 @@
             <x-ui.card :title="__('contrats.current')" :description="$courant ? __('contrats.period', ['du' => \App\Support\Fmt::date($courant->date_debut), 'au' => \App\Support\Fmt::date($courant->date_fin)]) : null">
                 @if ($courant)
                     <x-slot:actions>
+                        @include('livewire.contrats.partials.documents-menu', ['contrat' => $courant])
                         @can('update', $courant)
                             <x-ui.button variant="ghost" size="sm" icon="pencil-square" wire:click="editContrat({{ $courant->id }})">{{ __('ui.edit') }}</x-ui.button>
                         @endcan
@@ -101,6 +102,7 @@
                                     <x-ui.th>{{ __('contrats.fields.bureau_id') }}</x-ui.th>
                                     <x-ui.th align="right">{{ __('contrats.monthly_ht') }}</x-ui.th>
                                     <x-ui.th>{{ __('contrats.state') }}</x-ui.th>
+                                    <x-ui.th><span class="sr-only">{{ __('actes.documents') }}</span></x-ui.th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-white/6">
@@ -111,6 +113,7 @@
                                         <x-ui.td>{{ $h->bureau->intitule ?? '—' }}</x-ui.td>
                                         <x-ui.td align="right" class="whitespace-nowrap tabular">@money($h->prixMensuelEffectif())</x-ui.td>
                                         <x-ui.td><x-ui.badge :color="$h->etat()->color()">{{ $h->etatLabel() }}</x-ui.badge></x-ui.td>
+                                        <x-ui.td align="right">@include('livewire.contrats.partials.documents-menu', ['contrat' => $h, 'compact' => true])</x-ui.td>
                                     </tr>
                                 @endforeach
                             </tbody>

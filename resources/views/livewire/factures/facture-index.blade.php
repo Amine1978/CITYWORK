@@ -1,8 +1,13 @@
 <div>
     <x-ui.page-header :title="__('factures.title')" :description="__('factures.description')" icon="document-currency-euro">
-        @if ($canBill)
+        @if ($canBill || $canExport)
             <x-slot:actions>
-                <x-ui.button icon="sparkles" wire:click="openBill">{{ __('factures.bill_month') }}</x-ui.button>
+                @if ($canExport)
+                    <x-ui.button variant="secondary" icon="arrow-down-tray" wire:click="openExport">{{ __('exports.export') }}</x-ui.button>
+                @endif
+                @if ($canBill)
+                    <x-ui.button icon="sparkles" wire:click="openBill">{{ __('factures.bill_month') }}</x-ui.button>
+                @endif
             </x-slot:actions>
         @endif
     </x-ui.page-header>
@@ -163,6 +168,24 @@
                 <x-ui.button icon="document-check" wire:click="bill" loading="bill" :disabled="$liste->isEmpty()">
                     {{ trans_choice('factures.bill_n', $liste->count(), ['count' => $liste->count()]) }}
                 </x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
+    @endif
+
+    {{-- Export de l'état de facturation --}}
+    @if ($canExport)
+        <x-ui.modal wire:model="showExportModal" :title="__('exports.billing_title')" :description="__('exports.billing_text')" icon="table-cells">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <x-ui.field :label="__('exports.from')" for="export-du" error="exportDu" required>
+                    <x-ui.input type="date" id="export-du" wire:model="exportDu" />
+                </x-ui.field>
+                <x-ui.field :label="__('exports.to')" for="export-au" error="exportAu" required>
+                    <x-ui.input type="date" id="export-au" wire:model="exportAu" />
+                </x-ui.field>
+            </div>
+            <x-slot:footer>
+                <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
+                <x-ui.button icon="arrow-down-tray" wire:click="export" loading="export">{{ __('exports.download') }}</x-ui.button>
             </x-slot:footer>
         </x-ui.modal>
     @endif

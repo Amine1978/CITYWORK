@@ -24,6 +24,12 @@ return [
     // Alerte de renouvellement des contrats (jours).
     'alerte_renouvellement_jours' => 30,
 
+    // Ville indiquée dans « Fait à … » et tribunaux compétents des contrats.
+    'ville' => 'Tunis',
+
+    // Préavis de résiliation des contrats (mois).
+    'preavis_mois' => 1,
+
     // Modèles de facture disponibles.
     'modeles_facture' => ['classique', 'moderne', 'sobre'],
 ];
