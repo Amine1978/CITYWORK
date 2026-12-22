@@ -69,4 +69,9 @@ return [
         'email' => 'E-mail',
         'notes' => 'Notes internes',
     ],
+    'billing_rest' => 'Reste à payer : :reste.',
+    'billing_ok' => 'Aucune facture en attente de paiement.',
+    'billing_none' => 'Aucune facture émise pour ce client.',
+    'billing_late' => '{1} 1 facture en retard|[2,*] :count factures en retard',
+    'billing_all' => 'Voir toutes ses factures',
 ];

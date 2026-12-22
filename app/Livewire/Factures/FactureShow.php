@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Livewire\Factures;
+
+use App\Actions\Facturation\EmettreAvoir;
+use App\Actions\Facturation\EnregistrerReglement;
+use App\Actions\Facturation\SupprimerReglement;
+use App\Enums\ModeleFacture;
+use App\Enums\StatutFacture;
+use App\Livewire\Concerns\Toasts;
+use App\Livewire\Forms\ReglementForm;
+use App\Models\Facture;
+use App\Models\Reglement;
+use App\Support\Documents;
+use App\Support\Fmt;
+use DomainException;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+
+/**
+ * Aperçu d'une facture (trois modèles), règlements et annulation par avoir.
+ */
+class FactureShow extends Component
+{
+    use Toasts;
+
+    public Facture $facture;
+
+    public ReglementForm $reglement;
+
+    /** Modèle d'aperçu ; vide = modèle enregistré sur la facture. */
+    #[Url(except: '')]
+    public string $modele = '';
+
+    /** Pièce affichée : la facture ou son avoir. */
+    #[Url(as: 'piece', except: 'facture')]
+    public string $piece = 'facture';
+
+    public bool $showPaymentDrawer = false;
+
+    public ?int $deletingId = null;
+
+    public bool $showDeletePaymentModal = false;
+
+    public bool $showCancelModal = false;
+
+    public string $motif = '';
+
+    public function mount(Facture $facture): void
+    {
+        $this->authorize('view', $facture);
+        $this->facture = $facture;
+
+        if (request()->boolean('regler') && auth()->user()->can('pay', $facture)) {
+            $this->openPayment();
+        }
+    }
+
+    private function recharger(): void
+    {
+        $this->facture->refresh()->load(['reglements.saisiPar:id,name', 'avoir', 'lignes', 'devis:id,numero', 'client:id,raison_sociale,compte_comptable']);
+    }
+
+    // --- Règlements ---------------------------------------------------------
+
+    public function openPayment(): void
+    {
+        $this->authorize('pay', $this->facture);
+        $this->reglement->pour($this->facture);
+        $this->showPaymentDrawer = true;
+    }
+
+    public function solder(): void
+    {
+        $this->reglement->montant = $this->facture->reste()->toInput();
+    }
+
+    public function savePayment(EnregistrerReglement $action): void
+    {
+        $this->authorize('pay', $this->facture);
+        $this->reglement->reste = $this->facture->fresh()?->reste()->millimes ?? 0;
+        $this->reglement->validate();
+
+        try {
+            $r = $action->handle($this->facture, $this->reglement->payload());
+        } catch (DomainException $e) {
+            $this->addError('reglement.montant', $e->getMessage());
+
+            return;
+        }
+
+        $this->showPaymentDrawer = false;
+        $this->recharger();
+        $this->toast('success', $this->facture->statut === StatutFacture::Payee
+            ? __('factures.payment.saved_paid', ['numero' => $this->facture->numero])
+            : __('factures.payment.saved', ['montant' => $r->montant->format()]));
+    }
+
+    public function confirmDeletePayment(int $id): void
+    {
+        $this->authorize('managePayments', $this->facture);
+        $this->deletingId = $this->facture->reglements()->findOrFail($id)->id;
+        $this->showDeletePaymentModal = true;
+    }
+
+    public function deletePayment(SupprimerReglement $action): void
+    {
+        $this->authorize('managePayments', $this->facture);
+        $reglement = $this->facture->reglements()->findOrFail((int) $this->deletingId);
+
+        try {
+            $action->handle($reglement);
+        } catch (DomainException $e) {
+            $this->deletingId = null;
+            $this->showDeletePaymentModal = false;
+            $this->toast('error', $e->getMessage());
+
+            return;
+        }
+
+        $this->deletingId = null;
+        $this->showDeletePaymentModal = false;
+        $this->recharger();
+        $this->toast('success', __('factures.payment.deleted'));
+    }
+
+    // --- Avoir --------------------------------------------------------------
+
+    public function confirmCancel(): void
+    {
+        $this->authorize('cancel', $this->facture);
+        $this->motif = '';
+        $this->resetErrorBag('motif');
+        $this->showCancelModal = true;
+    }
+
+    public function cancel(EmettreAvoir $action): void
+    {
+        $this->authorize('cancel', $this->facture);
+        $this->validate(['motif' => ['required', 'string', 'min:3', 'max:255']], [], ['motif' => __('factures.fields.motif')]);
+
+        try {
+            $avoir = $action->handle($this->facture, trim($this->motif));
+        } catch (DomainException $e) {
+            $this->showCancelModal = false;
+            $this->toast('error', $e->getMessage());
+
+            return;
+        }
+
+        $this->showCancelModal = false;
+        $this->recharger();
+        $this->toast('success', __('factures.cancelled', ['numero' => $avoir->numero]));
+    }
+
+    public function render(): View
+    {
+        $this->facture->loadMissing(['reglements.saisiPar:id,name', 'avoir', 'lignes', 'devis:id,numero', 'client:id,raison_sociale,compte_comptable']);
+        $modele = ModeleFacture::tryFrom($this->modele);
+        $avoir = $this->piece === 'avoir' ? $this->facture->avoir : null;
+
+        $deleting = $this->deletingId ? $this->facture->reglements->firstWhere('id', $this->deletingId) : null;
+
+        return view('livewire.factures.facture-show', [
+            'doc' => $avoir ? Documents::avoir($avoir, $modele) : Documents::facture($this->facture, $modele),
+            'modeleCourant' => $modele ?? $this->facture->modele,
+            'deleting' => $deleting instanceof Reglement ? $deleting : null,
+            'canPay' => auth()->user()->can('pay', $this->facture),
+            'canManagePayments' => auth()->user()->can('managePayments', $this->facture),
+            'canCancel' => auth()->user()->can('cancel', $this->facture),
+            'cancelBlocked' => auth()->user()->can('create', Facture::class) && $this->facture->statut->estOuverte() && ! $this->facture->montant_regle->isZero(),
+            'echeanceLabel' => Fmt::date($this->facture->echeance),
+        ])->title($this->facture->numero);
+    }
+}

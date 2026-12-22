@@ -4,6 +4,7 @@ namespace App\Livewire\Clients;
 
 use App\Actions\Clients\SupprimerClient;
 use App\Actions\Contrats\ModifierContrat;
+use App\Actions\Facturation\FacturerAbonnements;
 use App\Enums\StatutCourrier;
 use App\Exceptions\BureauIndisponible;
 use App\Livewire\Concerns\Toasts;
@@ -14,8 +15,12 @@ use App\Models\Bureau;
 use App\Models\Client;
 use App\Models\Contrat;
 use App\Models\Courrier;
+use App\Models\Devis;
+use App\Models\Facture;
 use App\Models\Formule;
 use App\Models\Occupation;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,6 +30,9 @@ use Livewire\Component;
 /**
  * @property-read Collection<int, Contrat> $contrats
  * @property-read Contrat|null $renewing
+ * @property-read Collection<int, Facture> $factures
+ * @property-read array{reste: Money, ouvertes: int, retard: int} $situation
+ * @property-read Contrat|null $aFacturer
  */
 class ClientShow extends Component
 {
@@ -41,6 +49,8 @@ class ClientShow extends Component
     public bool $showContratDrawer = false;
 
     public bool $showDeleteModal = false;
+
+    public bool $showBillModal = false;
 
     /** Le prix négocié vient d'être effacé par un changement de formule. */
     public bool $prixEfface = false;
@@ -215,6 +225,74 @@ class ClientShow extends Component
         $this->toast('success', trans_choice('courrier.handed_over_many', $n, ['count' => $n]));
     }
 
+    // --- Facturation --------------------------------------------------------
+
+    /**
+     * @return Collection<int, Facture>
+     */
+    #[Computed]
+    public function factures(): Collection
+    {
+        return $this->client->factures()->with('devis:id,numero')->orderByDesc('date')->orderByDesc('id')->limit(6)->get();
+    }
+
+    /**
+     * @return array{reste: Money, ouvertes: int, retard: int}
+     */
+    #[Computed]
+    public function situation(): array
+    {
+        $ouvertes = $this->client->factures()->ouvertes()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle), 0) as reste')->first();
+
+        return [
+            'reste' => Money::ofMillimes((int) $ouvertes?->getAttribute('reste')),
+            'ouvertes' => (int) $ouvertes?->getAttribute('nb'),
+            'retard' => $this->client->factures()->enRetard()->count(),
+        ];
+    }
+
+    #[Computed]
+    public function aFacturer(): ?Contrat
+    {
+        return app(FacturerAbonnements::class)->aFacturer(CarbonImmutable::today(), $this->client)->first();
+    }
+
+    public function confirmBill(): void
+    {
+        $this->authorize('create', Facture::class);
+        unset($this->aFacturer);
+        $mois = CarbonImmutable::today();
+
+        if (! $this->aFacturer) {
+            $existante = $this->client->factures()->where('mois_actif', $mois->format('Y-m'))->first();
+            $this->toast('info', $existante
+                ? __('factures.bill_client_done', ['client' => $this->client->raison_sociale, 'mois' => $mois->translatedFormat('F Y'), 'numero' => $existante->numero])
+                : __('factures.bill_client_none', ['client' => $this->client->raison_sociale, 'mois' => $mois->translatedFormat('F Y')]));
+
+            return;
+        }
+
+        $this->showBillModal = true;
+    }
+
+    public function bill(FacturerAbonnements $action): void
+    {
+        $this->authorize('create', Facture::class);
+        $resultat = $action->handle(CarbonImmutable::today(), $this->client);
+        $this->showBillModal = false;
+
+        $facture = $resultat['creees']->first();
+        if (! $facture) {
+            unset($this->aFacturer);
+            $this->toast('info', __('factures.billed_none', ['mois' => today()->translatedFormat('F Y')]));
+
+            return;
+        }
+
+        session()->flash('toast', ['type' => 'success', 'title' => trans_choice('factures.billed_ok', 1, ['count' => 1, 'mois' => today()->translatedFormat('F Y')]), 'message' => $facture->numero]);
+        $this->redirectRoute('factures.show', $facture);
+    }
+
     // --- Suppression --------------------------------------------------------
 
     public function confirmDelete(): void
@@ -261,6 +339,9 @@ class ClientShow extends Component
             'canEdit' => $user->can('update', $this->client),
             'canDelete' => $user->can('delete', $this->client),
             'canManageCourrier' => $user->can('create', Courrier::class),
+            'canSeeFactures' => $user->can('viewAny', Facture::class),
+            'canBill' => $user->can('create', Facture::class),
+            'canQuote' => $user->can('create', Devis::class),
         ])->title($this->client->raison_sociale);
     }
 }

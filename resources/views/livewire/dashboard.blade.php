@@ -24,8 +24,41 @@
                 :hint="__('dashboard.kpi.mail_hint')" :href="auth()->user()->can('viewAny', \App\Models\Courrier::class) ? route('courrier.index') : null" />
             <x-ui.stat :label="__('dashboard.kpi.renew')" :value="$kpi['renouveler']" icon="arrow-path" :tone="$kpi['renouveler'] > 0 ? 'danger' : 'night'"
                 :hint="__('dashboard.kpi.renew_hint')" :href="auth()->user()->can('viewAny', \App\Models\Contrat::class) ? route('contrats.index', ['vue' => 'a_renouveler']) : null" />
-            <x-ui.stat :label="__('dashboard.kpi.billed')" value="—" icon="document-currency-euro" tone="night" :hint="__('dashboard.kpi.soon')" />
-            <x-ui.stat :label="__('dashboard.kpi.unpaid')" value="—" icon="exclamation-triangle" tone="amber" :hint="__('dashboard.kpi.soon')" />
+            @if ($facturation)
+                <x-ui.stat :label="__('dashboard.kpi.billed')" :value="$facturation['facture']->format()" icon="document-currency-euro" tone="night"
+                    :hint="trans_choice('factures.kpi.billed_hint', $facturation['nb'], ['count' => $facturation['nb']])" :href="route('factures.index', ['du' => today()->startOfMonth()->toDateString(), 'au' => today()->endOfMonth()->toDateString()])" />
+                <x-ui.stat :label="__('dashboard.kpi.unpaid')" :value="$facturation['impayes']->format()" icon="exclamation-triangle" :tone="$facturation['retard'] ? 'danger' : 'amber'"
+                    :hint="$facturation['retard'] ? trans_choice('dashboard.kpi.unpaid_late', $facturation['retard'], ['count' => $facturation['retard']]) : trans_choice('factures.kpi.rest_hint', $facturation['ouvertes'], ['count' => $facturation['ouvertes']])"
+                    :href="route('factures.index', ['statut' => $facturation['retard'] ? 'retard' : 'ouvertes'])" />
+            @endif
+
+            @if ($aRegler !== null)
+                <x-ui.card :title="__('dashboard.to_pay.title')" :description="__('dashboard.to_pay.description')" :padding="false" class="sm:col-span-2">
+                    @if ($aRegler->isEmpty())
+                        <x-ui.empty-state :title="__('dashboard.to_pay.empty')" illustration="invoice" class="py-8" />
+                    @else
+                        <ul class="divide-y divide-slate-100 dark:divide-white/6">
+                            @foreach ($aRegler as $f)
+                                <li wire:key="ar-{{ $f->id }}" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+                                    <div class="min-w-0">
+                                        <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>
+                                        <span class="text-ink dark:text-slate-200"> · {{ $f->client->raison_sociale }}</span>
+                                        <p class="text-xs text-ink-muted dark:text-slate-400">{{ __('factures.due_on', ['date' => \App\Support\Fmt::date($f->echeance)]) }}</p>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <x-ui.badge :color="$f->statutColor()" dot>{{ $f->estEnRetard() ? $f->statutLabel() : $f->statut->label() }}</x-ui.badge>
+                                        <span class="w-28 text-right font-semibold tabular">@money($f->reste())</span>
+                                        @can('pay', $f)
+                                            <x-ui.button variant="soft" size="sm" icon="banknotes" :href="route('factures.show', ['facture' => $f, 'regler' => 1])" wire:navigate>{{ __('factures.pay') }}</x-ui.button>
+                                        @endcan
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                        <a href="{{ route('factures.index', ['statut' => 'ouvertes']) }}" wire:navigate class="block border-t border-slate-100 px-5 py-2.5 text-center text-sm font-medium text-primary-700 hover:bg-slate-50 dark:border-white/6 dark:text-primary-300 dark:hover:bg-white/3">{{ __('dashboard.to_pay.all') }}</a>
+                    @endif
+                </x-ui.card>
+            @endif
         </div>
 
         {{-- Mise en route --}}

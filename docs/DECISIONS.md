@@ -117,7 +117,7 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
 - **Libérer** une réservation : si elle a déjà commencé, elle se termine la veille (l'historique d'occupation est conservé) ; sinon elle est supprimée.
 - **Création d'un client** : fiche, premier contrat (12 mois par défaut, prix de la formule) et réservation du bureau en une seule transaction ; si le bureau vient d'être pris, rien n'est enregistré.
 - **Compte comptable** : prochain numéro libre de la série 411 (411001…411999, puis 4111000…), proposé dans le formulaire et modifiable ; l'unicité est garantie par un index unique, avec nouvel essai automatique en cas de création simultanée.
-- **Suppression d'un client** : interdite s'il a des factures ou devis. Cette vérification (`Client::documentsComptablesCount()`) renvoie 0 tant que la facturation n'existe pas ; elle sera branchée en phase 3. Sinon, suppression en cascade du courrier, des réservations et des contrats, après une confirmation qui en donne le détail.
+- **Suppression d'un client** : interdite s'il a des factures ou devis. Cette vérification (`Client::documentsComptablesCount()`) compte les factures et devis depuis la phase 3. Sinon, suppression en cascade du courrier, des réservations et des contrats, après une confirmation qui en donne le détail.
 - **Formule** : suppression impossible dès qu'un contrat (même ancien) l'utilise.
 - **Courrier** : date de réception ≤ aujourd'hui ; notification e-mail facultative (en file d'attente, Mailable `CourrierRecu`), cochée par défaut et désactivée si le client n'a pas d'adresse ; remise individuelle, par sélection ou « tout remettre » depuis la fiche client ; annulation d'une remise faite par erreur.
 
@@ -142,3 +142,65 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
 - **Pest : 146 tests verts** (77 nouveaux) : équivalent mensuel pour chaque période, pourcentages, CRUD et suppression des formules, numérotation 411, création du client avec contrat et bureau, chiffrement de la CIN, bureau obligatoire, chevauchements et jour adjacent, libération, majoration cumulative et arrondi, dates de renouvellement, conflit de bureau au renouvellement, double renouvellement refusé, changement de formule, suppression en cascade, courrier et notification, matrice des rôles, palette.
 - **Pint : propre. Larastan niveau 6 : 0 erreur.** Migrations rejouables (`migrate:fresh --seed`), données de démonstration réalistes (6 formules dont une salle de réunion à la journée, 8 bureaux, 12 clients, un historique de renouvellement, du courrier).
 - Captures 13 à 28 dans `docs/screens/`.
+
+
+## Phase 3 — Facturation (22/12/2026)
+
+### Numérotation
+
+- Table `document_sequences` (type, année, dernier numéro ; unique sur type + année). Le numéro est pris **dans la transaction qui émet le document** : la ligne du compteur est verrouillée (`lockForUpdate`), incrémentée, et le verrou n'est libéré qu'au commit. Si l'émission échoue, la transaction est annulée et le numéro n'est pas consommé : **ni trou ni doublon**. Le service refuse d'être appelé hors transaction.
+- Formats `FA-AAAA-NNNN`, `DV-AAAA-NNNN`, `AV-AAAA-NNNN` ; le compteur repart à 1 chaque année (année de la date du document).
+- **Problème trouvé par le test de concurrence** : la création du compteur d'une nouvelle année par plusieurs processus en même temps provoquait des interblocages MySQL (erreur 1213, verrous d'intervalle). Correctif : vérification sans verrou de l'existence de la ligne, création si besoin sur une **connexion séparée en autovalidation** (`insertOrIgnore`, donc immédiatement visible et sans risque de doublon), puis verrouillage. Le test lance 4 vrais processus PHP qui tirent 15 numéros chacun : 60 numéros distincts et consécutifs.
+- Exception assumée : un **devis supprimé** (autorisé tant qu'il n'est pas converti) laisse son numéro inutilisé. Les factures et avoirs, eux, ne sont jamais supprimés.
+
+### Factures
+
+- **Immuables une fois émises** : des gardes sur le modèle refusent toute modification et toute suppression (exception `FactureImmuable`), y compris des lignes. Seules les colonnes de suivi changent : statut, montant réglé, `mois_actif`. Il n'y a pas de brouillon : une facture est émise dès sa création.
+- **Coordonnées figées** : le client (raison sociale, MF/CIN, adresse, téléphone, e-mail, compte) et le centre sont copiés sur la facture à l'émission. La copie du client est chiffrée, car elle contient le MF/CIN. Modifier une fiche ne change donc jamais une facture déjà émise.
+- **Totaux** : TVA 19 % calculée une fois sur le total HT, arrondie au millime demi-supérieur ; timbre 1,000 TND ; net = TTC + timbre. Le taux et le timbre sont enregistrés sur chaque pièce pour qu'un changement futur ne modifie pas l'historique.
+- Échéance = date + 15 jours. **Modèle** (Classique, Moderne ou Sobre) enregistré à l'émission à partir du réglage du centre ; le sélecteur de l'aperçu ne fait que changer l'affichage.
+
+### Facturation des abonnements
+
+- **Une facture d'abonnement par client et par mois**, garantie par un index unique (client, `mois_actif`). Deux clics simultanés ne peuvent donc pas créer de doublon : le second est ignoré. Les factures issues d'un devis n'utilisent pas cette colonne et ne bloquent rien.
+- Contrats pris en compte : ceux dont la période recoupe le mois (y compris un contrat renouvelé ou expiré en cours de mois). Si plusieurs contrats couvrent le mois, c'est **le plus récent** qui est facturé.
+- **Pas de prorata** : le mois est facturé au prix mensuel effectif du contrat, même s'il commence ou finit en cours de mois (hypothèse à confirmer). La ligne suit le cahier des charges : `Formule – AAAA-MM – Période : du … au …`, la période étant celle du contrat.
+- Facturation possible de 12 mois en arrière à 1 mois en avance, avec un aperçu des clients à facturer et de ceux déjà facturés.
+
+### Règlements
+
+- Six modes. Le numéro est obligatoire pour un chèque ou une traite, l'échéance pour une traite. Le numéro et la banque ne sont conservés que pour ces deux modes.
+- Montant strictement positif et **jamais supérieur au reste** ; date au plus tard aujourd'hui. La facture est verrouillée pendant l'enregistrement, pour éviter que deux saisies simultanées ne dépassent le net.
+- Statut recalculé à chaque saisie ou suppression : à payer, partiel (« reste X »), payée. Un règlement **déjà rapproché** (phase 5) ne peut pas être supprimé.
+
+### Avoirs
+
+- Un avoir annule **toute** la facture (pas d'avoir partiel pour l'instant), avec un motif obligatoire. Il reprend les mêmes montants et est numéroté `AV-`. Il n'est possible que si **aucun règlement** n'est enregistré : il faut d'abord supprimer les règlements, ce qui évite de devoir gérer des remboursements.
+- La facture annulée libère son mois : l'abonnement peut être refacturé. Elle reste consultable, avec l'aperçu de l'avoir.
+
+### Devis
+
+- Quantité proposée : nombre de jours pour une formule à la journée (salle de réunion) ; sinon nombre de mois de la période, un demi-mois ou plus comptant pour un mois. Pour une formule à la journée, la période proposée est ramenée à une journée.
+- Prix unitaire proposé : celui du contrat du client s'il a la même formule (prix négocié), sinon le tarif de la formule. Les deux valeurs restent modifiables.
+- Validité de 30 jours. Un devis **expiré ne se convertit pas** : il faut en refaire un, pour que le prix soit revu. Conversion en un clic, une seule fois (verrou, index unique sur `factures.devis_id`) ; la facture affiche la référence du devis.
+
+### Droits
+
+- Admin : tout. **Comptable** : consulte les factures et devis et saisit ou supprime les règlements, mais ne facture pas, n'émet pas d'avoir et ne crée pas de devis (le cahier des charges le cantonne aux règlements et à la lecture). **Accueil** : aucun accès à la facturation.
+- La suppression d'un client est désormais refusée dès qu'il a une facture ou un devis.
+
+### Interface
+
+- **Factures** : indicateurs (facturé du mois, reste à encaisser, retard, encaissé du mois) ; filtres par statut (ouvertes, en retard…), type et période ; tri ; bouton « Régler » par ligne. Sur tablette, les colonnes secondaires sont masquées.
+- **Fiche facture** : aperçu fidèle au futur PDF, avec les trois modèles et un tampon « Payée » ou « Annulée » ; situation (net, réglé, reste, barre de progression) ; historique des règlements ; règlement en tiroir ; impression propre.
+- **Devis** : liste avec état (en attente, expiré, converti), création en tiroir avec aperçu des totaux, aperçu et conversion.
+- **Fiche client** : boutons « Facturer ce client » et « Nouveau devis », carte des dernières factures avec le reste à payer.
+- **Tableau de bord** : facturé du mois (TTC) et impayés désormais réels, liste des factures à régler.
+- La palette Ctrl+K trouve aussi les factures et les devis.
+- Les documents utilisent une mise en page en tableaux avec styles intégrés, pour que DomPDF les reproduise en phase 4 (PDF et Word arrivent en phase 4, ainsi que l'export Excel de l'état de facturation).
+
+### Qualité à la fin de la phase 3
+
+- **Pest : 217 tests verts** (71 nouveaux) : totaux, TVA et arrondi, numérotation concurrente avec de vrais processus, changement d'année, numéro non consommé en cas d'échec, une seule facture d'abonnement par mois (y compris au niveau de la base), choix du contrat le plus récent, immuabilité, coordonnées figées, règlements partiels et statuts, règles des chèques et traites, montant supérieur au reste, avoirs et refacturation, devis (quantités, tarifs, expiration, conversion unique), droits par rôle, pages.
+- **Pint : propre. Larastan niveau 6 : 0 erreur.** Migrations rejouables. Données de démonstration sur trois mois : 34 factures, des règlements de tous les modes, des paiements partiels, des retards, trois devis (dont un converti et payé) et un avoir.
+- Captures 29 à 45 dans `docs/screens/`, dont le mode sombre, l'impression et la tablette.

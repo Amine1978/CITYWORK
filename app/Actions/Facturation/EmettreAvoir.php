@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Actions\Facturation;
+
+use App\Enums\StatutFacture;
+use App\Enums\TypeDocument;
+use App\Models\Avoir;
+use App\Models\Facture;
+use App\Services\Numerotation;
+use Carbon\CarbonImmutable;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Annule une facture par un avoir du même montant (AV-AAAA-NNNN). La facture reste
+ * telle qu'émise et passe au statut « annulée » ; le mois d'abonnement redevient
+ * facturable. Seule une facture sans règlement peut être annulée.
+ */
+class EmettreAvoir
+{
+    public function __construct(private readonly Numerotation $numerotation) {}
+
+    public function handle(Facture $facture, string $motif): Avoir
+    {
+        return DB::transaction(function () use ($facture, $motif) {
+            $facture = Facture::query()->whereKey($facture->id)->lockForUpdate()->firstOrFail();
+
+            if ($facture->statut === StatutFacture::Annulee) {
+                throw new DomainException(__('factures.errors.already_cancelled'));
+            }
+            if (! $facture->montant_regle->isZero()) {
+                throw new DomainException(__('factures.errors.cancel_paid'));
+            }
+
+            $date = CarbonImmutable::today();
+            $avoir = Avoir::query()->create([
+                'numero' => $this->numerotation->suivant(TypeDocument::Avoir, $date),
+                'facture_id' => $facture->id,
+                'date' => $date,
+                'motif' => $motif,
+                'taux_tva' => $facture->taux_tva,
+                'total_ht' => $facture->total_ht,
+                'tva' => $facture->tva,
+                'timbre' => $facture->timbre,
+                'net' => $facture->net,
+                'cree_par' => auth()->id(),
+            ]);
+
+            $facture->statut = StatutFacture::Annulee;
+            $facture->mois_actif = null;
+            $facture->save();
+
+            return $avoir;
+        });
+    }
+}

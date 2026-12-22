@@ -60,5 +60,6 @@ class DemoSeeder extends Seeder
         }
 
         $this->call(ReferentielsSeeder::class);
+        $this->call(FacturationSeeder::class);
     }
 }

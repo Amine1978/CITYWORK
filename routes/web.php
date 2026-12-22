@@ -9,6 +9,10 @@ use App\Livewire\Clients\ClientShow;
 use App\Livewire\Contrats\ContratIndex;
 use App\Livewire\Courrier\CourrierIndex;
 use App\Livewire\Dashboard;
+use App\Livewire\Devis\DevisIndex;
+use App\Livewire\Devis\DevisShow;
+use App\Livewire\Factures\FactureIndex;
+use App\Livewire\Factures\FactureShow;
 use App\Livewire\Formules\FormuleIndex;
 use App\Livewire\Portal\PortalHome;
 use App\Livewire\Profile\ProfilePage;
@@ -57,6 +61,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/courrier', CourrierIndex::class)
             ->middleware('permission:'.Permission::CourrierVoir->value)
             ->name('courrier.index');
+
+        // Facturation.
+        Route::get('/factures', FactureIndex::class)
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('factures.index');
+        Route::get('/factures/{facture}', FactureShow::class)
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('factures.show');
+
+        Route::get('/devis', DevisIndex::class)
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('devis.index');
+        Route::get('/devis/{devis}', DevisShow::class)
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('devis.show');
 
         Route::get('/parametres/centre', EditCentre::class)
             ->middleware('permission:'.Permission::ParametresGerer->value)

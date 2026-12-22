@@ -1,0 +1,17 @@
+<?php
+
+namespace App\Enums;
+
+enum TypeFacture: string
+{
+    /** Facture mensuelle d'abonnement : une seule par client et par mois. */
+    case Abonnement = 'abonnement';
+
+    /** Facture issue d'un devis : ne compte pas comme facture d'abonnement. */
+    case Devis = 'devis';
+
+    public function label(): string
+    {
+        return __('factures.types.'.$this->value);
+    }
+}

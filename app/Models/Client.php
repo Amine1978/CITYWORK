@@ -75,12 +75,27 @@ class Client extends Model
     }
 
     /**
+     * @return HasMany<Facture, $this>
+     */
+    public function factures(): HasMany
+    {
+        return $this->hasMany(Facture::class);
+    }
+
+    /**
+     * @return HasMany<Devis, $this>
+     */
+    public function devis(): HasMany
+    {
+        return $this->hasMany(Devis::class);
+    }
+
+    /**
      * Nombre de factures et devis liés : un client qui en a ne peut pas être supprimé.
-     * Les tables de facturation arrivent en phase 3.
      */
     public function documentsComptablesCount(): int
     {
-        return 0;
+        return $this->factures()->count() + $this->devis()->count();
     }
 
     public function canBeDeleted(): bool

@@ -4,7 +4,10 @@ namespace App\Livewire;
 
 use App\Enums\Permission;
 use App\Models\Client;
+use App\Models\Devis;
+use App\Models\Facture;
 use App\Models\User;
+use App\Support\Fmt;
 use App\Support\Navigation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
@@ -55,6 +58,26 @@ class CommandPalette extends Component
                 $groups[] = ['group' => __('ui.palette.clients'), 'items' => $clients->map(fn (Client $c) => [
                     'label' => $c->raison_sociale, 'hint' => $c->compte_comptable,
                     'url' => route('clients.show', $c), 'icon' => 'building-office',
+                ])->all()];
+            }
+        }
+
+        // Factures et devis : par numéro (« FA-2026-0012 », « 0012 ») ou par client.
+        if (mb_strlen($q) >= 3 && $user->can(Permission::FacturesVoir->value)) {
+            $factures = Facture::query()->search(trim($this->query))->with('client:id,raison_sociale')
+                ->orderByDesc('date')->orderByDesc('id')->limit(5)->get(['id', 'numero', 'client_id', 'date', 'net']);
+            if ($factures->isNotEmpty()) {
+                $groups[] = ['group' => __('ui.palette.factures'), 'items' => $factures->map(fn (Facture $f) => [
+                    'label' => $f->numero.' · '.$f->client->raison_sociale, 'hint' => Fmt::money($f->net),
+                    'url' => route('factures.show', $f), 'icon' => 'document-currency-euro',
+                ])->all()];
+            }
+            $devis = Devis::query()->search(trim($this->query))->with('client:id,raison_sociale')
+                ->orderByDesc('date')->orderByDesc('id')->limit(3)->get(['id', 'numero', 'client_id', 'date', 'net']);
+            if ($devis->isNotEmpty()) {
+                $groups[] = ['group' => __('ui.palette.devis'), 'items' => $devis->map(fn (Devis $d) => [
+                    'label' => $d->numero.' · '.$d->client->raison_sociale, 'hint' => Fmt::money($d->net),
+                    'url' => route('devis.show', $d), 'icon' => 'clipboard-document-list',
                 ])->all()];
             }
         }

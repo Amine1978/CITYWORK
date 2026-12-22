@@ -5,21 +5,25 @@ namespace App\Livewire;
 use App\Enums\Permission;
 use App\Enums\StatutContrat;
 use App\Enums\StatutCourrier;
+use App\Enums\StatutFacture;
 use App\Models\Bureau;
 use App\Models\Centre;
 use App\Models\Client;
 use App\Models\Contrat;
 use App\Models\Courrier;
+use App\Models\Facture;
 use App\Models\Formule;
 use App\Models\Occupation;
 use App\Models\User;
+use App\Support\Money;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Tableau de bord : indicateurs disponibles (clients, occupation, courrier, échéances)
- * et mise en route. Les indicateurs de facturation arrivent avec les phases 3 et 6.
+ * Tableau de bord : clients, occupation, courrier, échéances, facturation du mois,
+ * impayés et factures à régler.
  */
 #[Title('Tableau de bord')]
 class Dashboard extends Component
@@ -44,6 +48,36 @@ class Dashboard extends Component
             'renouveler' => Contrat::query()->where('statut', StatutContrat::Actif->value)
                 ->whereDate('date_fin', '>=', $today)->whereDate('date_fin', '<=', $alerte)->count(),
         ];
+    }
+
+    /**
+     * @return array{facture: Money, nb: int, impayes: Money, ouvertes: int, retard: int}
+     */
+    private function facturation(): array
+    {
+        $mois = Facture::query()->whereBetween('date', [today()->startOfMonth()->toDateString(), today()->endOfMonth()->toDateString()])
+            ->where('statut', '!=', StatutFacture::Annulee->value)
+            ->selectRaw('count(*) as nb, coalesce(sum(total_ht + tva), 0) as ttc')->first();
+        $ouvertes = Facture::query()->ouvertes()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle), 0) as reste')->first();
+
+        return [
+            'facture' => Money::ofMillimes((int) $mois?->getAttribute('ttc')),
+            'nb' => (int) $mois?->getAttribute('nb'),
+            'impayes' => Money::ofMillimes((int) $ouvertes?->getAttribute('reste')),
+            'ouvertes' => (int) $ouvertes?->getAttribute('nb'),
+            'retard' => Facture::query()->enRetard()->count(),
+        ];
+    }
+
+    /**
+     * Factures à régler, les plus anciennes échéances d'abord.
+     *
+     * @return Collection<int, Facture>
+     */
+    private function aRegler(): Collection
+    {
+        return Facture::query()->ouvertes()->with('client:id,raison_sociale')
+            ->orderBy('echeance')->orderBy('id')->limit(6)->get();
     }
 
     public function render(): View
@@ -84,8 +118,12 @@ class Dashboard extends Component
             ],
         ];
 
+        $voitFactures = $user->can('viewAny', Facture::class);
+
         return view('livewire.dashboard', [
             'kpi' => $this->indicateurs(),
+            'facturation' => $voitFactures ? $this->facturation() : null,
+            'aRegler' => $voitFactures ? $this->aRegler() : null,
             'user' => $user,
             'centre' => $centre,
             'steps' => $steps,

@@ -15,7 +15,13 @@ return [
         'mail_hint' => 'Lettres, recommandés et colis à l’accueil.',
         'renew' => 'Contrats à renouveler',
         'renew_hint' => 'Arrivent à échéance dans les 30 jours.',
-        'soon' => 'Disponible avec le module de facturation.',
+        'unpaid_late' => '{1} Dont 1 facture en retard.|[2,*] Dont :count factures en retard.',
+    ],
+    'to_pay' => [
+        'title' => 'Factures à régler',
+        'description' => 'Les échéances les plus anciennes d’abord.',
+        'empty' => 'Toutes les factures sont réglées.',
+        'all' => 'Voir toutes les factures à encaisser',
     ],
     'steps' => [
         'title' => 'Mise en route',

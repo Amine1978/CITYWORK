@@ -24,17 +24,25 @@
                 </div>
             </div>
         </div>
-        @if ($canEdit || $canDelete)
-            <div class="flex items-center gap-2">
+        @if ($canEdit || $canDelete || $canBill || $canQuote)
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($canBill)
+                    <x-ui.button variant="secondary" icon="document-currency-euro" wire:click="confirmBill" loading="confirmBill">{{ __('factures.bill_client') }}</x-ui.button>
+                @endif
                 @if ($canEdit)
                     <x-ui.button variant="secondary" icon="pencil-square" wire:click="editClient">{{ __('clients.edit') }}</x-ui.button>
                 @endif
-                @if ($canDelete)
+                @if ($canDelete || $canQuote)
                     <x-ui.dropdown width="w-56">
                         <x-slot:trigger>
                             <x-ui.button variant="secondary" size="icon" icon="ellipsis-horizontal" :aria-label="__('ui.actions')" />
                         </x-slot:trigger>
-                        <x-ui.dropdown-item icon="trash" tone="danger" wire:click="confirmDelete">{{ __('clients.delete') }}</x-ui.dropdown-item>
+                        @if ($canQuote)
+                            <x-ui.dropdown-item icon="clipboard-document-list" :href="route('devis.index', ['nouveau' => $client->id])">{{ __('devis.new') }}</x-ui.dropdown-item>
+                        @endif
+                        @if ($canDelete)
+                            <x-ui.dropdown-item icon="trash" tone="danger" wire:click="confirmDelete">{{ __('clients.delete') }}</x-ui.dropdown-item>
+                        @endif
                     </x-ui.dropdown>
                 @endif
             </div>
@@ -108,6 +116,40 @@
                             </tbody>
                         </table>
                     </div>
+                </x-ui.card>
+            @endif
+
+            {{-- Factures --}}
+            @if ($canSeeFactures)
+                @php $situation = $this->situation; @endphp
+                <x-ui.card :title="__('factures.title')" :description="$situation['ouvertes'] ? __('clients.billing_rest', ['reste' => $situation['reste']->format()]) : __('clients.billing_ok')" :padding="false">
+                    @if ($situation['retard'])
+                        <x-slot:actions>
+                            <x-ui.badge color="danger" icon="exclamation-triangle">{{ trans_choice('clients.billing_late', $situation['retard'], ['count' => $situation['retard']]) }}</x-ui.badge>
+                        </x-slot:actions>
+                    @endif
+                    @if ($this->factures->isEmpty())
+                        <p class="p-5 text-sm text-ink-muted dark:text-slate-400">{{ __('clients.billing_none') }}</p>
+                    @else
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <tbody class="divide-y divide-slate-100 dark:divide-white/6">
+                                    @foreach ($this->factures as $f)
+                                        <tr wire:key="cf-{{ $f->id }}" class="hover:bg-slate-50/70 dark:hover:bg-white/2">
+                                            <td class="px-5 py-3 whitespace-nowrap">
+                                                <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>
+                                                <p class="text-xs text-ink-muted dark:text-slate-400">@date($f->date)</p>
+                                            </td>
+                                            <td class="px-3 py-3 text-ink-muted dark:text-slate-400">{{ $f->devis ? __('factures.from_quote', ['numero' => $f->devis->numero]) : __('factures.subscription_month', ['mois' => $f->mois]) }}</td>
+                                            <td class="px-3 py-3 text-right whitespace-nowrap tabular">@money($f->net)</td>
+                                            <td class="px-5 py-3 text-right whitespace-nowrap"><x-ui.badge :color="$f->statutColor()" dot>{{ $f->statutLabel() }}</x-ui.badge></td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        <a href="{{ route('factures.index', ['q' => $client->compte_comptable]) }}" wire:navigate class="block border-t border-slate-100 px-5 py-2.5 text-center text-sm font-medium text-primary-700 hover:bg-slate-50 dark:border-white/6 dark:text-primary-300 dark:hover:bg-white/3">{{ __('clients.billing_all') }}</a>
+                    @endif
                 </x-ui.card>
             @endif
 
@@ -252,6 +294,24 @@
     @endif
 
     @include('livewire.contrats.partials.renew-modal')
+
+    {{-- Facturer ce client --}}
+    @if ($canBill && $this->aFacturer)
+        @php $af = $this->aFacturer; @endphp
+        <x-ui.modal wire:model="showBillModal" :title="__('factures.bill_client_title', ['client' => $client->raison_sociale, 'mois' => today()->translatedFormat('F Y')])" icon="document-currency-euro">
+            <p class="text-sm text-ink-muted dark:text-slate-300">{{ __('factures.bill_client_text', ['montant' => $af->prixMensuelEffectif()->format(), 'formule' => $af->formule->nom]) }}</p>
+            @php $t = \App\Support\Totaux::calculer([$af->prixMensuelEffectif()]); @endphp
+            <dl class="mt-3 space-y-1 rounded-xl bg-slate-50 p-3 text-sm tabular dark:bg-white/3">
+                <div class="flex justify-between"><dt>{{ __('factures.doc.total_ttc') }}</dt><dd>{{ $t->ttc()->format() }}</dd></div>
+                <div class="flex justify-between"><dt>{{ __('factures.doc.timbre') }}</dt><dd>{{ $t->timbre->format() }}</dd></div>
+                <div class="flex justify-between font-semibold"><dt>{{ __('factures.doc.net') }}</dt><dd>{{ $t->net()->format() }}</dd></div>
+            </dl>
+            <x-slot:footer>
+                <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
+                <x-ui.button icon="document-check" wire:click="bill" loading="bill">{{ trans_choice('factures.bill_n', 1, ['count' => 1]) }}</x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
+    @endif
 
     {{-- Suppression --}}
     @if ($canDelete)
