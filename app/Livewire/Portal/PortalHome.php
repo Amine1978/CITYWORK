@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\Courrier;
 use App\Models\Facture;
 use App\Models\Reglement;
+use App\Models\SignatureContrat;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Title;
@@ -22,7 +23,7 @@ class PortalHome extends Component
 {
     public function render(): View
     {
-        $client = Client::query()->with(['contratCourant.formule', 'contratCourant.bureau'])->first();
+        $client = Client::query()->with(['contratCourant.formule', 'contratCourant.bureau', 'contratCourant.derniereSignature'])->first();
         $ouvertes = Facture::query()->ouvertes()->orderBy('echeance')->get();
 
         return view('livewire.portal.portal-home', [
@@ -32,6 +33,7 @@ class PortalHome extends Component
             'reste' => Money::ofMillimes($ouvertes->sum(fn (Facture $f) => $f->reste()->millimes)),
             'retard' => $ouvertes->filter(fn (Facture $f) => $f->estEnRetard())->count(),
             'reglements' => Reglement::query()->with('facture:id,numero')->latest('date')->latest('id')->limit(5)->get(),
+            'aSigner' => SignatureContrat::query()->where('statut', SignatureContrat::ENVOYEE)->where('expire_le', '>', now())->latest('id')->get(),
             'courriers' => Courrier::query()->where('statut', StatutCourrier::Recu->value)->latest('recu_le')->get(),
         ])->layout('components.layouts.portal');
     }

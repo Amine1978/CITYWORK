@@ -158,4 +158,72 @@ Alpine.data('chart', (cfg) => ({
     },
 }));
 
+/*
+ * Signature tracée (souris, doigt, stylet) ou nom saisi, exportée en PNG transparent
+ * vers la propriété Livewire « image ». Utilisée pour le client et pour le représentant.
+ */
+Alpine.data('signaturePad', (cfg = {}) => ({
+    nom: cfg.nom ?? '',
+    mode: cfg.mode ?? 'trace',
+    propriete: cfg.propriete ?? 'image',
+    traits: 0,
+    ctx: null,
+    init() {
+        const canvas = this.$refs.canvas;
+        const ajuster = () => {
+            const r = canvas.getBoundingClientRect();
+            if (!r.width) return;
+            const ratio = window.devicePixelRatio || 1;
+            canvas.width = r.width * ratio;
+            canvas.height = r.height * ratio;
+            this.ctx = canvas.getContext('2d');
+            this.ctx.scale(ratio, ratio);
+            this.ctx.lineWidth = 2.4;
+            this.ctx.lineCap = 'round';
+            this.ctx.lineJoin = 'round';
+            this.ctx.strokeStyle = '#1b2a4a';
+            this.traits = 0;
+        };
+        ajuster();
+        new ResizeObserver(() => { if (!this.traits) ajuster(); }).observe(canvas);
+        let dessin = false;
+        const point = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!this.ctx) ajuster();
+            dessin = true; canvas.setPointerCapture(e.pointerId);
+            const [x, y] = point(e); this.ctx.beginPath(); this.ctx.moveTo(x, y);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (!dessin) return;
+            const [x, y] = point(e); this.ctx.lineTo(x, y); this.ctx.stroke(); this.traits++;
+        });
+        const fin = () => { dessin = false; };
+        canvas.addEventListener('pointerup', fin);
+        canvas.addEventListener('pointercancel', fin);
+    },
+    effacer() {
+        const c = this.$refs.canvas;
+        this.ctx?.clearRect(0, 0, c.width, c.height);
+        this.traits = 0;
+    },
+    async exporter() {
+        let data = '';
+        if (this.mode === 'saisie') {
+            const c = document.createElement('canvas');
+            c.width = 900; c.height = 260;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#1b2a4a';
+            ctx.textBaseline = 'middle';
+            let taille = 96;
+            const texte = (this.nom || '').trim();
+            do { ctx.font = `italic ${taille}px Georgia, 'Times New Roman', serif`; taille -= 4; } while (ctx.measureText(texte).width > 860 && taille > 30);
+            ctx.fillText(texte, 20, 130);
+            data = texte ? c.toDataURL('image/png') : '';
+        } else if (this.traits > 2) {
+            data = this.$refs.canvas.toDataURL('image/png');
+        }
+        this.$wire.set(this.propriete, data, false);
+    },
+}));
+
 Livewire.start();

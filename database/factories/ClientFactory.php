@@ -16,7 +16,7 @@ class ClientFactory extends Factory
             'raison_sociale' => fake()->unique()->company(),
             'contact' => fake()->name(),
             'identifiant_fiscal' => fake()->numerify('#######').'/'.fake()->randomLetter().'/M/000',
-            'compte_comptable' => '411'.fake()->unique()->numerify('###'),
+            'compte_comptable' => '411'.fake()->unique()->numberBetween(100, 999), // 411001-411099 laissés aux tests qui les fixent
             'adresse' => fake()->streetAddress().', Tunis',
             'telephone' => '+216 '.fake()->numerify('## ### ###'),
             'email' => fake()->unique()->safeEmail(),

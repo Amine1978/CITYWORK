@@ -16,6 +16,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $logo_sombre chemin sur le disque local (fond sombre), facultatif
  * @property array<string, string>|null $charte primaire, secondaire, accent (hex)
  * @property array<string, mixed>|null $comptabilite comptes, journaux, comptes_attente
+ * @property string|null $signature_representant chemin de l'image (disque privé)
  */
 class Centre extends Model
 {
@@ -25,7 +26,7 @@ class Centre extends Model
 
     protected $fillable = [
         'nom', 'representant_legal', 'matricule_fiscal', 'adresse', 'telephone', 'email',
-        'horaires', 'modele_facture', 'cheque_retard_jours', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite',
+        'horaires', 'modele_facture', 'cheque_retard_jours', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite', 'signature_representant',
     ];
 
     protected $attributes = [

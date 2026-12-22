@@ -116,6 +116,32 @@
                 </x-ui.field>
             </x-ui.card>
 
+            {{-- Signature du représentant (contrats signés électroniquement) --}}
+            <x-ui.card :title="__('signatures.centre.title')" :description="__('signatures.centre.description')">
+                @if ($signatureCentre)
+                    <div class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10">
+                        <img src="{{ $signatureCentre }}" alt="{{ __('signatures.centre.title') }}" class="max-h-16 min-w-0 max-w-[160px]">
+                        <x-ui.button type="button" variant="ghost" size="sm" class="shrink-0" icon="trash" wire:click="retirerSignature" wire:confirm="{{ __('signatures.centre.remove') }} ?">{{ __('signatures.centre.remove') }}</x-ui.button>
+                    </div>
+                @else
+                    <p class="mb-3 text-sm text-ink-muted dark:text-slate-400">{{ __('signatures.centre.none') }}</p>
+                @endif
+                <div x-data="signaturePad({ propriete: 'signatureTracee' })" x-on:signature-enregistree.window="effacer()" class="space-y-3">
+                    <p class="text-xs font-medium text-ink-muted dark:text-slate-400">{{ __('signatures.centre.draw') }}</p>
+                    <div class="relative rounded-xl border-2 border-dashed border-slate-300 bg-white dark:border-white/15" wire:ignore>
+                        <canvas x-ref="canvas" class="block h-32 w-full touch-none rounded-xl" role="img" aria-label="{{ __('signatures.centre.draw') }}"></canvas>
+                        <button type="button" x-on:click="effacer()" class="absolute top-2 right-2 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-ink-muted shadow-sm hover:text-ink">{{ __('signatures.page.clear') }}</button>
+                    </div>
+                    @error('signatureTracee')<p class="text-sm text-red-700 dark:text-red-300" role="alert">{{ $message }}</p>@enderror
+                    @error('signatureFichier')<p class="text-sm text-red-700 dark:text-red-300" role="alert">{{ $message }}</p>@enderror
+                    <x-ui.button type="button" variant="secondary" class="w-full" icon="check" x-on:click="await exporter(); $wire.enregistrerSignature()" loading="enregistrerSignature">{{ __('signatures.centre.save') }}</x-ui.button>
+                    <label class="block text-xs text-ink-muted dark:text-slate-400">
+                        {{ __('signatures.centre.upload') }}
+                        <input type="file" wire:model="signatureFichier" accept="image/png,image/jpeg" class="mt-1.5 block w-full text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-1.5 file:font-medium file:text-primary-700 dark:file:bg-primary-400/10 dark:file:text-primary-200">
+                    </label>
+                </div>
+            </x-ui.card>
+
             {{-- Envoi des e-mails --}}
             <x-ui.card :title="__('messagerie.title')" :description="__('messagerie.description')">
                 <dl class="space-y-2 text-sm">

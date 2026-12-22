@@ -9,6 +9,16 @@
             <p class="mt-1 text-ink-muted dark:text-slate-400">{{ __('portal.intro', ['client' => $client->raison_sociale, 'centre' => \App\Models\Centre::current()->nom]) }}</p>
         </section>
 
+        @foreach ($aSigner as $sig)
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent-300/60 bg-accent-50 px-5 py-4 dark:border-accent-400/20 dark:bg-accent-400/10" role="status">
+                <p class="flex items-center gap-3 text-sm font-medium text-ink dark:text-white">
+                    <x-heroicon-o-pencil-square class="size-6 shrink-0 text-accent-600 dark:text-accent-300" aria-hidden="true" />
+                    {{ __('signatures.page.portal_banner', ['titre' => $sig->acte['title']]) }}
+                </p>
+                <x-ui.button size="sm" icon="pencil-square" :href="route('portal.signature', $sig)" wire:navigate>{{ __('signatures.page.portal_cta') }}</x-ui.button>
+            </div>
+        @endforeach
+
         <div class="mb-6 grid gap-4 sm:grid-cols-3">
             <x-ui.stat :label="__('portal.kpi.rest')" :value="$reste->format()" icon="banknotes" :tone="$retard > 0 ? 'danger' : ($reste->isPositive() ? 'amber' : 'success')"
                 :hint="$ouvertes->isEmpty() ? __('portal.kpi.rest_ok') : trans_choice('portal.kpi.rest_open', $ouvertes->count(), ['count' => $ouvertes->count()]).($retard > 0 ? ' '.trans_choice('portal.kpi.rest_late', $retard, ['count' => $retard]) : '')"
@@ -34,6 +44,9 @@
                             @can('document', $contrat)
                                 <x-ui.button variant="secondary" size="sm" icon="arrow-down-tray" :href="route('portal.contrats.download', [$contrat, 'contrat', 'pdf'])" target="_blank">{{ __('portal.contract.download_contract') }}</x-ui.button>
                             @endcan
+                            @if ($contrat->derniereSignature?->estSignee())
+                                <x-ui.button variant="secondary" size="sm" icon="document-check" :href="route('portal.signature.pdf', $contrat->derniereSignature)" target="_blank">{{ __('signatures.download_signed') }}</x-ui.button>
+                            @endif
                             @can('attestation', $contrat)
                                 <x-ui.button variant="soft" size="sm" icon="check-badge" :href="route('portal.contrats.download', [$contrat, 'attestation', 'pdf'])" target="_blank">{{ __('portal.contract.download_attestation') }}</x-ui.button>
                             @endcan

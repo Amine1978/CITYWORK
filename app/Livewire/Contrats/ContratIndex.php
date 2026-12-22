@@ -5,6 +5,7 @@ namespace App\Livewire\Contrats;
 use App\Enums\StatutContrat;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Concerns\WithRenouvellement;
+use App\Livewire\Concerns\WithSignatureContrat;
 use App\Livewire\Concerns\WithSorting;
 use App\Models\Client;
 use App\Models\Contrat;
@@ -25,7 +26,7 @@ use Livewire\WithPagination;
 #[Title('Contrats')]
 class ContratIndex extends Component
 {
-    use Toasts, WithPagination, WithRenouvellement, WithSorting;
+    use Toasts, WithPagination, WithRenouvellement, WithSignatureContrat, WithSorting;
 
     public const VUES = ['en_cours', 'a_renouveler', 'expires', 'a_venir', 'historique', 'tous'];
 
@@ -102,7 +103,7 @@ class ContratIndex extends Component
     public function contrats(): LengthAwarePaginator
     {
         $query = Contrat::query()
-            ->with(['client:id,raison_sociale,compte_comptable', 'formule', 'bureau:id,intitule'])
+            ->with(['client:id,raison_sociale,compte_comptable', 'formule', 'bureau:id,intitule', 'derniereSignature'])
             ->when($this->search !== '', fn (Builder $q) => $q->whereHas('client', fn ($c) => $c->search($this->search)))
             ->when($this->formule !== '', fn (Builder $q) => $q->where('formule_id', (int) $this->formule));
         $this->filtrerVue($query, $this->vue);
@@ -128,6 +129,11 @@ class ContratIndex extends Component
     protected function afterRenew(): void
     {
         unset($this->contrats, $this->compteurs);
+    }
+
+    protected function afterSignature(): void
+    {
+        unset($this->contrats);
     }
 
     public function render(): View

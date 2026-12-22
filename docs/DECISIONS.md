@@ -591,3 +591,20 @@ Choix validés : créneaux demi-journée et journée, facture à la réservation
   - la facture unique, hors abonnement, le lot et le passager avec son compte 411 ;
   - les droits, l'isolation et l'annulation à 24 h sur le portail, et la suppression en cascade.
 - Captures 92 à 94.
+
+## Après la phase 6 — Signature électronique des contrats (22/12/2026)
+
+Choix validés : signature intégrée simple ; signature du représentant pré-enregistrée ; lien par e-mail + portail ; suivi sans blocage de la facturation.
+
+- **Table `signatures_contrats`** : une ligne par demande (envoyée, signée, annulée). Un nouvel envoi annule la demande ouverte, et un contrat déjà signé ne peut plus être renvoyé.
+- **Texte figé à l'envoi** : les données de l'acte (`acte`), le HTML présenté (`document_html`) et son empreinte SHA-256 (`document_hash`). Le client signe exactement ce qu'il a lu, même si la fiche change ensuite.
+- **Jeton du lien** : 48 caractères aléatoires, dont seule l'empreinte SHA-256 est stockée. La relance génère un nouveau jeton et prolonge de 14 jours. Les routes publiques sont limitées (`throttle:30,1`), en `noindex` et `no-referrer`.
+- **Code de confirmation** : 6 chiffres hachés (bcrypt), 10 minutes, 60 s entre deux envois (et 10 envois par heure et par IP), 5 essais au plus. Les essais erronés sont enregistrés dans une transaction séparée, pour qu'une erreur ne les annule pas.
+- **Image de signature** : décodée et réencodée en PNG par GD (taille, dimensions, contrôle « non vide »), jamais stockée telle qu'envoyée. Le mode « saisir mon nom » existe pour l'accessibilité.
+- **Signature du représentant** : tracée ou téléversée dans la Fiche du centre ; un fond blanc est rendu transparent. Sans elle, le contrat porte la seule mention électronique (un avertissement s'affiche à l'envoi).
+- **PDF scellé** : le contrat avec les deux signatures, plus une page « Certificat de signature » (empreinte du texte, signataire, e-mail vérifié, date et heure de Tunis, IP, navigateur, journal). L'empreinte du PDF (`pdf_hash`) est conservée. Stockage sur le disque privé `local`.
+- **Accès au PDF** : le personnel avec `ContratsVoir`, le client sur le portail (scope `PortailScope` via le contrat), et le lien de signature pendant 30 jours. Envoi, relance et annulation exigent `ContratsGerer` (policy `signer`). Toutes les étapes sont inscrites au journal d'audit (`signatures`).
+- **Factory clients** : le compte 411 est tiré entre 411100 et 411999, pour ne plus entrer en collision avec les tests qui fixent 411001 (échec aléatoire constaté).
+- **À valider par un juriste** : la valeur probante d'une signature électronique simple en droit tunisien (loi n° 2000-83). Pour une signature qualifiée, il faudrait un prestataire agréé (TunTrust).
+- Tests : `tests/Feature/Signatures/SignatureContratTest.php` (7). Captures 95 à 102.
+

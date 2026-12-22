@@ -75,4 +75,14 @@ return [
         'delai_annulation_heures' => 24,
         'horizon_jours' => 90, // réservation possible jusqu'à J+90
     ],
+
+    /*
+    | Signature électronique des contrats : validité du lien, du code, tentatives.
+    */
+    'signature' => [
+        'lien_jours' => 14,
+        'code_minutes' => 10,
+        'code_tentatives' => 5,
+        'code_delai_secondes' => 60, // entre deux envois de code
+    ],
 ];

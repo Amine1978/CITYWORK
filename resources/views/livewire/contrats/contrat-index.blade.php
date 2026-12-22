@@ -79,7 +79,10 @@
                 </x-ui.td>
                 <x-ui.td class="whitespace-nowrap tabular">@date($contrat->date_debut)</x-ui.td>
                 <x-ui.td class="whitespace-nowrap tabular">@date($contrat->date_fin)</x-ui.td>
-                <x-ui.td class="whitespace-nowrap"><x-ui.badge :color="$contrat->etat()->color()" dot>{{ $contrat->etatLabel() }}</x-ui.badge></x-ui.td>
+                <x-ui.td class="whitespace-nowrap">
+                    <x-ui.badge :color="$contrat->etat()->color()" dot>{{ $contrat->etatLabel() }}</x-ui.badge>
+                    @if ($contrat->derniereSignature)<span class="mt-1 block">@include('livewire.contrats.partials.signature-badge', ['contrat' => $contrat])</span>@endif
+                </x-ui.td>
                 <x-ui.td align="right" class="whitespace-nowrap">
                     <div class="inline-flex items-center gap-1">
                     @include('livewire.contrats.partials.documents-menu', ['contrat' => $contrat, 'compact' => true])
@@ -101,4 +104,5 @@
     </x-ui.table>
 
     @include('livewire.contrats.partials.renew-modal')
+    @include('livewire.contrats.partials.signature-modal')
 </div>

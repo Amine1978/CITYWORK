@@ -75,6 +75,17 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 
 Les formules peuvent inclure des demi-journées de salle par mois, déduites automatiquement. Les clients réservent et annulent (jusqu'à 24 h avant) depuis l'onglet **Salles** du portail. Les horaires et le délai se règlent dans `config/citywork.php` (`salles`).
 
+## Signature électronique des contrats
+
+**Contrats → menu Documents → Envoyer pour signature** (aussi depuis la fiche client).
+- Le client reçoit un **lien personnel valable 14 jours**, sans compte. Le contrat apparaît aussi sur son portail.
+- Il lit le contrat, coche l'acceptation, confirme son adresse avec un **code à 6 chiffres** reçu par e-mail (valable 10 min, 5 essais), puis trace sa signature ou saisit son nom.
+- La **signature du représentant**, enregistrée dans **Fiche du centre**, est apposée automatiquement.
+- Le PDF scellé (contrat signé + certificat : empreintes SHA-256, horodatage, IP, journal) est envoyé au client, avec copie au centre. Il est ensuite téléchargeable depuis le menu Documents et le portail.
+- **Suivi seulement** : l'état (envoyé, signé, expiré) s'affiche dans la liste des contrats. On peut renvoyer un lien (l'ancien ne fonctionne plus) ou annuler. La facturation n'est pas bloquée.
+
+Les fichiers (signatures, PDF signés) sont dans `storage/app/private/signatures` : **à inclure dans les sauvegardes**. Les délais se règlent dans `config/citywork.php` (`signature`). Il s'agit d'une signature électronique simple, dont la valeur probante doit être validée par un juriste.
+
 ## Export comptable
 
 **Trésorerie → Export comptable** (admin et comptable) : écritures en partie double de la période. Elles couvrent les factures, les avoirs, les règlements et l'encaissement des chèques et des traites. La page vérifie l'équilibre, affiche la balance, et télécharge les écritures en **Excel** (feuilles Écritures et Balance) ou en **CSV** (`;`, virgule décimale), à importer dans le logiciel du cabinet.

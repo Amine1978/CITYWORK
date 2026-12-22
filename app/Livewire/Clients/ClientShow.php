@@ -12,6 +12,7 @@ use App\Enums\StatutCourrier;
 use App\Exceptions\BureauIndisponible;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Concerns\WithRenouvellement;
+use App\Livewire\Concerns\WithSignatureContrat;
 use App\Livewire\Forms\ClientForm;
 use App\Livewire\Forms\ContratForm;
 use App\Models\Bureau;
@@ -40,7 +41,7 @@ use Livewire\Component;
  */
 class ClientShow extends Component
 {
-    use Toasts, WithRenouvellement;
+    use Toasts, WithRenouvellement, WithSignatureContrat;
 
     public Client $client;
 
@@ -71,7 +72,7 @@ class ClientShow extends Component
     #[Computed]
     public function contrats(): Collection
     {
-        return $this->client->contrats()->with(['formule', 'bureau:id,intitule'])
+        return $this->client->contrats()->with(['formule', 'bureau:id,intitule', 'derniereSignature'])
             ->orderByDesc('date_debut')->orderByDesc('id')->get();
     }
 
@@ -200,6 +201,11 @@ class ClientShow extends Component
     }
 
     protected function afterRenew(): void
+    {
+        $this->refreshContrats();
+    }
+
+    protected function afterSignature(): void
     {
         $this->refreshContrats();
     }

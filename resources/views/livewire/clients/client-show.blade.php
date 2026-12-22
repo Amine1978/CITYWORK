@@ -83,7 +83,7 @@
                         </div>
                         <div>
                             <dt class="text-xs font-medium tracking-wide text-ink-muted uppercase dark:text-slate-400">{{ __('contrats.state') }}</dt>
-                            <dd class="mt-1"><x-ui.badge :color="$etat->color()" dot>{{ $courant->etatLabel() }}</x-ui.badge></dd>
+                            <dd class="mt-1 flex flex-wrap gap-1.5"><x-ui.badge :color="$etat->color()" dot>{{ $courant->etatLabel() }}</x-ui.badge>@include('livewire.contrats.partials.signature-badge', ['contrat' => $courant])</dd>
                         </div>
                     </dl>
                 @else
@@ -326,6 +326,7 @@
     @endif
 
     @include('livewire.contrats.partials.renew-modal')
+    @include('livewire.contrats.partials.signature-modal')
 
     {{-- Facturer ce client --}}
     @if ($canBill && $this->aFacturer)

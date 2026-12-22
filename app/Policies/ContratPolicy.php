@@ -41,6 +41,14 @@ class ContratPolicy
     }
 
     /**
+     * Envoi pour signature électronique, relance et annulation de la demande.
+     */
+    public function signer(User $user, Contrat $contrat): bool
+    {
+        return ! $user->estCompteClient() && $user->can(Permission::ContratsGerer->value);
+    }
+
+    /**
      * Attestation de domiciliation : l'accueil, qui la remet au client, y a aussi accès.
      */
     public function attestation(User $user, Contrat $contrat): bool

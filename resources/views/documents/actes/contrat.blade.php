@@ -84,16 +84,32 @@
 
     <table class="acte-sign">
         <tr>
+            {{-- $signatures (facultatif) : ['centre' => [...], 'client' => [...]] avec image (data URI), nom, qualite, le. --}}
             <td>
                 <p><strong>Pour le Centre</strong></p>
                 <p>{{ $c['nom'] }}{{ $c['representant'] ? ', '.$c['representant'] : '' }}</p>
-                <p class="acte-muted">Signature et cachet</p>
+                @if ($sc = $signatures['centre'] ?? null)
+                    @if ($sc['image'])<img class="acte-signature" src="{{ $sc['image'] }}" alt="Signature du représentant du Centre">@endif
+                    <p class="acte-muted">Signé électroniquement le {{ $sc['le'] }}</p>
+                @else
+                    <p class="acte-muted">Signature et cachet</p>
+                @endif
             </td>
             <td>
                 <p><strong>Pour le Client</strong></p>
                 <p>{{ $cl['raison_sociale'] }}{{ $cl['contact'] ? ', '.$cl['contact'] : '' }}</p>
-                <p class="acte-muted">« Lu et approuvé », signature et cachet</p>
+                @if ($sl = $signatures['client'] ?? null)
+                    <p class="acte-muted">Lu et approuvé — {{ $sl['nom'] }}{{ $sl['qualite'] ? ', '.$sl['qualite'] : '' }}</p>
+                    <img class="acte-signature" src="{{ $sl['image'] }}" alt="Signature du Client">
+                    <p class="acte-muted">Signé électroniquement le {{ $sl['le'] }}</p>
+                @else
+                    <p class="acte-muted">« Lu et approuvé », signature et cachet</p>
+                @endif
             </td>
         </tr>
     </table>
+
+    @isset($preuve)
+        @include('documents.actes.certificat', ['preuve' => $preuve])
+    @endisset
 </article>

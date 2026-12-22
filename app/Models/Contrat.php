@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -172,6 +173,24 @@ class Contrat extends Model
     public function scopeEnCours(Builder $query): void
     {
         $query->where('statut', StatutContrat::Actif->value);
+    }
+
+    /**
+     * @return HasMany<SignatureContrat, $this>
+     */
+    public function signatures(): HasMany
+    {
+        return $this->hasMany(SignatureContrat::class);
+    }
+
+    /**
+     * Dernière demande de signature (envoyée, signée ou annulée).
+     *
+     * @return HasOne<SignatureContrat, $this>
+     */
+    public function derniereSignature(): HasOne
+    {
+        return $this->hasOne(SignatureContrat::class)->latestOfMany();
     }
 
     public function getActivitylogOptions(): LogOptions

@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\LogoController;
+use App\Http\Controllers\SignatureController;
 use App\Livewire\Audit\AuditIndex;
 use App\Livewire\Auth\AcceptInvitation;
 use App\Livewire\Bureaux\BureauIndex;
@@ -29,6 +30,7 @@ use App\Livewire\Rapprochement\RapprochementIndex;
 use App\Livewire\Rapprochement\ReleveShow;
 use App\Livewire\Relances\RelanceIndex;
 use App\Livewire\Salles\SalleIndex;
+use App\Livewire\Signatures\SignerContrat;
 use App\Livewire\Tresorerie\EffetsIndex;
 use App\Livewire\Tresorerie\JournalCaisse;
 use App\Livewire\Users\UserIndex;
@@ -44,6 +46,12 @@ Route::get('/marque/{variante}', LogoController::class)
     ->whereIn('variante', ['logo', 'logo_sombre'])
     ->middleware('throttle:120,1')
     ->name('marque.logo');
+
+// Signature d'un contrat par lien personnel (sans compte).
+Route::get('/signature/{jeton}', SignerContrat::class)
+    ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('signature.show');
+Route::get('/signature/{jeton}/pdf', [SignatureController::class, 'parJeton'])
+    ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('signature.pdf');
 
 Route::get('/invitation/{token}', AcceptInvitation::class)
     ->middleware(['guest', 'throttle:20,1'])
@@ -114,6 +122,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('format', ['pdf', 'docx'])
             ->middleware('permission:'.Permission::FacturesVoir->value)
             ->name('devis.download');
+        Route::get('/contrats/{contrat}/signature/pdf', [SignatureController::class, 'contrat'])
+            ->name('contrats.signature.pdf');
+
         Route::get('/contrats/{contrat}/{type}', ContratDocument::class)
             ->whereIn('type', ['contrat', 'attestation'])
             ->name('contrats.document');
@@ -167,6 +178,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/factures', PortalFactures::class)->name('factures');
         Route::get('/devis', PortalDevis::class)->name('devis');
         Route::get('/salles', PortalSalles::class)->name('salles');
+        Route::get('/signature/{signature}', SignerContrat::class)->name('signature');
+        Route::get('/signature/{signature}/pdf', [SignatureController::class, 'portail'])->name('signature.pdf');
 
         // Téléchargements : le scope du portail et les policies limitent aux pièces du client.
         Route::get('/factures/{facture}/telecharger/{format}', [DocumentController::class, 'facture'])

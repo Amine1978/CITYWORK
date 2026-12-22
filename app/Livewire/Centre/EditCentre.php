@@ -5,15 +5,28 @@ namespace App\Livewire\Centre;
 use App\Livewire\Forms\CentreForm;
 use App\Models\Centre;
 use App\Services\Messagerie;
+use App\Support\ImageSignature;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 #[Title('Fiche du centre')]
 class EditCentre extends Component
 {
+    use WithFileUploads;
+
     public CentreForm $form;
+
+    /** Signature du représentant tracée (data URI PNG), envoyée par le pavé de signature. */
+    public string $signatureTracee = '';
+
+    /** @var TemporaryUploadedFile|null */
+    public $signatureFichier = null;
 
     public string $testDestinataire = '';
 
@@ -89,8 +102,60 @@ class EditCentre extends Component
         $this->dispatch('toast', type: 'success', title: __('centre.saved_title'), message: __('centre.saved_text'));
     }
 
+    /**
+     * Enregistre la signature du représentant (tracée ou téléversée), réencodée en PNG transparent.
+     */
+    public function enregistrerSignature(): void
+    {
+        $centre = Centre::current();
+        $this->authorize('update', $centre);
+        try {
+            if ($this->signatureFichier !== null) {
+                $this->validate(['signatureFichier' => ['image', 'mimes:png,jpg,jpeg', 'max:2048']], [], ['signatureFichier' => __('signatures.centre.title')]);
+                $png = ImageSignature::normaliser((string) file_get_contents($this->signatureFichier->getRealPath()), true);
+            } else {
+                $png = ImageSignature::depuisDataUri($this->signatureTracee);
+            }
+        } catch (InvalidArgumentException $e) {
+            $this->addError('signatureTracee', $e->getMessage());
+
+            return;
+        }
+
+        $chemin = 'centre/signature-representant.png';
+        Storage::disk('local')->put($chemin, $png);
+        $centre->update(['signature_representant' => $chemin]);
+        activity('parametres')->performedOn($centre)->log('Signature du représentant enregistrée');
+        $this->reset(['signatureTracee', 'signatureFichier']);
+        $this->resetErrorBag('signatureTracee');
+        $this->dispatch('signature-enregistree');
+        $this->dispatch('toast', type: 'success', title: __('signatures.centre.saved'));
+    }
+
+    public function updatedSignatureFichier(): void
+    {
+        $this->enregistrerSignature();
+    }
+
+    public function retirerSignature(): void
+    {
+        $centre = Centre::current();
+        $this->authorize('update', $centre);
+        if ($centre->signature_representant) {
+            Storage::disk('local')->delete($centre->signature_representant);
+        }
+        $centre->update(['signature_representant' => null]);
+        activity('parametres')->performedOn($centre)->log('Signature du représentant retirée');
+        $this->dispatch('toast', type: 'success', title: __('signatures.centre.removed'));
+    }
+
     public function render(): View
     {
-        return view('livewire.centre.edit-centre', ['mail' => app(Messagerie::class)->configuration()]);
+        $chemin = Centre::current()->signature_representant;
+
+        return view('livewire.centre.edit-centre', [
+            'mail' => app(Messagerie::class)->configuration(),
+            'signatureCentre' => $chemin && Storage::disk('local')->exists($chemin) ? ImageSignature::dataUri((string) Storage::disk('local')->get($chemin)) : null,
+        ]);
     }
 }

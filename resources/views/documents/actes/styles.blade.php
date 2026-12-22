@@ -25,6 +25,12 @@
     .acte-cachet td { height: 140px; padding: 10px 12px; border: 1px dashed #9aa8ae; }
     .acte-cachet p { margin: 0; text-align: left; }
     .acte-fait { margin-top: 22px; }
+    .acte-signature { display: block; max-height: 70px; max-width: 220px; margin: 6px 0 4px; }
+    .acte-certificat { page-break-before: always; }
+    .acte-certificat table { width: 100%; border-collapse: collapse; margin: 6px 0 14px; }
+    .acte-certificat th, .acte-certificat td { text-align: left; vertical-align: top; padding: 5px 8px; border: 1px solid #e3e8ea; font-size: 10px; }
+    .acte-certificat th { width: 34%; background: #f4f7f6; font-weight: 600; }
+    .acte-certificat .acte-hash { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.5px; word-break: break-all; }
     .acte--attestation p { font-size: 14px; line-height: 1.8; margin-bottom: 14px; }
     .acte--attestation .acte-head p { font-size: 11px; line-height: 1.6; margin-bottom: 0; }
     .acte--attestation .acte-head p.acte-brand { font-size: 18px; }
