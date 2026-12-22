@@ -14,12 +14,18 @@
     </section>
 
     <div class="grid gap-6 lg:grid-cols-3">
-        {{-- Indicateurs à venir --}}
-        <div class="grid gap-4 sm:grid-cols-2 lg:col-span-2">
-            <x-ui.stat :label="__('dashboard.kpi.clients')" value="—" icon="users" tone="primary" :hint="__('dashboard.kpi.soon')" />
+        {{-- Indicateurs --}}
+        <div class="grid content-start gap-4 sm:grid-cols-2 lg:col-span-2">
+            <x-ui.stat :label="__('dashboard.kpi.clients')" :value="$kpi['clients']" icon="users" tone="primary"
+                :hint="__('dashboard.kpi.clients_hint')" :href="auth()->user()->can('viewAny', \App\Models\Client::class) ? route('clients.index', ['etat' => 'en_cours']) : null" />
+            <x-ui.stat :label="__('dashboard.kpi.occupancy')" :value="$kpi['occupation'] === null ? '—' : $kpi['occupation'].' %'" icon="building-office-2" tone="success"
+                :hint="trans_choice('dashboard.kpi.occupancy_hint', $kpi['bureaux'], ['occupes' => $kpi['occupes'], 'count' => $kpi['bureaux']])" :href="auth()->user()->can('viewAny', \App\Models\Bureau::class) ? route('bureaux.index') : null" />
+            <x-ui.stat :label="__('dashboard.kpi.mail')" :value="$kpi['courrier']" icon="envelope" tone="amber"
+                :hint="__('dashboard.kpi.mail_hint')" :href="auth()->user()->can('viewAny', \App\Models\Courrier::class) ? route('courrier.index') : null" />
+            <x-ui.stat :label="__('dashboard.kpi.renew')" :value="$kpi['renouveler']" icon="arrow-path" :tone="$kpi['renouveler'] > 0 ? 'danger' : 'night'"
+                :hint="__('dashboard.kpi.renew_hint')" :href="auth()->user()->can('viewAny', \App\Models\Contrat::class) ? route('contrats.index', ['vue' => 'a_renouveler']) : null" />
             <x-ui.stat :label="__('dashboard.kpi.billed')" value="—" icon="document-currency-euro" tone="night" :hint="__('dashboard.kpi.soon')" />
             <x-ui.stat :label="__('dashboard.kpi.unpaid')" value="—" icon="exclamation-triangle" tone="amber" :hint="__('dashboard.kpi.soon')" />
-            <x-ui.stat :label="__('dashboard.kpi.occupancy')" value="—" icon="building-office-2" tone="success" :hint="__('dashboard.kpi.soon')" />
         </div>
 
         {{-- Mise en route --}}

@@ -52,7 +52,9 @@ enum Role: string
             self::Accueil => [
                 Permission::TableauDeBordVoir,
                 Permission::ClientsVoir,
+                Permission::CourrierVoir,
                 Permission::CourrierGerer,
+                Permission::BureauxVoir,
                 Permission::BureauxGerer,
             ],
             self::Comptable => [

@@ -2,8 +2,14 @@
 
 use App\Enums\Permission;
 use App\Livewire\Auth\AcceptInvitation;
+use App\Livewire\Bureaux\BureauIndex;
 use App\Livewire\Centre\EditCentre;
+use App\Livewire\Clients\ClientIndex;
+use App\Livewire\Clients\ClientShow;
+use App\Livewire\Contrats\ContratIndex;
+use App\Livewire\Courrier\CourrierIndex;
 use App\Livewire\Dashboard;
+use App\Livewire\Formules\FormuleIndex;
 use App\Livewire\Portal\PortalHome;
 use App\Livewire\Profile\ProfilePage;
 use App\Livewire\Users\UserIndex;
@@ -27,6 +33,30 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tableau-de-bord', Dashboard::class)
             ->middleware('permission:'.Permission::TableauDeBordVoir->value)
             ->name('dashboard');
+
+        // Référentiels.
+        Route::get('/clients', ClientIndex::class)
+            ->middleware('permission:'.Permission::ClientsVoir->value)
+            ->name('clients.index');
+        Route::get('/clients/{client}', ClientShow::class)
+            ->middleware('permission:'.Permission::ClientsVoir->value)
+            ->name('clients.show');
+
+        Route::get('/contrats', ContratIndex::class)
+            ->middleware('permission:'.Permission::ContratsVoir->value)
+            ->name('contrats.index');
+
+        Route::get('/formules', FormuleIndex::class)
+            ->middleware('permission:'.Permission::FormulesVoir->value)
+            ->name('formules.index');
+
+        Route::get('/bureaux', BureauIndex::class)
+            ->middleware('permission:'.Permission::BureauxVoir->value)
+            ->name('bureaux.index');
+
+        Route::get('/courrier', CourrierIndex::class)
+            ->middleware('permission:'.Permission::CourrierVoir->value)
+            ->name('courrier.index');
 
         Route::get('/parametres/centre', EditCentre::class)
             ->middleware('permission:'.Permission::ParametresGerer->value)

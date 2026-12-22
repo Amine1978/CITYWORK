@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Enums\Permission;
+use App\Models\Client;
 use App\Models\User;
 use App\Support\Navigation;
 use Illuminate\Contracts\View\View;
@@ -45,6 +46,17 @@ class CommandPalette extends Component
         $groups = [];
         if ($pages) {
             $groups[] = ['group' => __('ui.palette.pages'), 'items' => $pages];
+        }
+
+        if (mb_strlen($q) >= 2 && $user->can(Permission::ClientsVoir->value)) {
+            $clients = Client::query()->search(trim($this->query))->orderBy('raison_sociale')->limit(6)
+                ->get(['id', 'raison_sociale', 'compte_comptable', 'contact']);
+            if ($clients->isNotEmpty()) {
+                $groups[] = ['group' => __('ui.palette.clients'), 'items' => $clients->map(fn (Client $c) => [
+                    'label' => $c->raison_sociale, 'hint' => $c->compte_comptable,
+                    'url' => route('clients.show', $c), 'icon' => 'building-office',
+                ])->all()];
+            }
         }
 
         if (mb_strlen($q) >= 2 && $user->can(Permission::UtilisateursGerer->value)) {

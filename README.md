@@ -2,7 +2,7 @@
 
 Application de gestion et de facturation d'un centre de domiciliation d'entreprises et d'espace de coworking en Tunisie : clients et contrats, bureaux et réservations, courrier, factures en TND (TVA 19 %, timbre fiscal), règlements, rapprochement bancaire, relances et portail client.
 
-> État : **phase 1 — Fondations** terminée (authentification, rôles, design system, fiche du centre, utilisateurs). Voir [`docs/DECISIONS.md`](docs/DECISIONS.md) et le plan dans [`CLAUDE.md`](CLAUDE.md).
+> État : **phases 1 et 2** terminées (fondations ; référentiels : formules, clients, contrats et renouvellements, bureaux et réservations, courrier). Voir [`docs/DECISIONS.md`](docs/DECISIONS.md) et le plan dans [`CLAUDE.md`](CLAUDE.md).
 
 ## Pile technique
 
@@ -21,6 +21,7 @@ Prérequis : Laragon avec PHP 8.3, MySQL 8, Redis et Mailpit ; Node 22.
    zend_extension=opcache
    opcache.enable=1
    opcache.enable_cli=1
+   opcache.revalidate_freq=0   ; en développement : fichiers modifiés pris en compte aussitôt
    ```
 2. Démarrer **MySQL** et **Redis** depuis Laragon (Menu → Redis → Start).
 3. Créer les bases :
@@ -86,10 +87,12 @@ app/
   Casts/MoneyCast     Montants en millimes <-> App\Support\Money
   Enums/              Role, Permission (matrice des droits dans Role::permissions())
   Http/Middleware/    staff, client, compte actif
-  Livewire/           Pages (Dashboard, Centre, Users, Profile, Portal, CommandPalette)
+  Livewire/           Pages (Dashboard, Clients, Contrats, Formules, Bureaux, Courrier, Centre, Users, Profile, Portal)
     Forms/            Formulaires Livewire (validation + enregistrement)
     Concerns/         Comportements partagés (tri sécurisé)
-  Models/             User, Centre (ligne unique), Filiale
+  Models/             User, Centre (ligne unique), Filiale, Formule, Client, Contrat, Bureau, Occupation, Courrier
+  Services/           Reservations (sans chevauchement, verrouillage), ComptesClients (série 411)
+  Actions/            CreerClient, SupprimerClient, RenouvelerContrat, ModifierContrat, EnregistrerCourrier…
   Policies/           Autorisations par modèle
   Support/            Money, Fmt (formats tunisiens), Navigation (menu)
 config/citywork.php   TVA, timbre, échéances, préfixe 411…

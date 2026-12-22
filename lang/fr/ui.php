@@ -20,6 +20,7 @@ return [
     'collapse_sidebar' => 'Réduire le menu',
     'expand_sidebar' => 'Déplier le menu',
     'search' => 'Rechercher',
+    'loading' => 'Chargement…',
     'search_placeholder' => 'Rechercher une page, un client, une facture…',
     'theme' => [
         'toggle' => 'Changer de thème',
@@ -32,6 +33,7 @@ return [
         'placeholder' => 'Que cherchez-vous ?',
         'pages' => 'Pages',
         'users' => 'Utilisateurs',
+        'clients' => 'Clients',
         'empty' => 'Aucun résultat pour « :query ».',
         'hint_navigate' => 'naviguer',
         'hint_open' => 'ouvrir',

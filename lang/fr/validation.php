@@ -125,6 +125,9 @@ return [
 
     // Règles propres à l'application.
     'money' => 'Le champ :attribute doit être un montant en dinars (3 décimales au plus), par exemple 1 234,500.',
+    'money_min' => 'Le champ :attribute doit être au moins égal à :min.',
+    'money_max' => 'Le champ :attribute ne peut pas dépasser :max.',
+    'percentage' => 'Le champ :attribute doit être un pourcentage entre 0 et :max (2 décimales au plus).',
 
     'custom' => [],
 

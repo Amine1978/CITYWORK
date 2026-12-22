@@ -85,7 +85,7 @@
             "@php vendor/bin/pint --test"
         ],
         "stan": [
-            "@php -d memory_limit=1G vendor/phpstan/phpstan/phpstan analyse --no-progress"
+            "@php -d memory_limit=1G -d opcache.enable_cli=0 vendor/phpstan/phpstan/phpstan analyse --no-progress"
         ],
         "qa": [
             "@lint",

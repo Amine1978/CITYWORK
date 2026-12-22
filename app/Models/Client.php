@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ClientFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+
+/**
+ * @property int $id
+ * @property string $raison_sociale
+ * @property string|null $contact
+ * @property string|null $identifiant_fiscal Matricule fiscal ou CIN (chiffré).
+ * @property string $compte_comptable
+ * @property string|null $adresse
+ * @property string|null $telephone
+ * @property string|null $email
+ * @property string|null $notes
+ */
+class Client extends Model
+{
+    /** @use HasFactory<ClientFactory> */
+    use HasFactory, LogsActivity;
+
+    protected $fillable = [
+        'raison_sociale', 'contact', 'identifiant_fiscal', 'compte_comptable',
+        'adresse', 'telephone', 'email', 'notes',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'identifiant_fiscal' => 'encrypted',
+        ];
+    }
+
+    /**
+     * @return HasMany<Contrat, $this>
+     */
+    public function contrats(): HasMany
+    {
+        return $this->hasMany(Contrat::class);
+    }
+
+    /**
+     * Contrat le plus récent (en cours, à venir ou dernier expiré).
+     *
+     * @return HasOne<Contrat, $this>
+     */
+    public function contratCourant(): HasOne
+    {
+        return $this->hasOne(Contrat::class)->ofMany(['date_debut' => 'max', 'id' => 'max']);
+    }
+
+    /**
+     * @return HasMany<Occupation, $this>
+     */
+    public function occupations(): HasMany
+    {
+        return $this->hasMany(Occupation::class);
+    }
+
+    /**
+     * @return HasMany<Courrier, $this>
+     */
+    public function courriers(): HasMany
+    {
+        return $this->hasMany(Courrier::class);
+    }
+
+    /**
+     * Nombre de factures et devis liés : un client qui en a ne peut pas être supprimé.
+     * Les tables de facturation arrivent en phase 3.
+     */
+    public function documentsComptablesCount(): int
+    {
+        return 0;
+    }
+
+    public function canBeDeleted(): bool
+    {
+        return $this->documentsComptablesCount() === 0;
+    }
+
+    public function initials(): string
+    {
+        $words = preg_split('/\s+/', trim(preg_replace('/\b(SARL|SA|SUARL|SNC|SAS)\b/i', '', $this->raison_sociale) ?? '')) ?: [];
+        $letters = array_map(fn (string $w) => Str::upper(Str::substr($w, 0, 1)), array_slice(array_filter($words), 0, 2));
+
+        return implode('', $letters) ?: '?';
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        $term = trim($term);
+        if ($term === '') {
+            return;
+        }
+        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
+        $query->where(fn (Builder $w) => $w
+            ->where('raison_sociale', 'like', $like)
+            ->orWhere('contact', 'like', $like)
+            ->orWhere('compte_comptable', 'like', $like)
+            ->orWhere('email', 'like', $like)
+            ->orWhere('telephone', 'like', $like));
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        // Le matricule/CIN n'est pas recopié en clair dans le journal.
+        return LogOptions::defaults()->useLogName('clients')->logFillable()->logExcept(['identifiant_fiscal'])
+            ->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
+}

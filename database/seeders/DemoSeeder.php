@@ -58,5 +58,7 @@ class DemoSeeder extends Seeder
             $user->forceFill(['email_verified_at' => $user->email_verified_at ?? now()])->save();
             $user->syncRoles([$role->value]);
         }
+
+        $this->call(ReferentielsSeeder::class);
     }
 }
