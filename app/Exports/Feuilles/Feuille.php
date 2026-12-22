@@ -2,6 +2,7 @@
 
 namespace App\Exports\Feuilles;
 
+use App\Support\Charte\Charte;
 use App\Support\Money;
 use Carbon\CarbonInterface;
 use Maatwebsite\Excel\Concerns\Export;
@@ -17,7 +18,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /**
  * Feuille Excel écrite cellule par cellule, avec la mise en forme commune aux exports :
- * en-tête turquoise figé et filtrable, montants en dinars à trois décimales, dates jj/mm/aaaa,
+ * en-tête à la couleur de la charte, figé et filtrable, montants en dinars à trois décimales, dates jj/mm/aaaa,
  * ligne de totaux en gras.
  */
 abstract class Feuille implements Export, WithEvents, WithTitle
@@ -67,7 +68,7 @@ abstract class Feuille implements Export, WithEvents, WithTitle
         }
         $entete = $sheet->getStyle('A1:'.$derniere.'1');
         $entete->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
-        $entete->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('0E7C7B');
+        $entete->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(Charte::documents()['primaire']);
         $sheet->freezePane('A2');
 
         $r = 1;

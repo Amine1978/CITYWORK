@@ -10,6 +10,7 @@ use App\Livewire\Centre\CharteEdit;
 use App\Livewire\Centre\EditCentre;
 use App\Livewire\Clients\ClientIndex;
 use App\Livewire\Clients\ClientShow;
+use App\Livewire\Comptabilite\ExportComptable;
 use App\Livewire\Contrats\ContratDocument;
 use App\Livewire\Contrats\ContratIndex;
 use App\Livewire\Courrier\CourrierIndex;
@@ -114,6 +115,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('type', ['contrat', 'attestation'])
             ->whereIn('format', ['pdf', 'docx'])
             ->name('contrats.download');
+
+        Route::get('/tresorerie/export-comptable', ExportComptable::class)
+            ->middleware('permission:'.Permission::ExportsVoir->value)
+            ->name('comptabilite.export');
 
         Route::get('/relances', RelanceIndex::class)
             ->middleware('permission:'.Permission::RelancesGerer->value)

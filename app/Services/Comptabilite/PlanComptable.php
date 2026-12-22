@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Services\Comptabilite;
+
+use App\Models\Centre;
+
+/**
+ * Comptes et journaux de l'export comptable : plan tunisien standard (config) complété
+ * par les réglages du centre.
+ */
+final class PlanComptable
+{
+    public const COMPTES = ['ventes', 'tva', 'timbre', 'banque', 'caisse', 'cheques', 'effets'];
+
+    public const JOURNAUX = ['ventes', 'banque', 'caisse'];
+
+    /**
+     * @return array{comptes: array<string, string>, journaux: array<string, string>, comptes_attente: bool}
+     */
+    public function reglages(?Centre $centre = null): array
+    {
+        /** @var array{comptes: array<string, string>, journaux: array<string, string>, comptes_attente: bool} $defaut */
+        $defaut = config('citywork.comptabilite');
+        $centre ??= Centre::current();
+        $perso = is_array($centre->comptabilite) ? $centre->comptabilite : [];
+
+        $comptes = [];
+        foreach (self::COMPTES as $cle) {
+            $comptes[$cle] = (string) (filled($perso['comptes'][$cle] ?? null) ? $perso['comptes'][$cle] : $defaut['comptes'][$cle]);
+        }
+        $journaux = [];
+        foreach (self::JOURNAUX as $cle) {
+            $journaux[$cle] = (string) (filled($perso['journaux'][$cle] ?? null) ? $perso['journaux'][$cle] : $defaut['journaux'][$cle]);
+        }
+
+        return [
+            'comptes' => $comptes,
+            'journaux' => $journaux,
+            'comptes_attente' => (bool) ($perso['comptes_attente'] ?? $defaut['comptes_attente']),
+        ];
+    }
+
+    public function compte(string $cle): string
+    {
+        return $this->reglages()['comptes'][$cle];
+    }
+
+    public function journal(string $cle): string
+    {
+        return $this->reglages()['journaux'][$cle];
+    }
+}

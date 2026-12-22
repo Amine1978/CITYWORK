@@ -23,6 +23,7 @@ return [
     'rapprochement.index' => 'Rapprochement',
     'centre.edit' => 'Fiche du centre',
     'charte.edit' => 'Logo et charte',
+    'comptabilite.export' => 'Export comptable',
     'users.index' => 'Utilisateurs',
     'audit.index' => 'Journal d’audit',
     'profile' => 'Mon profil',

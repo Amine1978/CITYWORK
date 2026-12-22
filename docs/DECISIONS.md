@@ -491,3 +491,27 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
 - **Tests** : 9 nouveaux. Ils couvrent les nuances, les contrastes, l'extraction sur le vrai logo et sur un SVG, le nettoyage SVG, le téléversement avec retrait du fond, l'application et le retour à l'origine, le service du logo, les documents PDF et Word, et les droits.
 - **Tests fiabilisés** : deux tests de numérotation dépendaient d'un nom de client aléatoire ou du premier compteur de la table. C'est l'échec isolé noté en phase 5 ; il est corrigé.
 - **313 tests verts**, Pint et Larastan propres. Captures 84 à 88.
+
+## Après la phase 6 — Export comptable (22/12/2026)
+
+- **Format universel** (choix validé) : écritures en partie double, au format Excel (feuilles Écritures et Balance) ou CSV.
+  - Le CSV suit l'usage français : séparateur `;`, virgule décimale, dates jj/mm/aaaa, UTF-8 avec BOM pour Excel.
+  - Colonnes : Journal, Date, Pièce, Compte, Libellé, Débit, Crédit, Tiers, Échéance.
+  - C'est le format que tout cabinet ou logiciel (Sage, Ciel, EBP, Odoo…) importe avec un modèle d'import. Un format propriétaire pourra être ajouté plus tard.
+- **Plan tunisien standard** (choix validé), modifiable dans « Comptes et journaux » (admin ; le comptable consulte) :
+  - prestations `706` ; TVA collectée `4366` ; droit de timbre `4371` ;
+  - banque `532` ; caisse `54` ;
+  - chèques à encaisser `5111` ; effets à recevoir `4131` ;
+  - journaux `VT`, `BQ`, `CA` ;
+  - les comptes clients sont ceux des fiches (série 411), lus dans l'instantané de la facture.
+- **Écritures** :
+  - **facture** : client au débit (net), prestations, TVA et timbre au crédit ;
+  - **avoir** : écriture inverse ;
+  - **règlement** : client au crédit ; caisse pour les espèces ; banque pour le virement, la carte et « Autre » ;
+  - **chèque ou traite** : compte d'attente (5111 / 4131) à la réception, puis virement vers la banque à la date d'encaissement ou de rapprochement. Cette option se désactive pour tout passer en banque dès la réception.
+- **Contrôles** : chaque pièce est équilibrée (indicateur « Équilibré » sur la page). La balance de la période est jointe. Le solde des comptes 411 égale le reste à payer des factures de la période.
+- **Pièces** : numéro de facture ou d'avoir. Un règlement n'ayant pas de numéro légal, sa pièce est `RG-000123` (identifiant interne, stable).
+- **Hypothèse** : la balance ne contient que les mouvements de la période, sans report à nouveau. Le logiciel comptable reste la référence pour les soldes cumulés.
+- **Traçabilité** : chaque téléchargement est tracé dans le journal d'audit (période, format, nombre de lignes).
+- **Pagination** : le texte « Affichage de 1 à 50 sur N résultats » est maintenant traduit (`lang/fr.json`) sur toutes les listes ; il restait en anglais.
+- **Tests** : 8 nouveaux, 321 verts. Captures 89 et 90.

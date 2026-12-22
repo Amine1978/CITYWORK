@@ -40,4 +40,27 @@ return [
 
     // Modèles de facture disponibles.
     'modeles_facture' => ['classique', 'moderne', 'sobre'],
+
+    /*
+    | Export comptable : plan de comptes tunisien standard (modifiable sur la page
+    | Export comptable). Les comptes clients sont ceux de chaque client (série 411).
+    */
+    'comptabilite' => [
+        'comptes' => [
+            'ventes' => '706',        // Prestations de services
+            'tva' => '4366',          // TVA collectée
+            'timbre' => '4371',       // Droit de timbre à reverser
+            'banque' => '532',        // Banque
+            'caisse' => '54',         // Caisse
+            'cheques' => '5111',      // Chèques à encaisser
+            'effets' => '4131',       // Effets à recevoir (traites)
+        ],
+        'journaux' => [
+            'ventes' => 'VT',
+            'banque' => 'BQ',
+            'caisse' => 'CA',
+        ],
+        // Chèques et traites : compte d'attente à la réception, banque à l'encaissement.
+        'comptes_attente' => true,
+    ],
 ];

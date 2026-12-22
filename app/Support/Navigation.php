@@ -41,6 +41,7 @@ final class Navigation
                 ['journal.index', 'banknotes', Permission::JournauxVoir, 'journal.*'],
                 ['effets.index', 'credit-card', Permission::JournauxVoir, 'effets.*'],
                 ['rapprochement.index', 'arrows-right-left', Permission::RapprochementGerer, 'rapprochement.*'],
+                ['comptabilite.export', 'calculator', Permission::ExportsVoir, 'comptabilite.*'],
             ],
             'administration' => [
                 ['centre.edit', 'building-storefront', Permission::ParametresGerer, 'centre.*'],
