@@ -1,0 +1,127 @@
+<div>
+    <x-ui.page-header :title="__('centre.title')" :description="__('centre.description')" icon="building-storefront">
+        <x-slot:actions>
+            <x-ui.button wire:click="save" icon="check" loading="save">{{ __('ui.save') }}</x-ui.button>
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <form wire:submit="save" class="grid gap-6 xl:grid-cols-[1fr_340px]">
+        <div class="space-y-6">
+            {{-- Identité --}}
+            <x-ui.card :title="__('centre.identity')" :description="__('centre.identity_hint')">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-ui.field :label="__('centre.fields.nom')" for="form.nom" required class="sm:col-span-2">
+                        <x-ui.input id="form.nom" wire:model="form.nom" maxlength="120" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.representant_legal')" for="form.representant_legal">
+                        <x-ui.input id="form.representant_legal" wire:model="form.representant_legal" maxlength="120" icon="user" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.matricule_fiscal')" for="form.matricule_fiscal" :hint="__('centre.hints.matricule_fiscal')">
+                        <x-ui.input id="form.matricule_fiscal" wire:model="form.matricule_fiscal" maxlength="40" icon="identification" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.adresse')" for="form.adresse" class="sm:col-span-2">
+                        <x-ui.input id="form.adresse" wire:model="form.adresse" maxlength="255" icon="map-pin" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.telephone')" for="form.telephone">
+                        <x-ui.input id="form.telephone" type="tel" wire:model="form.telephone" maxlength="40" icon="phone" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.email')" for="form.email">
+                        <x-ui.input id="form.email" type="email" wire:model="form.email" maxlength="120" icon="envelope" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.horaires')" for="form.horaires" :hint="__('centre.hints.horaires')" class="sm:col-span-2">
+                        <x-ui.input id="form.horaires" wire:model="form.horaires" maxlength="160" icon="clock" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+
+            {{-- Informations libres --}}
+            <x-ui.card :title="__('centre.infos')" :description="__('centre.infos_hint')">
+                <x-slot:actions>
+                    <x-ui.button variant="soft" size="sm" icon="plus" wire:click="addInfo">{{ __('centre.add_info') }}</x-ui.button>
+                </x-slot:actions>
+
+                @forelse ($form->infos as $i => $info)
+                    <div class="grid gap-3 border-b border-dashed border-slate-200 py-3 first:pt-0 last:border-0 last:pb-0 sm:grid-cols-[200px_1fr_auto] sm:items-start dark:border-white/10" wire:key="info-{{ $i }}">
+                        <x-ui.field :label="__('centre.fields.info_cle')" for="form.infos.{{ $i }}.cle">
+                            <x-ui.input id="form.infos.{{ $i }}.cle" wire:model="form.infos.{{ $i }}.cle" maxlength="60" :placeholder="__('centre.placeholders.info_cle')" />
+                        </x-ui.field>
+                        <x-ui.field :label="__('centre.fields.info_valeur')" for="form.infos.{{ $i }}.valeur">
+                            <x-ui.input id="form.infos.{{ $i }}.valeur" wire:model="form.infos.{{ $i }}.valeur" maxlength="255" :placeholder="__('centre.placeholders.info_valeur')" />
+                        </x-ui.field>
+                        <x-ui.button variant="ghost" size="icon" icon="trash" class="sm:mt-7" wire:click="removeInfo({{ $i }})" :aria-label="__('ui.delete')" />
+                    </div>
+                @empty
+                    <p class="text-sm text-ink-muted dark:text-slate-400">{{ __('centre.no_info') }}</p>
+                @endforelse
+            </x-ui.card>
+
+            {{-- Filiales --}}
+            <x-ui.card :title="__('centre.filiales')" :description="__('centre.filiales_hint')">
+                <x-slot:actions>
+                    <x-ui.button variant="soft" size="sm" icon="plus" wire:click="addFiliale">{{ __('centre.add_filiale') }}</x-ui.button>
+                </x-slot:actions>
+
+                @forelse ($form->filiales as $i => $filiale)
+                    <div class="mb-4 rounded-xl border border-slate-200 p-4 last:mb-0 dark:border-white/10" wire:key="filiale-{{ $i }}-{{ $filiale['id'] ?? 'new' }}">
+                        <div class="mb-3 flex items-center justify-between">
+                            <span class="inline-flex items-center gap-2 text-sm font-semibold text-ink dark:text-white">
+                                <x-heroicon-o-building-office class="size-4.5 text-primary-600 dark:text-primary-300" aria-hidden="true" />
+                                {{ filled($filiale['nom']) ? $filiale['nom'] : __('centre.new_filiale') }}
+                            </span>
+                            <x-ui.button variant="danger-soft" size="xs" icon="trash" wire:click="removeFiliale({{ $i }})">{{ __('ui.delete') }}</x-ui.button>
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <x-ui.field :label="__('centre.fields.filiale_nom')" for="form.filiales.{{ $i }}.nom" required>
+                                <x-ui.input id="form.filiales.{{ $i }}.nom" wire:model.blur="form.filiales.{{ $i }}.nom" maxlength="120" />
+                            </x-ui.field>
+                            <x-ui.field :label="__('centre.fields.adresse')" for="form.filiales.{{ $i }}.adresse">
+                                <x-ui.input id="form.filiales.{{ $i }}.adresse" wire:model="form.filiales.{{ $i }}.adresse" maxlength="255" />
+                            </x-ui.field>
+                            <x-ui.field :label="__('centre.fields.telephone')" for="form.filiales.{{ $i }}.telephone">
+                                <x-ui.input id="form.filiales.{{ $i }}.telephone" type="tel" wire:model="form.filiales.{{ $i }}.telephone" maxlength="40" />
+                            </x-ui.field>
+                            <x-ui.field :label="__('centre.fields.email')" for="form.filiales.{{ $i }}.email">
+                                <x-ui.input id="form.filiales.{{ $i }}.email" type="email" wire:model="form.filiales.{{ $i }}.email" maxlength="120" />
+                            </x-ui.field>
+                        </div>
+                    </div>
+                @empty
+                    <x-ui.empty-state :title="__('centre.no_filiale')" :description="__('centre.no_filiale_hint')" illustration="desk" class="py-6" />
+                @endforelse
+            </x-ui.card>
+        </div>
+
+        <div class="space-y-6 xl:sticky xl:top-24 xl:self-start">
+            {{-- Modèle de facture --}}
+            <x-ui.card :title="__('centre.modele_facture')" :description="__('centre.modele_facture_hint')">
+                <fieldset class="space-y-3">
+                    <legend class="sr-only">{{ __('centre.modele_facture') }}</legend>
+                    @foreach (config('citywork.modeles_facture') as $modele)
+                        <label class="flex cursor-pointer items-center gap-4 rounded-xl border p-3 transition duration-150 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50/60 has-[:checked]:ring-2 has-[:checked]:ring-primary-500/20 dark:border-white/10 dark:has-[:checked]:bg-primary-400/10 {{ $form->modele_facture === $modele ? '' : 'border-slate-200 hover:border-slate-300' }}">
+                            <input type="radio" name="modele_facture" value="{{ $modele }}" wire:model.live="form.modele_facture" class="sr-only">
+                            @include('partials.invoice-thumb', ['modele' => $modele])
+                            <span class="min-w-0">
+                                <span class="block text-sm font-semibold text-ink dark:text-white">{{ __('centre.modeles.'.$modele.'.name') }}</span>
+                                <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('centre.modeles.'.$modele.'.description') }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </fieldset>
+            </x-ui.card>
+
+            {{-- Trésorerie --}}
+            <x-ui.card :title="__('centre.tresorerie')">
+                <x-ui.field :label="__('centre.fields.cheque_retard_jours')" for="form.cheque_retard_jours" :hint="__('centre.hints.cheque_retard_jours')">
+                    <x-ui.input id="form.cheque_retard_jours" type="number" min="1" max="90" wire:model="form.cheque_retard_jours" :suffix="__('centre.days')" />
+                </x-ui.field>
+            </x-ui.card>
+
+            <div class="rounded-2xl bg-night-700 p-5 text-sm text-night-50 dark:bg-night-800">
+                <p class="flex items-center gap-2 font-semibold text-white"><x-heroicon-o-information-circle class="size-5" aria-hidden="true" />{{ __('centre.usage_title') }}</p>
+                <p class="mt-1.5 text-night-100/90">{{ __('centre.usage_text') }}</p>
+            </div>
+
+            <x-ui.button type="submit" class="w-full" size="lg" icon="check" loading="save">{{ __('ui.save') }}</x-ui.button>
+        </div>
+    </form>
+</div>

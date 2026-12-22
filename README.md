@@ -1,58 +1,111 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CITYWORK
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application de gestion et de facturation d'un centre de domiciliation d'entreprises et d'espace de coworking en Tunisie : clients et contrats, bureaux et réservations, courrier, factures en TND (TVA 19 %, timbre fiscal), règlements, rapprochement bancaire, relances et portail client.
 
-## About Laravel
+> État : **phase 1 — Fondations** terminée (authentification, rôles, design system, fiche du centre, utilisateurs). Voir [`docs/DECISIONS.md`](docs/DECISIONS.md) et le plan dans [`CLAUDE.md`](CLAUDE.md).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Pile technique
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Laravel 13, PHP 8.3+, MySQL 8.4, Redis (cache et files d'attente)
+- Livewire 3 + Alpine.js + Tailwind CSS 4, Vite
+- Fortify (connexion, double authentification), spatie/laravel-permission, spatie/laravel-activitylog
+- DomPDF, PhpWord, Laravel Excel (utilisés à partir de la phase 3)
+- Pest, Larastan, Pint
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Installation avec Laragon (Windows)
 
-## Learning Laravel
+Prérequis : Laragon avec PHP 8.3, MySQL 8, Redis et Mailpit ; Node 22.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. **Activer OPcache** (indispensable pour les performances) : dans `C:\laragon\bin\php\php-8.3.x\php.ini`, ajoutez ou décommentez :
+   ```ini
+   zend_extension=opcache
+   opcache.enable=1
+   opcache.enable_cli=1
+   ```
+2. Démarrer **MySQL** et **Redis** depuis Laragon (Menu → Redis → Start).
+3. Créer les bases :
+   ```sql
+   CREATE DATABASE citywork CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE DATABASE citywork_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+4. Installer :
+   ```bash
+   composer install
+   cp .env.example .env
+   php artisan key:generate
+   php artisan migrate --seed
+   npm install
+   npm run build
+   ```
+5. Lancer, dans trois terminaux : `php artisan serve`, `php artisan queue:work` (envoi des e-mails) et `npm run dev` (rechargement à chaud). Puis ouvrir http://localhost:8000.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Les e-mails (invitations, réinitialisations) arrivent dans **Mailpit** : http://127.0.0.1:8025.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Comptes de démonstration
 
-## Agentic Development
+Mot de passe commun : `citywork2026`
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+| Rôle | E-mail |
+|---|---|
+| Administrateur | admin@citywork.tn |
+| Accueil | accueil@citywork.tn |
+| Comptable | compta@citywork.tn |
+
+## Installation avec Sail (Docker)
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env    # puis DB_HOST=mysql, REDIS_HOST=redis, MAIL_HOST=mailpit
+./vendor/bin/sail up -d
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate --seed
+./vendor/bin/sail npm install && ./vendor/bin/sail npm run build
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL.
 
-## Contributing
+## Commandes utiles
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Commande | Rôle |
+|---|---|
+| `composer test` | Tests Pest (base MySQL `citywork_test`) |
+| `composer lint` | Vérification du style (Pint) |
+| `composer stan` | Analyse statique (Larastan, niveau 6) |
+| `composer qa` | Les trois à la suite |
+| `vendor/bin/pint` | Corrige le style |
+| `php artisan migrate:fresh --seed` | Réinitialise la base de développement avec les données de démonstration |
+| `php artisan db:seed --class=RolesAndPermissionsSeeder` | Resynchronise rôles et permissions |
 
-## Code of Conduct
+En production (VPS) : un worker `php artisan queue:work redis` (supervisor) et le cron `* * * * * php artisan schedule:run`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Architecture
 
-## Security Vulnerabilities
+```
+app/
+  Actions/            Actions métier (Fortify, invitation des utilisateurs…)
+  Casts/MoneyCast     Montants en millimes <-> App\Support\Money
+  Enums/              Role, Permission (matrice des droits dans Role::permissions())
+  Http/Middleware/    staff, client, compte actif
+  Livewire/           Pages (Dashboard, Centre, Users, Profile, Portal, CommandPalette)
+    Forms/            Formulaires Livewire (validation + enregistrement)
+    Concerns/         Comportements partagés (tri sécurisé)
+  Models/             User, Centre (ligne unique), Filiale
+  Policies/           Autorisations par modèle
+  Support/            Money, Fmt (formats tunisiens), Navigation (menu)
+config/citywork.php   TVA, timbre, échéances, préfixe 411…
+lang/fr/              Tous les textes de l'interface
+resources/views/
+  components/ui/      Design system (bouton, carte, badge, tiroir, modale, tableau, KPI…)
+  components/layouts/ app (back-office), guest (connexion), portal (client)
+docs/
+  DECISIONS.md        Choix techniques et hypothèses
+  prototype/          Prototype HTML de référence
+  screens/            Captures des pages clés
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Règles transverses
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- **Montants** : entiers en millimes, jamais de flottant. Arrondi au millime demi-supérieur.
+- **Autorisations** : middleware de route + policy dans chaque composant.
+- **Audit** : connexions, invitations, rôles et paramètres sont tracés dans `activity_log`.
+- **Données affichées** en français : dates `jj/mm/aaaa`, montants `1 234,567 TND`, fuseau Africa/Tunis.

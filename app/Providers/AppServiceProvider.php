@@ -2,23 +2,50 @@
 
 namespace App\Providers;
 
+use App\Listeners\RecordLogin;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        // Dates immuables, en français.
+        Date::use(CarbonImmutable::class);
+        CarbonImmutable::setLocale('fr');
+
+        // Garde-fous Eloquent hors production : chargement paresseux (N+1) et attributs non remplissables.
+        Model::preventLazyLoading(! $this->app->isProduction());
+        Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
+
+        // Interdit les commandes destructrices en production (migrate:fresh, db:wipe…).
+        DB::prohibitDestructiveCommands($this->app->isProduction());
+
+        Password::defaults(fn () => Password::min(10)->letters()->numbers());
+
+        Event::listen(Login::class, [RecordLogin::class, 'handleLogin']);
+        Event::listen(Failed::class, [RecordLogin::class, 'handleFailed']);
+        Event::listen(Logout::class, [RecordLogin::class, 'handleLogout']);
+
+        // @money($millimesOuMoney) et @date($date) dans les vues.
+        Blade::directive('money', fn (string $expr) => "<?php echo e(\\App\\Support\\Fmt::money({$expr})); ?>");
+        Blade::directive('date', fn (string $expr) => "<?php echo e(\\App\\Support\\Fmt::date({$expr})); ?>");
+        Blade::stringable(Money::class, fn (Money $m) => $m->format());
+
     }
 }

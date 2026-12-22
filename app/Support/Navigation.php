@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\Permission;
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
+
+/**
+ * Menu du back-office. Chaque module ajoute ses entrées ici ; une entrée n'apparaît
+ * que si sa route existe et si l'utilisateur a la permission requise.
+ */
+final class Navigation
+{
+    /**
+     * @return list<array{section: string, items: list<array{label: string, route: string, icon: string, active: string}>}>
+     */
+    public static function for(?User $user): array
+    {
+        if (! $user) {
+            return [];
+        }
+
+        $sections = [
+            'pilotage' => [
+                ['dashboard', 'home', Permission::TableauDeBordVoir, 'dashboard'],
+            ],
+            'gestion' => [
+                ['clients.index', 'users', Permission::ClientsVoir, 'clients.*'],
+                ['contrats.index', 'document-text', Permission::ContratsVoir, 'contrats.*'],
+                ['formules.index', 'squares-2x2', Permission::FormulesVoir, 'formules.*'],
+                ['bureaux.index', 'building-office-2', Permission::BureauxVoir, 'bureaux.*'],
+                ['courrier.index', 'envelope', Permission::CourrierVoir, 'courrier.*'],
+            ],
+            'facturation' => [
+                ['factures.index', 'document-currency-euro', Permission::FacturesVoir, 'factures.*'],
+                ['devis.index', 'clipboard-document-list', Permission::FacturesVoir, 'devis.*'],
+                ['relances.index', 'bell-alert', Permission::RelancesGerer, 'relances.*'],
+            ],
+            'tresorerie' => [
+                ['journal.index', 'banknotes', Permission::JournauxVoir, 'journal.*'],
+                ['effets.index', 'credit-card', Permission::JournauxVoir, 'effets.*'],
+                ['rapprochement.index', 'arrows-right-left', Permission::RapprochementGerer, 'rapprochement.*'],
+            ],
+            'administration' => [
+                ['centre.edit', 'building-storefront', Permission::ParametresGerer, 'centre.*'],
+                ['users.index', 'user-group', Permission::UtilisateursGerer, 'users.*'],
+                ['audit.index', 'finger-print', Permission::AuditVoir, 'audit.*'],
+            ],
+        ];
+
+        $menu = [];
+        foreach ($sections as $section => $entries) {
+            $items = [];
+            foreach ($entries as [$route, $icon, $permission, $active]) {
+                if (Route::has($route) && $user->can($permission->value)) {
+                    $items[] = [
+                        'label' => __('nav.'.$route),
+                        'route' => $route,
+                        'icon' => $icon,
+                        'active' => $active,
+                    ];
+                }
+            }
+            if ($items) {
+                $menu[] = ['section' => __('nav.sections.'.$section), 'items' => $items];
+            }
+        }
+
+        return $menu;
+    }
+}

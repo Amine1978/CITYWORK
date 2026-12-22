@@ -1,0 +1,50 @@
+<div>
+    {{-- Bandeau d'accueil --}}
+    <section class="relative mb-8 overflow-hidden rounded-[20px] bg-primary-700 px-6 py-8 text-white shadow-[var(--shadow-lift)] sm:px-10 dark:bg-primary-900">
+        <div class="pointer-events-none absolute -top-20 -right-10 size-72 rounded-full bg-primary-400/40 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 left-1/3 size-72 rounded-full bg-amber-400/25 blur-3xl"></div>
+        <div class="relative flex flex-wrap items-center justify-between gap-6">
+            <div>
+                <p class="text-sm font-medium text-primary-100">{{ ucfirst(now()->translatedFormat('l j F Y')) }}</p>
+                <h1 class="mt-1 text-3xl font-bold sm:text-4xl">{{ $greeting }}, {{ \Illuminate\Support\Str::before($user->name, ' ') ?: $user->name }} 👋</h1>
+                <p class="mt-2 max-w-xl text-primary-50/90">{{ __('dashboard.intro', ['centre' => $centre->nom]) }}</p>
+            </div>
+            <x-ui.illustration name="desk" class="hidden h-32 w-auto md:block [&_.fill-white]:fill-white/95" />
+        </div>
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+        {{-- Indicateurs à venir --}}
+        <div class="grid gap-4 sm:grid-cols-2 lg:col-span-2">
+            <x-ui.stat :label="__('dashboard.kpi.clients')" value="—" icon="users" tone="primary" :hint="__('dashboard.kpi.soon')" />
+            <x-ui.stat :label="__('dashboard.kpi.billed')" value="—" icon="document-currency-euro" tone="night" :hint="__('dashboard.kpi.soon')" />
+            <x-ui.stat :label="__('dashboard.kpi.unpaid')" value="—" icon="exclamation-triangle" tone="amber" :hint="__('dashboard.kpi.soon')" />
+            <x-ui.stat :label="__('dashboard.kpi.occupancy')" value="—" icon="building-office-2" tone="success" :hint="__('dashboard.kpi.soon')" />
+        </div>
+
+        {{-- Mise en route --}}
+        <x-ui.card :title="__('dashboard.steps.title')" :description="__('dashboard.steps.description')">
+            <ol class="space-y-3">
+                @foreach ($steps as $step)
+                    <li class="flex items-start gap-3">
+                        <span @class([
+                            'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full',
+                            'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' => $step['done'],
+                            'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200' => ! $step['done'],
+                        ])>
+                            @if ($step['done'])<x-heroicon-m-check class="size-4" aria-hidden="true" />@else<x-heroicon-m-ellipsis-horizontal class="size-4" aria-hidden="true" />@endif
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            @if ($step['route'] && ! $step['done'])
+                                <a href="{{ $step['route'] }}" wire:navigate class="text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $step['label'] }}</a>
+                            @else
+                                <p @class(['text-sm font-semibold', 'text-ink-muted line-through dark:text-slate-500' => $step['done'], 'text-ink dark:text-white' => ! $step['done']])>{{ $step['label'] }}</p>
+                            @endif
+                            <p class="text-xs text-ink-muted dark:text-slate-400">{{ $step['hint'] }}</p>
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
+        </x-ui.card>
+    </div>
+</div>

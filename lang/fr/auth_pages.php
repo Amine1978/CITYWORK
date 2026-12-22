@@ -1,0 +1,55 @@
+<?php
+
+return [
+    'tagline_title' => 'Votre centre, simplement bien tenu.',
+    'tagline_text' => 'Domiciliation, bureaux, coworking et facturation au même endroit, pensés pour l’équipe d’accueil comme pour la comptabilité.',
+    'tagline_features' => ['Courrier', 'Bureaux et réservations', 'Factures en TND', 'Rapprochement bancaire'],
+    'email' => 'Adresse e-mail',
+    'password' => 'Mot de passe',
+    'new_password' => 'Nouveau mot de passe',
+    'current_password' => 'Mot de passe actuel',
+    'password_confirmation' => 'Confirmez le mot de passe',
+    'password_rules' => 'Au moins 10 caractères, avec lettres et chiffres.',
+    'back_to_login' => 'Retour à la connexion',
+    'logout' => 'Se déconnecter',
+    'login' => [
+        'title' => 'Connexion',
+        'heading' => 'Bon retour parmi nous',
+        'intro' => 'Connectez-vous pour gérer le centre ou accéder à votre espace client.',
+        'remember' => 'Rester connecté',
+        'forgot' => 'Mot de passe oublié ?',
+        'submit' => 'Se connecter',
+        'no_account' => 'Les comptes sont créés par l’administrateur du centre, sur invitation.',
+    ],
+    'forgot' => [
+        'title' => 'Mot de passe oublié',
+        'intro' => 'Indiquez votre adresse e-mail : nous vous enverrons un lien pour choisir un nouveau mot de passe.',
+        'submit' => 'Envoyer le lien',
+    ],
+    'reset' => [
+        'title' => 'Choisir un mot de passe',
+        'intro' => 'Définissez le mot de passe de votre compte CITYWORK.',
+        'submit' => 'Enregistrer le mot de passe',
+    ],
+    'verify' => [
+        'title' => 'Vérifiez votre adresse e-mail',
+        'intro' => 'Cliquez sur le lien que nous venons de vous envoyer pour activer votre compte.',
+        'sent' => 'Un nouveau lien de vérification vient d’être envoyé.',
+        'resend' => 'Renvoyer le lien',
+    ],
+    'two_factor' => [
+        'title' => 'Double authentification',
+        'intro_code' => 'Saisissez le code à 6 chiffres affiché par votre application d’authentification.',
+        'intro_recovery' => 'Saisissez l’un de vos codes de récupération.',
+        'code' => 'Code',
+        'recovery_code' => 'Code de récupération',
+        'submit' => 'Valider',
+        'use_recovery' => 'Utiliser un code de récupération',
+        'use_code' => 'Utiliser un code d’authentification',
+    ],
+    'confirm' => [
+        'title' => 'Confirmez votre mot de passe',
+        'intro' => 'Pour cette action sensible, confirmez d’abord votre mot de passe.',
+        'submit' => 'Confirmer',
+    ],
+];
