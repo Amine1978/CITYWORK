@@ -18,14 +18,14 @@
         <div class="grid content-start gap-4 sm:grid-cols-2 lg:col-span-2">
             <x-ui.stat :label="__('dashboard.kpi.clients')" :value="$kpi['clients']" icon="users" tone="primary"
                 :hint="__('dashboard.kpi.clients_hint')" :href="auth()->user()->can('viewAny', \App\Models\Client::class) ? route('clients.index', ['etat' => 'en_cours']) : null" />
-            <x-ui.stat :label="__('dashboard.kpi.occupancy')" :value="$kpi['occupation'] === null ? '—' : $kpi['occupation'].' %'" icon="building-office-2" tone="success"
+            <x-ui.stat :label="__('dashboard.kpi.occupancy')" :value="$kpi['occupation'] === null ? '—' : $kpi['occupation'].' %'" icon="building-office-2" tone="success" :trend="$graphes['occupation'] ? array_slice($graphes['occupation']['taux'], -6) : []"
                 :hint="trans_choice('dashboard.kpi.occupancy_hint', $kpi['bureaux'], ['occupes' => $kpi['occupes'], 'count' => $kpi['bureaux']])" :href="auth()->user()->can('viewAny', \App\Models\Bureau::class) ? route('bureaux.index') : null" />
             <x-ui.stat :label="__('dashboard.kpi.mail')" :value="$kpi['courrier']" icon="envelope" tone="amber"
                 :hint="__('dashboard.kpi.mail_hint')" :href="auth()->user()->can('viewAny', \App\Models\Courrier::class) ? route('courrier.index') : null" />
             <x-ui.stat :label="__('dashboard.kpi.renew')" :value="$kpi['renouveler']" icon="arrow-path" :tone="$kpi['renouveler'] > 0 ? 'danger' : 'night'"
                 :hint="__('dashboard.kpi.renew_hint')" :href="auth()->user()->can('viewAny', \App\Models\Contrat::class) ? route('contrats.index', ['vue' => 'a_renouveler']) : null" />
             @if ($facturation)
-                <x-ui.stat :label="__('dashboard.kpi.billed')" :value="$facturation['facture']->format()" icon="document-currency-euro" tone="night"
+                <x-ui.stat :label="__('dashboard.kpi.billed')" :value="$facturation['facture']->format()" icon="document-currency-euro" tone="night" :trend="$graphes['facturation'] ? array_slice($graphes['facturation']['facture'], -6) : []"
                     :hint="trans_choice('factures.kpi.billed_hint', $facturation['nb'], ['count' => $facturation['nb']])" :href="route('factures.index', ['du' => today()->startOfMonth()->toDateString(), 'au' => today()->endOfMonth()->toDateString()])" />
                 <x-ui.stat :label="__('dashboard.kpi.unpaid')" :value="$facturation['impayes']->format()" icon="exclamation-triangle" :tone="$facturation['retard'] ? 'danger' : 'amber'"
                     :hint="$facturation['retard'] ? trans_choice('dashboard.kpi.unpaid_late', $facturation['retard'], ['count' => $facturation['retard']]) : trans_choice('factures.kpi.rest_hint', $facturation['ouvertes'], ['count' => $facturation['ouvertes']])"
@@ -37,6 +37,18 @@
                         ? trans_choice('dashboard.kpi.effects_late', $effets['retard'], ['count' => $effets['retard'], 'nombre' => $effets['nombre'], 'montant' => $effets['montant_retard']->format()])
                         : trans_choice('dashboard.kpi.effects_hint', $effets['nombre'], ['count' => $effets['nombre']])"
                     :href="route('effets.index', $effets['retard'] > 0 ? ['etat' => 'retard'] : [])" />
+            @endif
+
+            @if ($graphes['facturation'])
+                <x-ui.card :title="__('dashboard.charts.billing')" :description="__('dashboard.charts.billing_hint')" class="sm:col-span-2">
+                    <x-ui.chart type="bar" unit="money" :height="290" :label="__('dashboard.charts.billing')"
+                        :categories="$graphes['facturation']['categories']"
+                        :series="[
+                            ['name' => __('dashboard.charts.billed'), 'data' => array_map(fn ($v) => $v / 1000, $graphes['facturation']['facture'])],
+                            ['name' => __('dashboard.charts.cashed'), 'data' => array_map(fn ($v) => $v / 1000, $graphes['facturation']['encaisse'])],
+                        ]"
+                        :colors="['night', 'primary']" />
+                </x-ui.card>
             @endif
 
             @if ($aRegler !== null)
@@ -68,7 +80,25 @@
             @endif
         </div>
 
+        <div class="space-y-6">
+        @if ($graphes['modes'] !== null)
+            <x-ui.card :title="__('dashboard.charts.modes')" :description="__('dashboard.charts.modes_hint')">
+                <x-ui.chart type="donut" unit="money" :height="300" :label="__('dashboard.charts.modes')"
+                    :labels="array_keys($graphes['modes'])" :series="array_map(fn ($v) => $v / 1000, array_values($graphes['modes']))"
+                    :colors="['primary', 'night', 'amber', 'green', '#7C3AED', 'slate']" :total-label="__('dashboard.charts.total')" />
+            </x-ui.card>
+        @endif
+        @if ($graphes['occupation'])
+            <x-ui.card :title="__('dashboard.charts.occupancy')" :description="__('dashboard.charts.occupancy_hint')">
+                <x-ui.chart type="area" unit="percent" :height="220" :label="__('dashboard.charts.occupancy')"
+                    :categories="$graphes['occupation']['categories']"
+                    :series="[['name' => __('dashboard.charts.occupancy_rate'), 'data' => $graphes['occupation']['taux']]]"
+                    :colors="['green']" />
+            </x-ui.card>
+        @endif
+
         {{-- Mise en route --}}
+        @if (collect($steps)->contains('done', false))
         <x-ui.card :title="__('dashboard.steps.title')" :description="__('dashboard.steps.description')">
             <ol class="space-y-3">
                 @foreach ($steps as $step)
@@ -92,5 +122,7 @@
                 @endforeach
             </ol>
         </x-ui.card>
+        @endif
+        </div>
     </div>
 </div>

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\StatutCourrier;
 use App\Enums\TypeCourrier;
+use App\Models\Concerns\RestreintAuPortail;
 use Carbon\CarbonImmutable;
 use Database\Factories\CourrierFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,6 +25,8 @@ class Courrier extends Model
 {
     /** @use HasFactory<CourrierFactory> */
     use HasFactory;
+
+    use RestreintAuPortail;
 
     protected $fillable = ['client_id', 'type', 'recu_le', 'expediteur', 'statut', 'remis_le', 'notifie_le'];
 

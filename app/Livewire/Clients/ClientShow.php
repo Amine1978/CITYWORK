@@ -5,6 +5,9 @@ namespace App\Livewire\Clients;
 use App\Actions\Clients\SupprimerClient;
 use App\Actions\Contrats\ModifierContrat;
 use App\Actions\Facturation\FacturerAbonnements;
+use App\Actions\Users\InviteUser;
+use App\Enums\Permission;
+use App\Enums\Role;
 use App\Enums\StatutCourrier;
 use App\Exceptions\BureauIndisponible;
 use App\Livewire\Concerns\Toasts;
@@ -19,6 +22,7 @@ use App\Models\Devis;
 use App\Models\Facture;
 use App\Models\Formule;
 use App\Models\Occupation;
+use App\Models\User;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -331,6 +335,48 @@ class ClientShow extends Component
         ];
     }
 
+    /**
+     * Invite le client sur son portail (un compte par client, à son adresse e-mail), ou
+     * renvoie l'invitation si le compte n'est pas encore activé.
+     */
+    public function inviterPortail(InviteUser $invite): void
+    {
+        $this->authorize(Permission::UtilisateursGerer->value);
+        $client = $this->client->fresh(['compte']);
+
+        if ($client->compte !== null) {
+            if ($client->compte->email_verified_at === null) {
+                $invite->send($client->compte, auth()->user());
+                $this->toast('success', __('portal.invite.resent'), $client->compte->email);
+            }
+
+            return;
+        }
+        if (blank($client->email)) {
+            $this->toast('error', __('portal.invite.no_email_title'), __('portal.invite.no_email'));
+
+            return;
+        }
+        if (User::query()->where('email', mb_strtolower(trim($client->email)))->exists()) {
+            $this->toast('error', __('portal.invite.taken_title'), __('portal.invite.taken', ['email' => $client->email]));
+
+            return;
+        }
+
+        $user = $invite->handle($client->contact ?: $client->raison_sociale, $client->email, Role::Client, auth()->user(), $client);
+        $this->toast('success', __('portal.invite.sent'), $user->email);
+    }
+
+    public function suspendrePortail(): void
+    {
+        $this->authorize(Permission::UtilisateursGerer->value);
+        $compte = $this->client->compte()->first();
+        if ($compte !== null) {
+            $compte->update(['is_active' => ! $compte->is_active]);
+            $this->toast('info', $compte->is_active ? __('portal.invite.reactivated') : __('portal.invite.suspended'));
+        }
+    }
+
     public function render(): View
     {
         $user = auth()->user();
@@ -342,6 +388,8 @@ class ClientShow extends Component
             'canSeeFactures' => $user->can('viewAny', Facture::class),
             'canBill' => $user->can('create', Facture::class),
             'canQuote' => $user->can('create', Devis::class),
+            'canInvite' => $user->can(Permission::UtilisateursGerer->value),
+            'compte' => $this->client->compte()->first(),
         ])->title($this->client->raison_sociale);
     }
 }

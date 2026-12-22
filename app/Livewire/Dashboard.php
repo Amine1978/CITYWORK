@@ -15,6 +15,7 @@ use App\Models\Facture;
 use App\Models\Formule;
 use App\Models\Occupation;
 use App\Models\User;
+use App\Services\TableauDeBord;
 use App\Services\Tresorerie;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
@@ -120,11 +121,19 @@ class Dashboard extends Component
         ];
 
         $voitFactures = $user->can('viewAny', Facture::class);
+        $tdb = app(TableauDeBord::class);
+        $occupation = $user->can('viewAny', Bureau::class) ? $tdb->occupation() : null;
+        $facturationMois = $voitFactures ? $tdb->facturation() : null;
 
         return view('livewire.dashboard', [
             'kpi' => $this->indicateurs(),
             'facturation' => $voitFactures ? $this->facturation() : null,
             'aRegler' => $voitFactures ? $this->aRegler() : null,
+            'graphes' => [
+                'facturation' => $facturationMois,
+                'modes' => $voitFactures ? $tdb->parMode(today()->subMonthsNoOverflow(11)->startOfMonth(), today()->endOfMonth()) : null,
+                'occupation' => $occupation,
+            ],
             'effets' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->indicateurs() : null,
             'user' => $user,
             'centre' => $centre,

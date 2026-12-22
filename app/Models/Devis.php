@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\MoneyCast;
 use App\Enums\EtatDevis;
 use App\Enums\StatutDevis;
+use App\Models\Concerns\RestreintAuPortail;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -34,7 +35,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  */
 class Devis extends Model
 {
-    use LogsActivity;
+    use LogsActivity, RestreintAuPortail;
 
     protected $table = 'devis';
 

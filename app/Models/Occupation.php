@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RestreintAuPortail;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\OccupationFactory;
@@ -26,6 +27,8 @@ class Occupation extends Model
 {
     /** @use HasFactory<OccupationFactory> */
     use HasFactory, LogsActivity;
+
+    use RestreintAuPortail;
 
     protected $fillable = ['bureau_id', 'client_id', 'contrat_id', 'du', 'au'];
 

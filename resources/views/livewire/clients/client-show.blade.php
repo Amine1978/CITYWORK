@@ -229,6 +229,34 @@
                 @endif
             </x-ui.card>
 
+            {{-- Accès au portail client --}}
+            @if ($canInvite)
+                <x-ui.card :title="__('portal.invite.title')">
+                    @if ($compte)
+                        <div class="flex items-start gap-3">
+                            <span @class(['mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300' => $compte->is_active && $compte->email_verified_at, 'bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300' => $compte->is_active && ! $compte->email_verified_at, 'bg-slate-100 text-slate-500 dark:bg-white/8' => ! $compte->is_active])>
+                                <x-heroicon-o-user-circle class="size-5" aria-hidden="true" />
+                            </span>
+                            <div class="min-w-0 text-sm">
+                                <p class="font-medium">{{ ! $compte->is_active ? __('portal.invite.state_suspended') : ($compte->email_verified_at ? __('portal.invite.state_active') : __('portal.invite.state_pending')) }}</p>
+                                <p class="truncate text-ink-muted dark:text-slate-400">{{ $compte->email }}</p>
+                                @if ($compte->last_login_at)<p class="text-xs text-ink-muted dark:text-slate-400">{{ __('portal.invite.last_login', ['date' => \App\Support\Fmt::dateTime($compte->last_login_at)]) }}</p>@endif
+                            </div>
+                        </div>
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            @if (! $compte->email_verified_at)
+                                <x-ui.button variant="soft" size="sm" icon="paper-airplane" wire:click="inviterPortail" loading="inviterPortail">{{ __('portal.invite.resend') }}</x-ui.button>
+                            @endif
+                            <x-ui.button variant="ghost" size="sm" :icon="$compte->is_active ? 'pause-circle' : 'play-circle'" wire:click="suspendrePortail">{{ $compte->is_active ? __('portal.invite.suspend') : __('portal.invite.reactivate') }}</x-ui.button>
+                        </div>
+                    @else
+                        <p class="text-sm text-ink-muted dark:text-slate-400">{{ __('portal.invite.text') }}</p>
+                        <x-ui.button variant="soft" size="sm" icon="paper-airplane" class="mt-4" wire:click="inviterPortail" loading="inviterPortail" :disabled="blank($client->email)">{{ __('portal.invite.send') }}</x-ui.button>
+                        @if (blank($client->email))<p class="mt-2 text-xs text-amber-700 dark:text-amber-300">{{ __('portal.invite.no_email') }}</p>@endif
+                    @endif
+                </x-ui.card>
+            @endif
+
             {{-- Courrier --}}
             <x-ui.card :title="__('courrier.title')" :padding="false">
                 @if ($canManageCourrier && $this->courriersARemettre > 1)

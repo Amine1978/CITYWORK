@@ -93,4 +93,64 @@ Alpine.data('commandPalette', () => ({
     },
 }));
 
+/* ---------- Graphiques (ApexCharts chargé à la demande) ---------- */
+const PALETTE = { primary: '#0E7C7B', night: '#1F3A5F', amber: '#F5A524', green: '#059669', red: '#DC2626', slate: '#94A3B8' };
+const montant = (v) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(v) + ' TND';
+const compact = (v) => new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+
+Alpine.data('chart', (cfg) => ({
+    instance: null,
+    async init() {
+        const { default: ApexCharts } = await import('apexcharts');
+        this.$refs.canvas.replaceChildren(); // retire le squelette de chargement
+        this.instance = new ApexCharts(this.$refs.canvas, this.options());
+        await this.instance.render();
+        this.$watch('$store.theme.isDark', () => this.instance?.updateOptions(this.options(), false, false));
+    },
+    destroy() {
+        this.instance?.destroy();
+    },
+    options() {
+        const dark = Alpine.store('theme').isDark;
+        const text = dark ? '#cbd5e1' : '#475569';
+        const grid = dark ? 'rgba(255,255,255,0.08)' : '#e2e8f0';
+        const fmt = cfg.unit === 'money' ? montant : cfg.unit === 'percent' ? (v) => Math.round(v) + ' %' : (v) => v;
+        const base = {
+            chart: {
+                type: cfg.type, height: cfg.height || 280, fontFamily: 'Inter Variable, ui-sans-serif, system-ui',
+                toolbar: { show: false }, zoom: { enabled: false }, background: 'transparent', foreColor: text,
+                animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, speed: 200 },
+            },
+            theme: { mode: dark ? 'dark' : 'light' },
+            colors: (cfg.colors || ['primary', 'amber']).map((c) => PALETTE[c] || c),
+            series: cfg.series,
+            dataLabels: { enabled: false },
+            legend: { position: 'bottom', fontSize: '13px', markers: { size: 6, shape: 'circle', strokeWidth: 0 } },
+            tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: fmt } },
+            grid: { borderColor: grid, strokeDashArray: 4 },
+            noData: { text: cfg.empty || '' },
+        };
+        if (cfg.type === 'donut') {
+            return {
+                ...base, labels: cfg.labels,
+                stroke: { width: 2, colors: [dark ? '#132326' : '#ffffff'] },
+                plotOptions: { pie: { donut: { size: '68%', labels: { show: true,
+                    value: { formatter: (v) => montant(Number(v)), fontSize: '15px', fontWeight: 700, color: dark ? '#fff' : '#16252B' },
+                    total: { show: true, label: cfg.totalLabel || 'Total', color: text,
+                        formatter: (w) => montant(w.globals.seriesTotals.reduce((a, b) => a + b, 0)) } } } } },
+            };
+        }
+        return {
+            ...base,
+            xaxis: { categories: cfg.categories, axisBorder: { show: false }, axisTicks: { show: false }, labels: { rotate: 0, hideOverlappingLabels: true, trim: false, style: { fontSize: '12px' } } },
+            yaxis: { min: cfg.unit === 'percent' ? 0 : undefined, max: cfg.unit === 'percent' ? 100 : undefined, tickAmount: 4,
+                labels: { formatter: cfg.unit === 'percent' ? (v) => Math.round(v) + ' %' : compact } },
+            plotOptions: { bar: { borderRadius: 4, columnWidth: '55%' } },
+            stroke: cfg.type === 'bar' ? { show: true, width: 2, colors: ['transparent'] } : { curve: 'smooth', width: 3 },
+            fill: cfg.type === 'area' ? { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02 } } : { opacity: 1 },
+            markers: { size: cfg.type === 'bar' ? 0 : 3, strokeWidth: 0 },
+        };
+    },
+}));
+
 Livewire.start();

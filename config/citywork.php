@@ -30,6 +30,14 @@ return [
     // Préavis de résiliation des contrats (mois).
     'preavis_mois' => 1,
 
+    // Relances : délai minimal entre deux relances d'une même facture (jours) et envoi
+    // automatique quotidien (commande citywork:relances, planifiée à 8 h si activée).
+    'relances' => [
+        'intervalle_jours' => (int) env('CITYWORK_RELANCES_INTERVALLE', 7),
+        'automatique' => (bool) env('CITYWORK_RELANCES_AUTO', false),
+        'heure' => env('CITYWORK_RELANCES_HEURE', '08:00'),
+    ],
+
     // Modèles de facture disponibles.
     'modeles_facture' => ['classique', 'moderne', 'sobre'],
 ];

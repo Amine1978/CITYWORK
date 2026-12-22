@@ -2,6 +2,7 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\DocumentController;
+use App\Livewire\Audit\AuditIndex;
 use App\Livewire\Auth\AcceptInvitation;
 use App\Livewire\Bureaux\BureauIndex;
 use App\Livewire\Centre\EditCentre;
@@ -16,10 +17,13 @@ use App\Livewire\Devis\DevisShow;
 use App\Livewire\Factures\FactureIndex;
 use App\Livewire\Factures\FactureShow;
 use App\Livewire\Formules\FormuleIndex;
+use App\Livewire\Portal\PortalDevis;
+use App\Livewire\Portal\PortalFactures;
 use App\Livewire\Portal\PortalHome;
 use App\Livewire\Profile\ProfilePage;
 use App\Livewire\Rapprochement\RapprochementIndex;
 use App\Livewire\Rapprochement\ReleveShow;
+use App\Livewire\Relances\RelanceIndex;
 use App\Livewire\Tresorerie\EffetsIndex;
 use App\Livewire\Tresorerie\JournalCaisse;
 use App\Livewire\Users\UserIndex;
@@ -104,6 +108,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('format', ['pdf', 'docx'])
             ->name('contrats.download');
 
+        Route::get('/relances', RelanceIndex::class)
+            ->middleware('permission:'.Permission::RelancesGerer->value)
+            ->name('relances.index');
+
         // Trésorerie.
         Route::get('/tresorerie/journal', JournalCaisse::class)
             ->middleware('permission:'.Permission::JournauxVoir->value)
@@ -122,6 +130,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->middleware('permission:'.Permission::ParametresGerer->value)
             ->name('centre.edit');
 
+        Route::get('/parametres/journal-audit', AuditIndex::class)
+            ->middleware('permission:'.Permission::AuditVoir->value)
+            ->name('audit.index');
+
         Route::get('/parametres/utilisateurs', UserIndex::class)
             ->middleware('permission:'.Permission::UtilisateursGerer->value)
             ->name('users.index');
@@ -130,5 +142,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Portail client.
     Route::middleware('client')->prefix('portail')->name('portal.')->group(function () {
         Route::get('/', PortalHome::class)->name('home');
+        Route::get('/factures', PortalFactures::class)->name('factures');
+        Route::get('/devis', PortalDevis::class)->name('devis');
+
+        // Téléchargements : le scope du portail et les policies limitent aux pièces du client.
+        Route::get('/factures/{facture}/telecharger/{format}', [DocumentController::class, 'facture'])
+            ->whereIn('format', ['pdf'])->name('factures.download');
+        Route::get('/devis/{devis}/telecharger/{format}', [DocumentController::class, 'devis'])
+            ->whereIn('format', ['pdf'])->name('devis.download');
+        Route::get('/contrats/{contrat}/{type}/telecharger/{format}', [DocumentController::class, 'acte'])
+            ->whereIn('type', ['contrat', 'attestation'])->whereIn('format', ['pdf'])->name('contrats.download');
     });
 });

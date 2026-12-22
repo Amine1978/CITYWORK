@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\MoneyCast;
 use App\Enums\EtatContrat;
 use App\Enums\StatutContrat;
+use App\Models\Concerns\RestreintAuPortail;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -35,6 +36,8 @@ class Contrat extends Model
 {
     /** @use HasFactory<ContratFactory> */
     use HasFactory, LogsActivity;
+
+    use RestreintAuPortail;
 
     protected $fillable = [
         'client_id', 'formule_id', 'bureau_id', 'date_debut', 'date_fin',

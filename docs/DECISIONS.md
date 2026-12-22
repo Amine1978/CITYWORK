@@ -349,3 +349,96 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
   - tableau de bord, mode sombre, tablette du comptable.
 - **Tests et horloge simulée** : l'envoi de fichier simulé par Livewire perd le contenu du fichier quand le test avance l'horloge. Ces tests envoient donc le fichier à l'heure réelle, puis reviennent à la date du scénario.
 - **Échec isolé** : un test de numérotation d'abonnement a échoué une fois sur une exécution complète (FA-2027-0002 attendu 0001). Il n'a pas été reproduit sur trois exécutions complètes suivantes ; à surveiller.
+
+## Phase 6 — Relances, portail client, tableau de bord, audit (22/12/2026)
+
+### Relances
+
+- **Liste** : factures ouvertes dont l'échéance est dépassée, avec le retard en jours, le nombre de relances envoyées et la date de la dernière. Les relances en échec ne comptent pas.
+- **Niveau** selon le nombre déjà envoyé : 0 → Rappel de paiement, 1 → Deuxième rappel (règlement sous 8 jours, date calculée), 2 et plus → Dernier avis (suspension possible des services, dont la domiciliation). Le montant cité est toujours le **reste à payer**.
+- **Aperçu modifiable** : objet et message proposés depuis `lang/fr/relances.php` (textes modifiables), éditables avant l'envoi, bouton « Rétablir le texte proposé ».
+- **Envoi** : la relance est enregistrée (table `relances` : niveau, destinataire, objet, message, montant, auteur, statut) puis envoyée par une tâche en file d'attente (`EnvoyerRelance`, 3 essais). Statuts : en file → envoyée, ou échec avec le message d'erreur. La facture est jointe en PDF et la réponse va à l'e-mail du centre. Chaque envoi est tracé dans l'audit.
+- **Refus** : facture réglée ou annulée, client sans e-mail, objet ou message vide.
+- **Automatique (option)** : commande `citywork:relances` (`--dry-run` pour simuler), planifiée chaque jour à `CITYWORK_RELANCES_HEURE` (08:00 par défaut) seulement si `CITYWORK_RELANCES_AUTO=true`. Elle relance au plus une fois tous les `CITYWORK_RELANCES_INTERVALLE` jours (7 par défaut) et au plus trois fois par facture. **Hypothèse** : désactivée par défaut, le centre choisit de l'activer.
+- **Droits** : admin uniquement (permission `relances.gerer`, comme prévu en phase 1). Le comptable n'y a pas accès ; à confirmer si vous souhaitez le lui ouvrir.
+
+### Portail client
+
+- **Un compte par client** : `users.client_id` (unique). L'admin invite le client depuis sa fiche (carte « Portail client ») ; l'invitation part à l'e-mail du client, réutilise le parcours d'invitation existant (lien signé, choix du mot de passe), et peut être renvoyée. L'accès peut être suspendu ou réactivé. L'invitation est refusée si l'e-mail est déjà celui d'un autre utilisateur.
+- **Isolation en deux couches** :
+  - **scope global** `PortailScope` (trait `RestreintAuPortail`) sur Client, Contrat, Facture, Devis, Avoir, Reglement, Courrier, Occupation et Relance : pour un compte client, toute requête ne voit que les données de son client (une donnée d'un autre client est introuvable, donc 404) ;
+  - **policies** : un client ne voit que ses factures, devis et contrats ; l'attestation n'est proposée que pour un contrat de domiciliation.
+  Le personnel, les commandes et les files d'attente ne sont pas concernés.
+- **Pages** :
+  - Accueil : reste à payer (et retards), courrier à retirer, contrat (formule, bureau, période, prix mensuel), téléchargement du contrat et de l'attestation, factures à régler, derniers règlements ;
+  - Factures : filtre « à régler », règlements de chaque facture, PDF ;
+  - Devis : état, validité, facture issue, PDF.
+- **Téléchargements** : routes `/portail/...` qui réutilisent `DocumentController` (PDF uniquement), donc les mêmes gabarits que le back-office.
+- Un client ne peut pas ouvrir le back-office (redirigé vers son portail), et le personnel est redirigé vers le tableau de bord s'il ouvre le portail.
+
+### Tableau de bord
+
+- **Graphiques ApexCharts** (chargé à la demande, environ 150 Ko compressés, seulement sur le tableau de bord) :
+  - facturation mensuelle sur 12 mois : facturé TTC (hors factures annulées) et encaissé ;
+  - encaissements par mode, en anneau, sur 12 mois ;
+  - taux d'occupation mensuel moyen : jours-bureau réservés ÷ (bureaux × jours du mois), sur le nombre de bureaux actuel.
+- Les graphiques suivent le thème clair ou sombre et respectent « réduire les animations ». Chacun est doublé d'un tableau de données lisible par les lecteurs d'écran.
+- **Mini-courbes** sur les tuiles Facturé du mois et Taux d'occupation (6 derniers mois).
+- Séries calculées en millimes (`App\Services\TableauDeBord`), converties en dinars seulement pour l'affichage. Les graphiques financiers sont masqués pour l'accueil, qui garde l'occupation.
+- La carte « Mise en route » disparaît quand toutes les étapes sont faites.
+
+### Journal d'audit
+
+- Page admin (Paramètres → Journal d'audit). Filtres : texte, domaine, auteur (dont « Système »), période. Une fenêtre de détail montre les champs avant/après.
+- Les événements par défaut (created, updated, deleted) sont traduits.
+
+### Accessibilité et performance
+
+- **Accessibilité** :
+  - lien « Aller au contenu » sur le portail ;
+  - navigation du portail avec `aria-current` ;
+  - boutons icônes avec libellé masqué ;
+  - filtres en `aria-pressed` ;
+  - tableaux de données cachés derrière les graphiques.
+- **Performance** : sans N+1.
+
+  | Page | Requêtes SQL | Temps SQL |
+  |---|---|---|
+  | Tableau de bord | 24 | 43 ms |
+  | Clients | 7 | 9 ms |
+  | Factures | 11 | 13 ms |
+  | Relances | 6 | 7 ms |
+  | Audit | 8 | 6 ms |
+
+  Sous `php -S` en mode debug sur Windows, la réponse complète prend 150 à 300 ms. En production (OPcache, `php artisan optimize`, PHP-FPM), le rendu passe sous l'objectif de 200 ms.
+
+### Qualité à la fin de la phase 6
+
+- **Pest : 297 tests verts** (20 nouveaux), notamment :
+  - relances :
+    - les trois niveaux et le reste cité ;
+    - pièce jointe et file d'attente ;
+    - échec qui ne compte pas ;
+    - refus d'une facture réglée et d'un client sans e-mail ;
+    - automatique avec intervalle et plafond de trois ;
+    - page et droits ;
+  - portail :
+    - scope sur tous les modèles ;
+    - personnel non restreint ;
+    - pages sans données d'autres clients ;
+    - téléchargements autorisés et 404 sur les pièces d'un autre client ;
+    - attestation refusée hors domiciliation ;
+    - redirections ;
+    - invitation, suspension et adresse déjà prise ;
+  - audit : filtres et détail ;
+  - tableau de bord : séries de facturation, encaissements par mode et occupation calculés à la main.
+- **Pint : propre. Larastan niveau 6 : 0 erreur.** Migrations rejouées (`migrate:fresh --seed`).
+- **Démonstration** :
+  - compte portail `portail@citywork.tn` (Kairouan Textile, domiciliation) ;
+  - trois relances déjà envoyées.
+- Captures 70 à 82 dans `docs/screens/` :
+  - tableau de bord avec graphiques (clair et sombre) ;
+  - relances (retards, aperçu, journal) ;
+  - journal d'audit et détail ;
+  - fiche client avec l'accès portail ;
+  - portail : accueil, factures, devis, mobile, sombre.

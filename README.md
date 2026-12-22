@@ -40,7 +40,7 @@ Prérequis : Laragon avec PHP 8.3, MySQL 8, Redis et Mailpit ; Node 22.
    ```
 5. Lancer, dans trois terminaux : `php artisan serve`, `php artisan queue:work` (envoi des e-mails) et `npm run dev` (rechargement à chaud). Puis ouvrir http://localhost:8000.
 
-Les e-mails (invitations, réinitialisations) arrivent dans **Mailpit** : http://127.0.0.1:8025.
+Les e-mails (invitations, réinitialisations, relances) arrivent dans **Mailpit** : http://127.0.0.1:8025.
 
 ### Comptes de démonstration
 
@@ -51,6 +51,7 @@ Mot de passe commun : `citywork2026`
 | Administrateur | admin@citywork.tn |
 | Accueil | accueil@citywork.tn |
 | Comptable | compta@citywork.tn |
+| Client (portail, Kairouan Textile) | portail@citywork.tn |
 
 ## Installation avec Sail (Docker)
 
@@ -76,8 +77,9 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 | `vendor/bin/pint` | Corrige le style |
 | `php artisan migrate:fresh --seed` | Réinitialise la base de développement avec les données de démonstration |
 | `php artisan db:seed --class=RolesAndPermissionsSeeder` | Resynchronise rôles et permissions |
+| `php artisan citywork:relances [--dry-run]` | Relances automatiques des factures en retard (planifiée chaque jour si `CITYWORK_RELANCES_AUTO=true`) |
 
-En production (VPS) : un worker `php artisan queue:work redis` (supervisor) et le cron `* * * * * php artisan schedule:run`.
+En production (VPS) : un worker `php artisan queue:work redis` (supervisor, envoie invitations, courrier et relances), le cron `* * * * * php artisan schedule:run` (relances automatiques) et `php artisan optimize` après chaque déploiement.
 
 ## Architecture
 
@@ -91,15 +93,21 @@ app/
   Exports/            EtatFacturationExport, JournalCaisseExport, EffetsExport ;
                       Feuilles/ (feuille Excel commune : en-tête, formats, totaux)
   Livewire/           Pages (Dashboard, Clients, Contrats, Formules, Bureaux, Courrier, Factures, Devis,
-                      Tresorerie/ (journal, chèques et traites), Rapprochement/ (import, relevé), Centre, Users…)
+                      Tresorerie/ (journal, chèques et traites), Rapprochement/ (import, relevé), Relances/, Audit/,
+                      Portal/ (accueil, factures, devis du client), Centre, Users…)
     Forms/            Formulaires Livewire (validation + enregistrement)
     Concerns/         Comportements partagés (tri sécurisé)
+  Jobs/EnvoyerRelance Envoi d'une relance en file d'attente (statut envoyée / échec)
+  Mail/RelanceMail    E-mail de relance, facture PDF jointe
+  Console/Commands/   citywork:relances
+  Models/Scopes/      PortailScope : un compte client ne voit que les données de son client
   Models/             User, Centre (ligne unique), Filiale, Formule, Client, Contrat, Bureau, Occupation, Courrier,
-                      Facture (+ lignes, immuable), Devis (+ lignes), Reglement, Avoir, ReleveImporte, ReleveLigne
+                      Facture (+ lignes, immuable), Devis (+ lignes), Reglement, Avoir, ReleveImporte, ReleveLigne, Relance
   Services/           Reservations (sans chevauchement, verrouillage), ComptesClients (série 411),
                       Numerotation (FA-/DV-/AV-AAAA-NNNN, sans trou ni doublon), EtatFacturation,
                       Documents/ (PdfRenderer, WordPiece, WordActe, WordWriter), Tresorerie (journal, effets),
-                      Rapprochement/ (LecteurReleve : .xlsx/.xls/.csv/collage ; Rapprochement : score, validation)
+                      Rapprochement/ (LecteurReleve : .xlsx/.xls/.csv/collage ; Rapprochement : score, validation),
+                      Relances (niveaux, textes, envoi, automatique), TableauDeBord (séries des graphiques)
   Actions/            CreerClient, SupprimerClient, RenouvelerContrat, ModifierContrat, EnregistrerCourrier…
     Facturation/      EmettreFacture, FacturerAbonnements, EnregistrerReglement, SupprimerReglement,
                       EmettreAvoir, CreerDevis, ConvertirDevis, SupprimerDevis
@@ -125,7 +133,7 @@ tests/fixtures/       Relevé bancaire d'exemple (.xlsx et .csv) pour les tests 
 - **Montants** : entiers en millimes, jamais de flottant. Arrondi au millime demi-supérieur.
 - **Numérotation** : table `document_sequences` verrouillée ligne par ligne dans la transaction d'émission.
 - **Factures émises immuables** : seules les colonnes de suivi (statut, montant réglé) changent ; une correction passe par un avoir.
-- **Autorisations** : middleware de route + policy dans chaque composant.
+- **Autorisations** : middleware de route + policy dans chaque composant. Portail client : scope global + policies (une donnée d'un autre client est introuvable).
 - **Audit** : connexions, invitations, rôles, paramètres, factures, devis, règlements, encaissements rapprochés, imports de relevés, exports et téléchargements de documents sont tracés dans `activity_log`.
 - **Documents** : l'aperçu à l'écran, l'impression, le PDF et le Word partagent les mêmes données (`App\Support\Documents`, `App\Support\Actes`) ; les textes du contrat et de l'attestation se modifient dans `resources/views/documents/actes/`.
 - **Données affichées** en français : dates `jj/mm/aaaa`, montants `1 234,567 TND`, fuseau Africa/Tunis.

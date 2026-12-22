@@ -33,6 +33,10 @@ class ContratPolicy
      */
     public function document(User $user, Contrat $contrat): bool
     {
+        if ($user->estCompteClient()) {
+            return $this->sonContrat($user, $contrat);
+        }
+
         return $user->can(Permission::ContratsVoir->value);
     }
 
@@ -41,6 +45,16 @@ class ContratPolicy
      */
     public function attestation(User $user, Contrat $contrat): bool
     {
+        if ($user->estCompteClient()) {
+            // Portail : seulement pour son propre contrat de domiciliation.
+            return $this->sonContrat($user, $contrat) && $contrat->formule->estDomiciliation();
+        }
+
         return $user->can(Permission::ContratsVoir->value) || $user->can(Permission::ClientsVoir->value);
+    }
+
+    private function sonContrat(User $user, Contrat $contrat): bool
+    {
+        return $user->client_id !== null && $contrat->client_id === $user->client_id;
     }
 }

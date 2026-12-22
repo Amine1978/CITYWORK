@@ -1,8 +1,11 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Relances automatiques des impayés : désactivées par défaut (CITYWORK_RELANCES_AUTO=true).
+Schedule::command('citywork:relances')
+    ->dailyAt((string) config('citywork.relances.heure', '08:00'))
+    ->timezone('Africa/Tunis')
+    ->when(fn () => (bool) config('citywork.relances.automatique'))
+    ->withoutOverlapping()
+    ->onOneServer();

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\MoneyCast;
 use App\Enums\ModeReglement;
+use App\Models\Concerns\RestreintAuPortail;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -29,7 +30,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  */
 class Reglement extends Model
 {
-    use LogsActivity;
+    use LogsActivity, RestreintAuPortail;
 
     protected $fillable = [
         'facture_id', 'date', 'mode', 'reference', 'montant', 'numero', 'banque',
@@ -124,5 +125,15 @@ class Reglement extends Model
         return LogOptions::defaults()->useLogName('reglements')
             ->logOnly(['facture_id', 'date', 'mode', 'montant', 'numero', 'banque', 'rapproche_le'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
+
+    /**
+     * Portail : rattaché au client par sa facture.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function restreindreAuClient(Builder $query, int $clientId): void
+    {
+        $query->whereHas('facture', fn ($f) => $f->where('client_id', $clientId));
     }
 }

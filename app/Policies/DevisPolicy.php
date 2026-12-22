@@ -16,6 +16,10 @@ class DevisPolicy
 
     public function view(User $user, Devis $devis): bool
     {
+        if ($user->estCompteClient()) {
+            return $user->client_id !== null && $devis->client_id === $user->client_id;
+        }
+
         return $user->can(Permission::FacturesVoir->value);
     }
 

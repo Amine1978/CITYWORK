@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RestreintAuPortail;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,7 +27,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
-    use HasFactory, LogsActivity;
+    use HasFactory, LogsActivity, RestreintAuPortail;
 
     protected $fillable = [
         'raison_sociale', 'contact', 'identifiant_fiscal', 'compte_comptable',
@@ -134,5 +135,25 @@ class Client extends Model
         // Le matricule/CIN n'est pas recopié en clair dans le journal.
         return LogOptions::defaults()->useLogName('clients')->logFillable()->logExcept(['identifiant_fiscal'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
+
+    /**
+     * Compte du portail client (un au plus).
+     *
+     * @return HasOne<User, $this>
+     */
+    public function compte(): HasOne
+    {
+        return $this->hasOne(User::class);
+    }
+
+    /**
+     * Portail : le client ne voit que sa propre fiche.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function restreindreAuClient(Builder $query, int $clientId): void
+    {
+        $query->whereKey($clientId);
     }
 }

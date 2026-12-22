@@ -16,6 +16,10 @@ class FacturePolicy
 
     public function view(User $user, Facture $facture): bool
     {
+        if ($user->estCompteClient()) {
+            return $user->client_id !== null && $facture->client_id === $user->client_id;
+        }
+
         return $user->can(Permission::FacturesVoir->value);
     }
 

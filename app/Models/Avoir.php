@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Casts\MoneyCast;
+use App\Models\Concerns\RestreintAuPortail;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
@@ -26,7 +28,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  */
 class Avoir extends Model
 {
-    use LogsActivity;
+    use LogsActivity, RestreintAuPortail;
 
     protected $fillable = ['numero', 'facture_id', 'date', 'motif', 'taux_tva', 'total_ht', 'tva', 'timbre', 'net', 'cree_par'];
 
@@ -64,5 +66,15 @@ class Avoir extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('factures')->logOnly(['numero', 'facture_id', 'motif', 'net']);
+    }
+
+    /**
+     * Portail : rattaché au client par sa facture.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function restreindreAuClient(Builder $query, int $clientId): void
+    {
+        $query->whereHas('facture', fn ($f) => $f->where('client_id', $clientId));
     }
 }

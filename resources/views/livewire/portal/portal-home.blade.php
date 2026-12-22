@@ -1,5 +1,118 @@
 <div>
-    <x-ui.card>
-        <x-ui.empty-state :title="__('portal.soon_title')" :description="__('portal.soon_text')" illustration="desk" />
-    </x-ui.card>
+    @if (! $client)
+        <x-ui.card>
+            <x-ui.empty-state :title="__('portal.not_linked_title')" :description="__('portal.not_linked_text')" illustration="desk" />
+        </x-ui.card>
+    @else
+        <section class="mb-8">
+            <h1 class="text-2xl font-bold text-ink sm:text-3xl dark:text-white">{{ __('portal.hello', ['name' => $client->contact ?: $client->raison_sociale]) }}</h1>
+            <p class="mt-1 text-ink-muted dark:text-slate-400">{{ __('portal.intro', ['client' => $client->raison_sociale, 'centre' => \App\Models\Centre::current()->nom]) }}</p>
+        </section>
+
+        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+            <x-ui.stat :label="__('portal.kpi.rest')" :value="$reste->format()" icon="banknotes" :tone="$retard > 0 ? 'danger' : ($reste->isPositive() ? 'amber' : 'success')"
+                :hint="$ouvertes->isEmpty() ? __('portal.kpi.rest_ok') : trans_choice('portal.kpi.rest_open', $ouvertes->count(), ['count' => $ouvertes->count()]).($retard > 0 ? ' '.trans_choice('portal.kpi.rest_late', $retard, ['count' => $retard]) : '')"
+                :href="route('portal.factures', ['filtre' => 'ouvertes'])" />
+            <x-ui.stat :label="__('portal.kpi.mail')" :value="$courriers->count()" icon="envelope" :tone="$courriers->isNotEmpty() ? 'amber' : 'primary'"
+                :hint="trans_choice('portal.kpi.mail_hint', $courriers->count(), ['count' => $courriers->count()])" />
+            <x-ui.stat :label="__('portal.kpi.contract')" :value="$contrat ? $contrat->etatLabel() : '—'" icon="document-text" tone="night"
+                :hint="$contrat ? __('portal.kpi.contract_until', ['date' => \App\Support\Fmt::date($contrat->date_fin)]) : null" />
+        </div>
+
+        <div class="grid gap-6 lg:grid-cols-5">
+            <div class="space-y-6 lg:col-span-3">
+                {{-- Contrat --}}
+                <x-ui.card :title="__('portal.contract.title')">
+                    @if ($contrat)
+                        <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                            <div><dt class="text-xs font-medium tracking-wide text-ink-muted uppercase dark:text-slate-400">{{ __('portal.contract.formule') }}</dt><dd class="mt-1 font-semibold">{{ $contrat->formule->nom }}</dd></div>
+                            <div><dt class="text-xs font-medium tracking-wide text-ink-muted uppercase dark:text-slate-400">{{ __('portal.contract.bureau') }}</dt><dd class="mt-1 font-semibold">{{ $contrat->bureau->intitule ?? __('portal.contract.no_bureau') }}</dd></div>
+                            <div><dt class="text-xs font-medium tracking-wide text-ink-muted uppercase dark:text-slate-400">{{ __('portal.contract.period') }}</dt><dd class="mt-1 tabular">@date($contrat->date_debut) – @date($contrat->date_fin)</dd></div>
+                            <div><dt class="text-xs font-medium tracking-wide text-ink-muted uppercase dark:text-slate-400">{{ __('portal.contract.monthly') }}</dt><dd class="mt-1 tabular font-semibold">{{ $contrat->prixMensuelEffectif()->format() }}</dd></div>
+                        </dl>
+                        <div class="mt-5 flex flex-wrap gap-2">
+                            @can('document', $contrat)
+                                <x-ui.button variant="secondary" size="sm" icon="arrow-down-tray" :href="route('portal.contrats.download', [$contrat, 'contrat', 'pdf'])" target="_blank">{{ __('portal.contract.download_contract') }}</x-ui.button>
+                            @endcan
+                            @can('attestation', $contrat)
+                                <x-ui.button variant="soft" size="sm" icon="check-badge" :href="route('portal.contrats.download', [$contrat, 'attestation', 'pdf'])" target="_blank">{{ __('portal.contract.download_attestation') }}</x-ui.button>
+                            @endcan
+                        </div>
+                    @else
+                        <p class="text-sm text-ink-muted dark:text-slate-400">{{ __('portal.contract.none') }}</p>
+                    @endif
+                </x-ui.card>
+
+                {{-- Factures à régler --}}
+                <x-ui.card :title="__('portal.open_invoices')" :description="$ouvertes->isNotEmpty() ? __('portal.pay_hint') : null" :padding="false">
+                    @if ($ouvertes->isEmpty())
+                        <x-ui.empty-state :title="__('portal.open_invoices_empty')" illustration="invoice" class="py-8" />
+                    @else
+                        <ul class="divide-y divide-slate-100 dark:divide-white/6">
+                            @foreach ($ouvertes as $f)
+                                <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                                    <div class="min-w-0">
+                                        <p class="font-mono text-sm font-semibold">{{ $f->numero }}</p>
+                                        <p class="text-xs text-ink-muted dark:text-slate-400">{{ __('portal.due', ['date' => \App\Support\Fmt::date($f->echeance)]) }}</p>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <x-ui.badge :color="$f->statutColor()" dot>{{ $f->statutLabel() }}</x-ui.badge>
+                                        <span class="tabular font-semibold">{{ $f->reste()->format() }}</span>
+                                        <x-ui.button variant="ghost" size="sm" icon="arrow-down-tray" :href="route('portal.factures.download', [$f, 'pdf'])" target="_blank" :title="__('portal.download_pdf', ['numero' => $f->numero])">
+                                            <span class="sr-only">{{ __('portal.download_pdf', ['numero' => $f->numero]) }}</span>
+                                        </x-ui.button>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    <x-slot:footer>
+                        <a href="{{ route('portal.factures') }}" class="text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ __('portal.all_invoices') }}</a>
+                    </x-slot:footer>
+                </x-ui.card>
+            </div>
+
+            <div class="space-y-6 lg:col-span-2">
+                {{-- Courrier --}}
+                <x-ui.card :title="__('portal.mail')" :padding="false">
+                    @if ($courriers->isEmpty())
+                        <x-ui.empty-state :title="__('portal.mail_empty')" illustration="mail" class="py-8" />
+                    @else
+                        <ul class="divide-y divide-slate-100 dark:divide-white/6">
+                            @foreach ($courriers as $c)
+                                <li class="flex items-center gap-3 px-5 py-3">
+                                    <span class="inline-flex size-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                                        <x-dynamic-component :component="'heroicon-o-'.$c->type->icon()" class="size-5" aria-hidden="true" />
+                                    </span>
+                                    <div class="min-w-0 text-sm">
+                                        <p class="font-medium">{{ $c->type->label() }}@if ($c->expediteur) <span class="font-normal text-ink-muted dark:text-slate-400">{{ __('portal.mail_from', ['expediteur' => $c->expediteur]) }}</span>@endif</p>
+                                        <p class="text-xs text-ink-muted dark:text-slate-400">{{ __('portal.mail_received', ['date' => \App\Support\Fmt::date($c->recu_le)]) }}</p>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </x-ui.card>
+
+                {{-- Règlements --}}
+                <x-ui.card :title="__('portal.payments')" :padding="false">
+                    @if ($reglements->isEmpty())
+                        <p class="px-5 py-6 text-sm text-ink-muted dark:text-slate-400">{{ __('portal.payments_empty') }}</p>
+                    @else
+                        <ul class="divide-y divide-slate-100 dark:divide-white/6">
+                            @foreach ($reglements as $r)
+                                <li class="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                                    <div class="min-w-0">
+                                        <p class="font-medium">{{ $r->mode->label() }} <span class="font-mono text-xs text-ink-muted dark:text-slate-400">· {{ $r->facture->numero }}</span></p>
+                                        <p class="text-xs text-ink-muted dark:text-slate-400">@date($r->date)</p>
+                                    </div>
+                                    <span class="tabular font-semibold">{{ $r->montant->format() }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </x-ui.card>
+            </div>
+        </div>
+    @endif
 </div>

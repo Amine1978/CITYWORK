@@ -7,6 +7,7 @@ use App\Enums\ModeleFacture;
 use App\Enums\StatutFacture;
 use App\Enums\TypeFacture;
 use App\Exceptions\FactureImmuable;
+use App\Models\Concerns\RestreintAuPortail;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -45,10 +46,12 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property array<string, string|null> $client_snapshot
  * @property array<string, string|null> $centre_snapshot
  * @property int|null $cree_par
+ * @property-read int|null $relances_envoyees nombre de relances non en échec (withCount)
+ * @property-read string|null $derniere_relance date de la dernière relance (withMax)
  */
 class Facture extends Model
 {
-    use LogsActivity;
+    use LogsActivity, RestreintAuPortail;
 
     /** Colonnes qui peuvent encore changer après l'émission. */
     public const SUIVI = ['statut', 'montant_regle', 'mois_actif', 'updated_at'];
@@ -142,6 +145,14 @@ class Facture extends Model
     public function avoir(): HasOne
     {
         return $this->hasOne(Avoir::class);
+    }
+
+    /**
+     * @return HasMany<Relance, $this>
+     */
+    public function relances(): HasMany
+    {
+        return $this->hasMany(Relance::class)->latest('id');
     }
 
     public function ttc(): Money
