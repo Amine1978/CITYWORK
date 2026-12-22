@@ -186,3 +186,17 @@
         border-color: #ccc !important;
     }
 }
+
+/* Modèles de documents : barre d'outils et comparaison de versions. */
+@layer components {
+    .editeur-bouton {
+        @apply inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-sm text-ink transition duration-150 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10;
+    }
+    .editeur-select {
+        @apply h-8 max-w-44 rounded-lg border border-slate-200 bg-white py-0 pr-7 pl-2 text-xs text-ink focus:border-primary-500 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white;
+    }
+    .diff-texte p { @apply mb-1 whitespace-pre-wrap; }
+    .diff-texte .diff-ellipse { @apply text-center text-slate-400; }
+    .diff-texte del { @apply rounded bg-red-100 text-red-900 line-through decoration-red-700 dark:bg-red-500/20 dark:text-red-100; }
+    .diff-texte ins { @apply rounded bg-emerald-100 text-emerald-900 underline decoration-emerald-700 underline-offset-2 dark:bg-emerald-500/20 dark:text-emerald-100; }
+}

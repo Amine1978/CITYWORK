@@ -136,6 +136,21 @@ Invitations au portail, avis de courrier et relances partent par le **serveur SM
 
 Les réponses des clients aux relances arrivent à l'e-mail du centre (fiche du centre), indiqué en adresse de réponse.
 
+## Modèles de documents
+
+**Administration → Modèles de documents** (administrateurs) : les textes du contrat de domiciliation, du contrat de location d'espace de travail et de l'attestation de domiciliation.
+- **Contrat** : un titre et des articles à modifier, ajouter, supprimer ou réordonner. L'attestation est un texte libre.
+- **Saisie** :
+  - champs du contrat entre accolades (`{client}`, `{prix_ht}`, `{bureau}`…) ;
+  - texte conditionnel : `[si bureau]…[sinon]…[/si]` ;
+  - mise en forme : `**gras**`, `*italique*`, listes en « - ».
+  La barre d'outils insère ces marques, et les erreurs (champ inconnu, condition non fermée…) sont signalées en direct.
+- **Aperçu** sur un vrai contrat, fidèle au PDF et au fichier Word.
+- **Versions** : chaque enregistrement crée une version (auteur, date, note). On peut comparer une ancienne version avec celle en vigueur, la restaurer, ou revenir au texte d'origine.
+- Les contrats déjà envoyés pour signature gardent le texte de leur époque.
+
+Toute modification des clauses doit être validée par un juriste.
+
 ## Déploiement en production (VPS)
 
 Le guide complet est dans **[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)**. Les scripts sont dans `deploy/` (Ubuntu 24.04, Nginx, PHP-FPM, MySQL, Redis, Supervisor, Let's Encrypt).

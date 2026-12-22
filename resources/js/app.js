@@ -226,4 +226,43 @@ Alpine.data('signaturePad', (cfg = {}) => ({
     },
 }));
 
+/*
+ * Barre d'outils des modèles de documents : insère le balisage léger (**gras**, *italique*,
+ * « - » liste, {champ}, [si champ]…[/si]) à la position du curseur, puis prévient Livewire.
+ */
+Alpine.data('editeurModele', () => ({
+    zone() { return this.$refs.zone; },
+    remplacer(debut, fin, texte, selDebut, selFin) {
+        const z = this.zone();
+        z.focus();
+        z.setRangeText(texte, debut, fin, 'end');
+        if (selDebut !== undefined) z.setSelectionRange(selDebut, selFin);
+        z.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    envelopper(avant, apres) {
+        const z = this.zone();
+        const [d, f] = [z.selectionStart, z.selectionEnd];
+        const sel = z.value.slice(d, f);
+        this.remplacer(d, f, avant + sel + apres, d + avant.length, d + avant.length + sel.length);
+    },
+    inserer(texte) {
+        if (texte === '{}') return;
+        const z = this.zone();
+        this.remplacer(z.selectionStart, z.selectionEnd, texte);
+    },
+    condition(champ) {
+        if (!champ) return;
+        this.envelopper('[si ' + champ + ']', '[/si]');
+    },
+    liste() {
+        const z = this.zone();
+        const debut = z.value.lastIndexOf('\n', z.selectionStart - 1) + 1;
+        let fin = z.value.indexOf('\n', z.selectionEnd);
+        if (fin === -1) fin = z.value.length;
+        const lignes = z.value.slice(debut, fin).split('\n')
+            .map((l) => (l.trim() === '' || l.startsWith('- ') ? l : '- ' + l)).join('\n');
+        this.remplacer(debut, fin, lignes);
+    },
+}));
+
 Livewire.start();

@@ -634,3 +634,20 @@ Choix validés : Ubuntu 24.04 LTS ; installation directe (sans Docker) ; mise à
 - **Limite** : faute de WSL ou de Docker sur le poste, les scripts sont vérifiés (`bash -n`, fins de ligne LF, contenu de l'archive) mais **n'ont pas été exécutés sur Ubuntu**. Il faut un premier passage sur un serveur de test ou sur le VPS vide.
 - Tests : `tests/Feature/Exploitation/ExploitationTest.php` (6).
 
+## Après la phase 6 — Modèles de documents modifiables (22/12/2026)
+
+Choix validés : articles et champs ; un modèle par type (contrat de domiciliation, contrat de location, attestation) ; versions avec comparaison et restauration ; réservé aux administrateurs (`ParametresGerer`).
+
+- **Balisage léger plutôt qu'un éditeur HTML** : le texte saisi est toujours échappé ; seuls `**gras**`, `*italique*`, les listes en « - » et les paragraphes produisent du HTML (`p`, `br`, `strong`, `em`, `ul`, `li`), repris tel quel par DomPDF et PhpWord. Rien à nettoyer côté serveur, et aucun risque d'injection dans les PDF ou les pages publiques de signature.
+- **Champs et conditions** (`App\Support\Gabarit`) :
+  - les champs `{nom}` sont propres à chaque type (`TypeActe::champs()`) ;
+  - `[si champ]…[sinon]…[/si]`, imbricables, gardent un texte selon qu'un champ est renseigné ;
+  - les erreurs bloquent l'enregistrement : champ ou condition inconnus, balise mal formée, `[/si]` ou `[sinon]` orphelins, gras ou italique non refermés, accolade isolée.
+- **Parties fixes** : en-tête, bloc des parties, « Fait à », signatures (électroniques ou manuscrites) et cachet restent dans les vues Blade. Le titre et les articles viennent du modèle.
+- **Texte d'origine** : il est écrit dans `ModelesActes::origine()` (version 0). Le rendu des 26 documents de démonstration (13 contrats et leurs attestations) a été comparé avant et après la modification : il est identique au caractère près.
+- **Versions** : table `modeles_actes`, où chaque version est immuable. La restauration et le retour à l'origine créent une nouvelle version. Chaque enregistrement est tracé dans le journal d'audit (`parametres`).
+- **Instantané** : l'acte (`App\Support\Actes`) contient le texte rendu et la version du modèle. Un contrat envoyé pour signature garde donc le texte de son époque, même si le modèle change ensuite. Les instantanés antérieurs sont complétés avec le modèle en vigueur.
+- **Comparaison** : différence par lignes puis par mots (« mot + espace »), avec une ligne de contexte autour des passages modifiés.
+- **Aperçu** : sur un vrai contrat du type concerné, fidèle au PDF. La page d'aperçu d'un document propose un lien « Modifier le modèle » aux administrateurs.
+- Tests : `tests/Feature/Modeles` (10). Captures 103 à 106.
+

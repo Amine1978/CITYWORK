@@ -23,6 +23,7 @@ return [
     'rapprochement.index' => 'Rapprochement',
     'centre.edit' => 'Fiche du centre',
     'charte.edit' => 'Logo et charte',
+    'modeles.edit' => 'Modèles de documents',
     'comptabilite.export' => 'Export comptable',
     'salles.index' => 'Salles de réunion',
     'users.index' => 'Utilisateurs',

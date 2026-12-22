@@ -21,6 +21,7 @@ use App\Livewire\Devis\DevisShow;
 use App\Livewire\Factures\FactureIndex;
 use App\Livewire\Factures\FactureShow;
 use App\Livewire\Formules\FormuleIndex;
+use App\Livewire\Parametres\ModelesDocuments;
 use App\Livewire\Portal\PortalDevis;
 use App\Livewire\Portal\PortalFactures;
 use App\Livewire\Portal\PortalHome;
@@ -158,6 +159,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/parametres/charte', CharteEdit::class)
             ->middleware('permission:'.Permission::ParametresGerer->value)
             ->name('charte.edit');
+
+        Route::get('/parametres/modeles-documents', ModelesDocuments::class)
+            ->middleware('permission:'.Permission::ParametresGerer->value)
+            ->name('modeles.edit');
 
         Route::get('/parametres/centre', EditCentre::class)
             ->middleware('permission:'.Permission::ParametresGerer->value)

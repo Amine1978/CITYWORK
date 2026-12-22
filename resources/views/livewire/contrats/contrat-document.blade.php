@@ -39,6 +39,9 @@
             <div class="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-white/6">
                 <p class="text-sm text-ink-muted dark:text-slate-400">{{ __('actes.page_hint') }}</p>
                 <div class="flex items-center gap-2">
+                    @can('update', \App\Models\ModeleActe::class)
+                        <x-ui.button variant="ghost" size="sm" icon="pencil-square" :href="route('modeles.edit', ['modele' => \App\Support\Actes::typeModele($acte)->value, 'apercu' => $contrat->id])" wire:navigate>{{ __('modeles.edit_link') }}</x-ui.button>
+                    @endcan
                     <x-ui.button variant="secondary" size="sm" icon="printer" x-on:click="window.print()">{{ __('factures.print') }}</x-ui.button>
                     @include('documents.partials.telecharger', ['liens' => $telechargements])
                 </div>

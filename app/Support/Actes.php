@@ -2,33 +2,130 @@
 
 namespace App\Support;
 
+use App\Enums\TypeActe;
 use App\Models\Centre;
 use App\Models\Contrat;
+use App\Services\ModelesActes;
 use Carbon\CarbonImmutable;
 
 /**
- * Données des actes liés à un contrat (contrat signé et attestation de domiciliation),
- * pour les modèles Blade resources/views/documents/actes/*.blade.php. Les textes eux-mêmes
- * restent dans ces modèles, modifiables sans toucher au code.
+ * Données des actes liés à un contrat (contrat et attestation de domiciliation), pour les vues
+ * resources/views/documents/actes/*.blade.php. Le texte vient du modèle en vigueur
+ * (Paramètres → Modèles de documents), rendu ici avec les données du contrat : l'acte est
+ * ainsi un instantané complet (texte compris), conservé tel quel pour la signature.
  *
- * @phpstan-type Acte array{type: string, domiciliation: bool, title: string, reference: string, ville: string, fait_le: string, termine: bool, centre: array<string, string>, client: array<string, string>, formule: string, bureau: string|null, du: string, au: string, duree_mois: int, prix_ht: string, prix_ttc: string, taux_tva: string, timbre: string, majoration: string|null, echeance_jours: int, preavis_mois: int, horaires: string}
+ * @phpstan-import-type Contenu from ModelesActes
+ *
+ * @phpstan-type Acte array{type: string, domiciliation: bool, title: string, reference: string, ville: string, fait_le: string, termine: bool, centre: array<string, string>, client: array<string, string>, formule: string, bureau: string|null, du: string, au: string, duree_mois: int, prix_ht: string, prix_ttc: string, taux_tva: string, timbre: string, majoration: string|null, echeance_jours: int, preavis_mois: int, horaires: string, modele?: array{type: string, version: int}, articles?: list<array{titre: string, html: string}>, corps?: string}
  */
 final class Actes
 {
     /**
+     * @param  Contenu|null  $contenu  modèle à appliquer (aperçu) ; par défaut, celui en vigueur
      * @return Acte
      */
-    public static function contrat(Contrat $contrat): array
+    public static function contrat(Contrat $contrat, ?array $contenu = null): array
     {
-        return self::donnees($contrat, 'contrat', $contrat->date_debut);
+        return self::completer(self::donnees($contrat, 'contrat', $contrat->date_debut), $contenu);
     }
 
     /**
+     * @param  Contenu|null  $contenu  modèle à appliquer (aperçu) ; par défaut, celui en vigueur
      * @return Acte
      */
-    public static function attestation(Contrat $contrat, ?CarbonImmutable $le = null): array
+    public static function attestation(Contrat $contrat, ?CarbonImmutable $le = null, ?array $contenu = null): array
     {
-        return self::donnees($contrat, 'attestation', $le ?? CarbonImmutable::today());
+        return self::completer(self::donnees($contrat, 'attestation', $le ?? CarbonImmutable::today()), $contenu);
+    }
+
+    /**
+     * Modèle applicable à un acte : domiciliation, location ou attestation.
+     *
+     * @param  array{type: string, domiciliation: bool}  $acte
+     */
+    public static function typeModele(array $acte): TypeActe
+    {
+        return match (true) {
+            $acte['type'] === 'attestation' => TypeActe::Attestation,
+            $acte['domiciliation'] => TypeActe::ContratDomiciliation,
+            default => TypeActe::ContratLocation,
+        };
+    }
+
+    /**
+     * Ajoute le texte rendu (titre, articles ou corps) : modèle en vigueur, ou contenu fourni
+     * (aperçu d'un modèle en cours de modification). Sans effet sur un acte déjà complet.
+     *
+     * @param  Acte  $acte
+     * @param  Contenu|null  $contenu
+     * @return Acte
+     */
+    public static function completer(array $acte, ?array $contenu = null): array
+    {
+        if ($contenu === null && isset($acte['modele'])) {
+            return $acte;
+        }
+        $type = self::typeModele($acte);
+        if ($contenu === null) {
+            ['version' => $version, 'contenu' => $contenu] = app(ModelesActes::class)->enVigueur($type);
+        } else {
+            $version = -1; // aperçu, non enregistré
+        }
+        $valeurs = self::valeurs($acte);
+
+        $acte['modele'] = ['type' => $type->value, 'version' => $version];
+        $acte['title'] = Gabarit::texte((string) $contenu['titre'], $valeurs);
+        if ($type->aDesArticles()) {
+            $acte['articles'] = array_map(fn (array $a) => [
+                'titre' => Gabarit::texte((string) $a['titre'], $valeurs),
+                'html' => Gabarit::html((string) $a['texte'], $valeurs),
+            ], $contenu['articles'] ?? []);
+        } else {
+            $acte['corps'] = Gabarit::html((string) ($contenu['texte'] ?? ''), $valeurs);
+        }
+
+        return $acte;
+    }
+
+    /**
+     * Valeurs des champs {…} des modèles (voir TypeActe::champs()).
+     *
+     * @param  Acte  $acte
+     * @return array<string, string|int|null>
+     */
+    public static function valeurs(array $acte): array
+    {
+        $c = $acte['centre'];
+        $cl = $acte['client'];
+
+        return [
+            'centre' => $c['nom'],
+            'centre_adresse' => $c['adresse'],
+            'centre_matricule' => $c['matricule_fiscal'],
+            'representant' => $c['representant'],
+            'client' => $cl['raison_sociale'],
+            'client_identifiant' => $cl['identifiant_fiscal'],
+            'client_adresse' => $cl['adresse'],
+            'client_contact' => $cl['contact'],
+            'formule' => $acte['formule'],
+            'bureau' => $acte['bureau'],
+            'du' => $acte['du'],
+            'au' => $acte['au'],
+            'duree_mois' => $acte['duree_mois'],
+            'prix_ht' => $acte['prix_ht'],
+            'prix_ttc' => $acte['prix_ttc'],
+            'taux_tva' => $acte['taux_tva'],
+            'timbre' => $acte['timbre'],
+            'majoration' => $acte['majoration'],
+            'echeance_jours' => $acte['echeance_jours'],
+            'preavis_mois' => $acte['preavis_mois'],
+            'horaires' => $acte['horaires'],
+            'ville' => $acte['ville'],
+            'fait_le' => $acte['fait_le'],
+            'reference' => $acte['reference'],
+            'domiciliee' => $acte['termine'] ? 'a été domiciliée' : 'est domiciliée',
+            'nature_contrat' => $acte['domiciliation'] ? 'contrat de domiciliation' : 'contrat de location d’espace de travail',
+        ];
     }
 
     /**
@@ -60,8 +157,7 @@ final class Actes
         return [
             'type' => $type,
             'domiciliation' => $domiciliation,
-            'title' => $type === 'attestation'
-                ? __('actes.attestation.title')
+            'title' => $type === 'attestation' ? __('actes.attestation.title') // remplacé par le titre du modèle
                 : ($domiciliation ? __('actes.contrat.title_domiciliation') : __('actes.contrat.title_location')),
             'reference' => __('actes.reference', ['compte' => $client->compte_comptable, 'date' => $contrat->date_debut->format('Ymd')]),
             'ville' => (string) config('citywork.ville'),
