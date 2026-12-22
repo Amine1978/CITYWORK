@@ -6,6 +6,8 @@ use App\Casts\MoneyCast;
 use App\Enums\ModeReglement;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\LogOptions;
@@ -47,6 +49,46 @@ class Reglement extends Model
             'mode' => ModeReglement::class,
             'montant' => MoneyCast::class,
         ];
+    }
+
+    /**
+     * Chèques et traites pas encore encaissés (non rapprochés).
+     *
+     * @param  Builder<Reglement>  $query
+     */
+    public function scopeAEncaisser(Builder $query): void
+    {
+        $query->whereIn('mode', [ModeReglement::Cheque->value, ModeReglement::Traite->value])->whereNull('rapproche_le');
+    }
+
+    public function estEffet(): bool
+    {
+        return in_array($this->mode, [ModeReglement::Cheque, ModeReglement::Traite], true);
+    }
+
+    /**
+     * Date à partir de laquelle l'encaissement est en retard : réception + N jours pour un
+     * chèque (réglage du centre), échéance pour une traite.
+     */
+    public function limiteEncaissement(int $delaiCheque): CarbonImmutable
+    {
+        return $this->mode === ModeReglement::Traite
+            ? ($this->echeance ?? $this->date)
+            : $this->date->addDays($delaiCheque);
+    }
+
+    /**
+     * Jours de retard d'encaissement (0 si à l'heure ou déjà encaissé).
+     */
+    public function joursRetardEncaissement(int $delaiCheque, ?CarbonInterface $today = null): int
+    {
+        if ($this->rapproche_le !== null || ! $this->estEffet()) {
+            return 0;
+        }
+        $today = CarbonImmutable::instance($today ?? CarbonImmutable::today())->startOfDay();
+        $limite = $this->limiteEncaissement($delaiCheque);
+
+        return $limite->lessThan($today) ? (int) $limite->diffInDays($today) : 0;
     }
 
     /**

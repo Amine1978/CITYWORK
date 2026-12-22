@@ -2,7 +2,7 @@
 
 Application de gestion et de facturation d'un centre de domiciliation d'entreprises et d'espace de coworking en Tunisie : clients et contrats, bureaux et réservations, courrier, factures en TND (TVA 19 %, timbre fiscal), règlements, rapprochement bancaire, relances et portail client.
 
-> État : **phases 1 à 4** terminées (fondations ; référentiels : formules, clients, contrats et renouvellements, bureaux et réservations, courrier ; facturation : factures d'abonnement, trois modèles, règlements partiels, avoirs, devis et conversion ; documents et exports : PDF, Word, contrat, attestation de domiciliation, état de facturation Excel). Voir [`docs/DECISIONS.md`](docs/DECISIONS.md) et le plan dans [`CLAUDE.md`](CLAUDE.md).
+> État : **phases 1 à 5** terminées (fondations ; référentiels : formules, clients, contrats et renouvellements, bureaux et réservations, courrier ; facturation : factures d'abonnement, trois modèles, règlements partiels, avoirs, devis et conversion ; documents et exports : PDF, Word, contrat, attestation de domiciliation, état de facturation Excel ; trésorerie : journal de caisse, chèques et traites à encaisser, import et rapprochement du relevé bancaire). Voir [`docs/DECISIONS.md`](docs/DECISIONS.md) et le plan dans [`CLAUDE.md`](CLAUDE.md).
 
 ## Pile technique
 
@@ -88,15 +88,18 @@ app/
   Enums/              Role, Permission (matrice des droits dans Role::permissions())
   Http/Controllers/   DocumentController (téléchargements PDF et Word)
   Http/Middleware/    staff, client, compte actif
-  Exports/            EtatFacturationExport ; Feuilles/ (feuille Excel commune : en-tête, formats, totaux)
-  Livewire/           Pages (Dashboard, Clients, Contrats, Formules, Bureaux, Courrier, Centre, Users, Profile, Portal)
+  Exports/            EtatFacturationExport, JournalCaisseExport, EffetsExport ;
+                      Feuilles/ (feuille Excel commune : en-tête, formats, totaux)
+  Livewire/           Pages (Dashboard, Clients, Contrats, Formules, Bureaux, Courrier, Factures, Devis,
+                      Tresorerie/ (journal, chèques et traites), Rapprochement/ (import, relevé), Centre, Users…)
     Forms/            Formulaires Livewire (validation + enregistrement)
     Concerns/         Comportements partagés (tri sécurisé)
   Models/             User, Centre (ligne unique), Filiale, Formule, Client, Contrat, Bureau, Occupation, Courrier,
-                      Facture (+ lignes, immuable), Devis (+ lignes), Reglement, Avoir
+                      Facture (+ lignes, immuable), Devis (+ lignes), Reglement, Avoir, ReleveImporte, ReleveLigne
   Services/           Reservations (sans chevauchement, verrouillage), ComptesClients (série 411),
                       Numerotation (FA-/DV-/AV-AAAA-NNNN, sans trou ni doublon), EtatFacturation,
-                      Documents/ (PdfRenderer, WordPiece, WordActe, WordWriter)
+                      Documents/ (PdfRenderer, WordPiece, WordActe, WordWriter), Tresorerie (journal, effets),
+                      Rapprochement/ (LecteurReleve : .xlsx/.xls/.csv/collage ; Rapprochement : score, validation)
   Actions/            CreerClient, SupprimerClient, RenouvelerContrat, ModifierContrat, EnregistrerCourrier…
     Facturation/      EmettreFacture, FacturerAbonnements, EnregistrerReglement, SupprimerReglement,
                       EmettreAvoir, CreerDevis, ConvertirDevis, SupprimerDevis
@@ -114,6 +117,7 @@ docs/
   DECISIONS.md        Choix techniques et hypothèses
   prototype/          Prototype HTML de référence
   screens/            Captures des pages clés
+tests/fixtures/       Relevé bancaire d'exemple (.xlsx et .csv) pour les tests du rapprochement
 ```
 
 ### Règles transverses
@@ -122,6 +126,6 @@ docs/
 - **Numérotation** : table `document_sequences` verrouillée ligne par ligne dans la transaction d'émission.
 - **Factures émises immuables** : seules les colonnes de suivi (statut, montant réglé) changent ; une correction passe par un avoir.
 - **Autorisations** : middleware de route + policy dans chaque composant.
-- **Audit** : connexions, invitations, rôles, paramètres, factures, devis, règlements et téléchargements de documents sont tracés dans `activity_log`.
+- **Audit** : connexions, invitations, rôles, paramètres, factures, devis, règlements, encaissements rapprochés, imports de relevés, exports et téléchargements de documents sont tracés dans `activity_log`.
 - **Documents** : l'aperçu à l'écran, l'impression, le PDF et le Word partagent les mêmes données (`App\Support\Documents`, `App\Support\Actes`) ; les textes du contrat et de l'attestation se modifient dans `resources/views/documents/actes/`.
 - **Données affichées** en français : dates `jj/mm/aaaa`, montants `1 234,567 TND`, fuseau Africa/Tunis.

@@ -15,6 +15,9 @@ return [
         'mail_hint' => 'Lettres, recommandés et colis à l’accueil.',
         'renew' => 'Contrats à renouveler',
         'renew_hint' => 'Arrivent à échéance dans les 30 jours.',
+        'effects' => 'Chèques et traites à encaisser',
+        'effects_hint' => '{0} Rien en attente de dépôt.|{1} 1 effet en attente de dépôt.|[2,*] :count effets en attente de dépôt.',
+        'effects_late' => '{1} :nombre en attente, dont 1 en retard (:montant).|[2,*] :nombre en attente, dont :count en retard (:montant).',
         'unpaid_late' => '{1} Dont 1 facture en retard.|[2,*] Dont :count factures en retard.',
     ],
     'to_pay' => [

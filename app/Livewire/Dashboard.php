@@ -15,6 +15,7 @@ use App\Models\Facture;
 use App\Models\Formule;
 use App\Models\Occupation;
 use App\Models\User;
+use App\Services\Tresorerie;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -124,6 +125,7 @@ class Dashboard extends Component
             'kpi' => $this->indicateurs(),
             'facturation' => $voitFactures ? $this->facturation() : null,
             'aRegler' => $voitFactures ? $this->aRegler() : null,
+            'effets' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->indicateurs() : null,
             'user' => $user,
             'centre' => $centre,
             'steps' => $steps,

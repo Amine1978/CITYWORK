@@ -18,6 +18,10 @@ use App\Livewire\Factures\FactureShow;
 use App\Livewire\Formules\FormuleIndex;
 use App\Livewire\Portal\PortalHome;
 use App\Livewire\Profile\ProfilePage;
+use App\Livewire\Rapprochement\RapprochementIndex;
+use App\Livewire\Rapprochement\ReleveShow;
+use App\Livewire\Tresorerie\EffetsIndex;
+use App\Livewire\Tresorerie\JournalCaisse;
 use App\Livewire\Users\UserIndex;
 use Illuminate\Support\Facades\Route;
 
@@ -99,6 +103,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('type', ['contrat', 'attestation'])
             ->whereIn('format', ['pdf', 'docx'])
             ->name('contrats.download');
+
+        // Trésorerie.
+        Route::get('/tresorerie/journal', JournalCaisse::class)
+            ->middleware('permission:'.Permission::JournauxVoir->value)
+            ->name('journal.index');
+        Route::get('/tresorerie/cheques-traites', EffetsIndex::class)
+            ->middleware('permission:'.Permission::JournauxVoir->value)
+            ->name('effets.index');
+        Route::get('/tresorerie/rapprochement', RapprochementIndex::class)
+            ->middleware('permission:'.Permission::RapprochementGerer->value)
+            ->name('rapprochement.index');
+        Route::get('/tresorerie/rapprochement/{releve}', ReleveShow::class)
+            ->middleware('permission:'.Permission::RapprochementGerer->value)
+            ->name('rapprochement.show');
 
         Route::get('/parametres/centre', EditCentre::class)
             ->middleware('permission:'.Permission::ParametresGerer->value)

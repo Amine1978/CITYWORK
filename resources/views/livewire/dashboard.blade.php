@@ -31,6 +31,13 @@
                     :hint="$facturation['retard'] ? trans_choice('dashboard.kpi.unpaid_late', $facturation['retard'], ['count' => $facturation['retard']]) : trans_choice('factures.kpi.rest_hint', $facturation['ouvertes'], ['count' => $facturation['ouvertes']])"
                     :href="route('factures.index', ['statut' => $facturation['retard'] ? 'retard' : 'ouvertes'])" />
             @endif
+            @if ($effets)
+                <x-ui.stat :label="__('dashboard.kpi.effects')" :value="$effets['montant']->format()" icon="credit-card" :tone="$effets['retard'] > 0 ? 'danger' : 'amber'" class="sm:col-span-2"
+                    :hint="$effets['retard'] > 0
+                        ? trans_choice('dashboard.kpi.effects_late', $effets['retard'], ['count' => $effets['retard'], 'nombre' => $effets['nombre'], 'montant' => $effets['montant_retard']->format()])
+                        : trans_choice('dashboard.kpi.effects_hint', $effets['nombre'], ['count' => $effets['nombre']])"
+                    :href="route('effets.index', $effets['retard'] > 0 ? ['etat' => 'retard'] : [])" />
+            @endif
 
             @if ($aRegler !== null)
                 <x-ui.card :title="__('dashboard.to_pay.title')" :description="__('dashboard.to_pay.description')" :padding="false" class="sm:col-span-2">

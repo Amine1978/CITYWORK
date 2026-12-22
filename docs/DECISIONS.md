@@ -259,3 +259,93 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
   - mode sombre, tablette de l'accueil ;
   - rendus des PDF réels et aperçu de l'état Excel.
 - Le rendu des fichiers Word a été vérifié par leur structure (XML valide, relecture par PhpWord, contenu). Il n'a pas été ouvert dans Microsoft Word sur ce poste : à contrôler à la recette.
+
+
+## Phase 5 — Trésorerie (22/12/2026)
+
+### Journal de caisse
+
+- Liste des règlements dont la **date de règlement** tombe dans la période (le mois en cours par défaut ; raccourcis aujourd'hui, ce mois, mois précédent, cette année), filtrables par mode et par recherche (référence, n°, banque, facture, client).
+- Les totaux par mode sont calculés en SQL, en millimes. Les six modes s'affichent toujours, ceux sans règlement à zéro. Un clic sur un mode filtre le détail.
+- Export Excel (admin et comptable) :
+  - feuille **Journal** : date, mode, référence, n°, banque, échéance, facture, client, **compte comptable**, montant, encaissé le, origine (saisie ou relevé), plus une ligne de total ;
+  - feuille **Par mode** : nombre et total par mode ;
+  - l'export suit le mode filtré.
+- L'export réutilise la feuille Excel commune de la phase 4. Chaque export est tracé dans le journal d'audit.
+
+### Chèques et traites à encaisser
+
+- **Effet à encaisser** : un règlement par chèque ou par traite qui n'est pas encore rapproché (`rapproche_le` vide). Les autres modes sont considérés comme encaissés dès leur saisie.
+- **Retard** :
+  - un chèque est en retard N jours après sa réception, N étant le délai de la fiche du centre (10 par défaut, déjà réglable depuis la phase 1) ;
+  - une traite est en retard une fois son échéance passée (à défaut d'échéance, la date de réception sert de repère) ;
+  - le filtre « en retard » est fait en SQL, comme les indicateurs.
+- **« Marquer encaissé »** (admin et comptable) : une fenêtre demande la date de crédit en banque. Cette date ne peut ni précéder la réception ni dépasser aujourd'hui. L'encaissement remplit `rapproche_le`, comme le rapprochement : un effet encaissé à la main ne sera donc plus proposé au rapprochement.
+- Indicateurs (total, retards, nombre de chèques, nombre de traites), export Excel des effets filtrés, et tuile sur le tableau de bord : montant en attente et nombre en retard, avec un lien vers les effets en retard.
+
+### Rapprochement bancaire
+
+- **Lecture du relevé** (`LecteurReleve`) :
+  - formats .xlsx, .xls, .csv (séparateur `;` ou `,` détecté, encodage deviné), et collage de lignes `date;libellé;montant[;référence;compte]` ;
+  - la ligne d'en-tête est cherchée dans les 15 premières lignes, sans tenir compte des accents, de la casse ni de la ponctuation ; un titre peut donc la précéder ;
+  - les dates peuvent être des dates Excel ou du texte (jj/mm/aaaa, aaaa-mm-jj…) ;
+  - les montants sont convertis en millimes : `round(valeur × 1000)` pour une valeur numérique d'Excel, lecture exacte pour un texte (`Money::parse`) ;
+  - une date ou un montant illisible arrête l'import avec le numéro de la ligne ; rien n'est enregistré à moitié.
+- **Filtres** :
+  - seuls les crédits dont le COMPTE commence par `411` sont retenus ;
+  - les débits et les autres comptes sont comptés et affichés ;
+  - les lignes sans date ni compte (solde, report, sous-total) sont ignorées sans être comptées ;
+  - dans un collage, un montant négatif est un débit.
+- **Mode détecté** : CHQ, CHEQ ou CHEQUE(S) en mot entier → chèque ; EFFET(S) ou TRAITE(S) → traite ; sinon virement. Les accents ne comptent pas ; « CHQUAREF » ne compte pas comme un chèque.
+- **Chèque ou traite déjà saisi** : même mode, même numéro (espaces et zéros de tête ignorés : `0004521` = `4521`), même montant, et pas encore encaissé ⇒ le règlement est marqué « rapproché le » à la date du relevé, **sans nouveau règlement**. C'est tracé dans l'audit.
+- **Score** (factures ouvertes dont le reste couvre le montant) :
+  - points : numéro de facture dans le libellé +5 (aussi reconnu sans tirets), COMPTE égal au compte d'un client +4, montant égal au reste +3, mot de 4 lettres ou plus du nom du client +2 ;
+  - quand le COMPTE est celui d'un client, la recherche se limite à ses factures ;
+  - seuil : 3 points ; à égalité, la facture à l'échéance la plus ancienne.
+  - Le détail du score est enregistré et affiché (« N° de facture +5 », etc.).
+  - Dans un même relevé, les montants déjà proposés sont déduits du reste : on ne propose pas deux fois une facture au-delà de ce qu'il en reste.
+- **Doublons** : empreinte date + montant + référence (ou libellé si la ligne n'a pas de référence), comparée aux relevés précédents et aux lignes du même fichier. Une ligne doublon n'est pas traitée, mais peut être remise à traiter.
+- **Validation** :
+  - ligne par ligne ou « valider toutes les suggestions » ;
+  - le règlement est créé par l'action `EnregistrerReglement` de la phase 3 : facture verrouillée, jamais plus que le reste ;
+  - il garde le mode détecté et la date du relevé, avec `source = releve` ;
+  - il est encaissé d'office (`rapproche_le` = date du relevé), puisque la banque l'a crédité ;
+  - pour un chèque ou une traite, le numéro est la Réf. valeur ;
+  - une validation qui échoue (reste insuffisant depuis l'import, facture annulée) laisse la ligne à traiter et le signale.
+- L'utilisateur peut **changer la facture** (fenêtre listant les factures possibles, les plus probables en premier, avec recherche), retirer la proposition, **ignorer** une ligne ou la remettre à traiter.
+- Tables `releves_importes` (fichier, format, lignes lues, débits et autres comptes écartés, période) et `releve_lignes` (traçabilité : ligne d'origine, statut, facture, score, règlement, qui et quand).
+- Fichier envoyé : 5 Mo au plus, extension contrôlée. Il est lu depuis une copie temporaire, puis supprimé : seules les lignes retenues sont conservées.
+- Relevé d'exemple : `tests/fixtures/releve-exemple.xlsx`, au format réel avec un titre avant l'en-tête et une ligne de solde, plus sa copie `.csv`. Il couvre :
+  - un chèque à rapprocher avec zéros de tête ;
+  - un virement citant la facture ;
+  - un versement reconnu au seul compte ;
+  - une traite ;
+  - un débit, un autre compte, un doublon et un crédit inconnu.
+- La démonstration (`TresorerieSeeder`) importe un relevé construit sur les données existantes. Elle ajoute aussi un chèque récent et une traite non échue, pour montrer les deux états des effets.
+
+### Droits
+
+- Admin et comptable : journal, effets, rapprochement, exports. L'accueil n'y a pas accès (menu masqué, routes en 403).
+
+### Qualité à la fin de la phase 5
+
+- **Pest : 277 tests verts** (32 nouveaux), notamment :
+  - lecture du relevé (.xlsx et .csv identiques, filtre 411, débits et autres comptes, colonnes manquantes, lignes collées, dates invalides) ;
+  - détection du mode ;
+  - chèque rapproché sans nouveau règlement (zéros de tête), et non rapproché si le montant diffère ;
+  - scores, seuil, plafond du reste, restriction au compte, numéro sans tirets ;
+  - doublons dans un fichier et entre imports ;
+  - validation groupée (mode, date, source, encaissement, statuts) ;
+  - changement de facture et refus au-delà du reste ; ignorer puis rétablir ;
+  - journal : totaux par mode, filtres, export avec le compte client ;
+  - effets : retards chèque et traite, délai réglable, « Marquer encaissé » avec contrôle de la date, export, tuile du tableau de bord ;
+  - import depuis la page (envoi de fichier) et erreurs ;
+  - droits par rôle ;
+  - **parcours complet** du critère d'acceptation : client avec bureau, facture du mois, chèque, relevé, facture payée et chèque rapproché, état de facturation.
+- **Pint : propre. Larastan niveau 6 : 0 erreur.** Migrations rejouées (`migrate:fresh --seed`).
+- Captures 59 à 69 dans `docs/screens/` :
+  - journal de caisse, chèques et traites, fenêtre « Marquer encaissé » ;
+  - import du relevé (fichier et collage), lignes du relevé et choix de la facture ;
+  - tableau de bord, mode sombre, tablette du comptable.
+- **Tests et horloge simulée** : l'envoi de fichier simulé par Livewire perd le contenu du fichier quand le test avance l'horloge. Ces tests envoient donc le fichier à l'heure réelle, puis reviennent à la date du scénario.
+- **Échec isolé** : un test de numérotation d'abonnement a échoué une fois sur une exécution complète (FA-2027-0002 attendu 0001). Il n'a pas été reproduit sur trois exécutions complètes suivantes ; à surveiller.
