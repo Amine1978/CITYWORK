@@ -26,6 +26,9 @@
             </div>
         </dl>
         <p class="mt-3 text-xs text-ink-muted dark:text-slate-400">{{ __('contrats.renew_invoices_hint') }}</p>
+        @can('create', \App\Models\Facture::class)
+            @include('livewire.factures.partials.facturer-maintenant', ['mois' => $this->renewMois(), 'model' => 'renewFacturer', 'jusqua' => 'renewJusqua', 'actif' => $renewFacturer])
+        @endcan
     @endif
     <x-slot:footer>
         <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>

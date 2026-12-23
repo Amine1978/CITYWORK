@@ -11,6 +11,7 @@ use App\Enums\Role;
 use App\Enums\StatutCourrier;
 use App\Exceptions\BureauIndisponible;
 use App\Livewire\Concerns\Toasts;
+use App\Livewire\Concerns\WithFacturationAvance;
 use App\Livewire\Concerns\WithRenouvellement;
 use App\Livewire\Concerns\WithSignatureContrat;
 use App\Livewire\Forms\ClientForm;
@@ -41,7 +42,7 @@ use Livewire\Component;
  */
 class ClientShow extends Component
 {
-    use Toasts, WithRenouvellement, WithSignatureContrat;
+    use Toasts, WithFacturationAvance, WithRenouvellement, WithSignatureContrat;
 
     public Client $client;
 
@@ -274,7 +275,7 @@ class ClientShow extends Component
         $mois = CarbonImmutable::today();
 
         if (! $this->aFacturer) {
-            $existante = $this->client->factures()->where('mois_actif', $mois->format('Y-m'))->first();
+            $existante = app(FacturerAbonnements::class)->pieceDuMois($this->client, $mois);
             $this->toast('info', $existante
                 ? __('factures.bill_client_done', ['client' => $this->client->raison_sociale, 'mois' => $mois->translatedFormat('F Y'), 'numero' => $existante->numero])
                 : __('factures.bill_client_none', ['client' => $this->client->raison_sociale, 'mois' => $mois->translatedFormat('F Y')]));

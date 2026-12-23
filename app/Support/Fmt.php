@@ -38,4 +38,14 @@ final class Fmt
 
         return ($amount instanceof Money ? $amount : Money::ofMillimes($amount))->format($withCurrency);
     }
+
+    /**
+     * « 2027-03 » → « Mars 2027 ».
+     */
+    public static function mois(string $mois): string
+    {
+        $date = Carbon::createFromFormat('!Y-m', $mois);
+
+        return $date ? ucfirst($date->translatedFormat('F Y')) : $mois;
+    }
 }

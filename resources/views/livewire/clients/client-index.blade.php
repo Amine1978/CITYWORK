@@ -121,6 +121,9 @@
                         </div>
                     @else
                         @include('livewire.clients.partials.contrat-fields', ['formules' => $this->formules, 'bureauxLibres' => $this->bureauxLibres, 'contrat' => $contrat])
+                        @if ($canBill)
+                            @include('livewire.factures.partials.facturer-maintenant', ['mois' => $this->moisContrat, 'model' => 'facturerMaintenant', 'jusqua' => 'facturerJusqua', 'actif' => $facturerMaintenant])
+                        @endif
                     @endif
                 </section>
             </form>

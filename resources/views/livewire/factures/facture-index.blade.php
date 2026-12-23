@@ -93,7 +93,7 @@
                     <p class="text-xs text-ink-muted dark:text-slate-400">
                         {{ match ($f->type) {
                             \App\Enums\TypeFacture::Devis => __('factures.from_quote', ['numero' => $f->devis?->numero]),
-                            \App\Enums\TypeFacture::Abonnement => __('factures.subscription_month', ['mois' => $f->mois]),
+                            \App\Enums\TypeFacture::Abonnement => __('factures.subscription_month', ['mois' => $f->moisLabel()]),
                             default => $f->type->label(),
                         } }}@if ($f->vientDUnMemoire()) · {{ $f->memoire_numero }}@endif
                     </p>

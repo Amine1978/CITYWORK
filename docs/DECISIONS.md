@@ -693,3 +693,17 @@ Choix validés :
 - **Tableau de bord** : « Facturé du mois » et les compteurs de la liste comptent toutes les pièces émises (mémoires compris), comme indicateur d'activité. Le chiffre d'affaires comptable reste celui de l'état de facturation.
 - Tests : `tests/Feature/Facturation/MemoireReglementTest.php` (7). Captures 111 à 115.
 
+## Après la phase 6 — Facturation à l'avance (23/12/2026)
+
+Choix validés :
+- une seule pièce pour plusieurs mois, avec une ligne par mois ;
+- la facturation est proposée à tout moment (fiche client, liste des contrats, bouton de chaque réservation de salle) et à la création (nouveau client, renouvellement, réservation de salle) ;
+- une réservation de salle facturée ne s'annule qu'après correction de la pièce (règle existante).
+
+- **Table `facture_mois`** (facture, client, mois, mois_actif ; index unique client + mois_actif). Elle remplace `factures.mois_actif` comme référence de l'unicité « une pièce d'abonnement par client et par mois », que la pièce couvre un mois ou plusieurs. La migration reprend les pièces existantes. `factures.mois` et `mois_fin` donnent le premier et le dernier mois, affichés « 2027-04 → 2027-06 » dans les listes et l'état de facturation. `factures.mois_actif` (premier mois) et son index sont conservés.
+- **`FacturerAbonnements::facturerPeriode()`** vérifie que les mois sont dans le contrat, puis, dans la transaction, qu'aucun n'est déjà couvert : `lockForUpdate`, et l'index unique en dernier rempart. Un refus lève `MoisDejaFactures`, qui nomme les mois. `facturer()` (un mois) passe par la même méthode. Le libellé des lignes et le prix (prix mensuel effectif) sont inchangés.
+- **Annulation** : `Facture::libererMois()` vide `mois_actif` sur la pièce et sur tous ses mois (avoir ou annulation d'un mémoire).
+- **Création et renouvellement** : la pièce est émise dans la même transaction que le client. Au renouvellement, elle est émise après le nouveau contrat : un refus est signalé sans annuler le renouvellement.
+- **Salles** : la case « Facturer maintenant » appelle `SallesReunion::facturer()` sur le premier jour payant, ce qui facture toute la période.
+- Tests : `tests/Feature/Facturation/FacturationAvanceTest.php` (6). Le test d'unicité d'abonnement attend désormais `MoisDejaFactures`, et l'index unique de `facture_mois` est vérifié. Captures 116 à 118.
+

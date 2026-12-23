@@ -124,7 +124,7 @@ final class EtatFacturation
     private function periode(Facture $f): string
     {
         if ($f->mois) {
-            return $f->mois;
+            return $f->moisLabel();
         }
         if ($f->periode_du && $f->periode_au) {
             return $f->periode_du->format('d/m/Y').' – '.$f->periode_au->format('d/m/Y');

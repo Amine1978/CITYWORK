@@ -104,6 +104,7 @@ return [
     'cancelled' => 'Réservation annulée',
     'invoice' => 'Facturer',
     'invoiced' => 'Émis : :titre',
+    'invoice_now_hint' => 'Émet la pièce (mémoire de règlement ou facture, selon le réglage) dès maintenant, même pour une date future.',
     'invoice_all' => 'Facturer les réservations passées',
     'invoice_all_confirm' => 'Émettre une pièce (mémoire de règlement ou facture, selon le réglage) pour chaque réservation payante passée ou du jour, pas encore facturée ?',
     'invoiced_all' => '{1} 1 pièce émise|[2,*] :count pièces émises',

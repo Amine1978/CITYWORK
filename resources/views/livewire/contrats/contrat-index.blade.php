@@ -86,6 +86,9 @@
                 <x-ui.td align="right" class="whitespace-nowrap">
                     <div class="inline-flex items-center gap-1">
                     @include('livewire.contrats.partials.documents-menu', ['contrat' => $contrat, 'compact' => true])
+                    @if ($canBill && $contrat->date_fin->gte(today()->startOfMonth()))
+                        <x-ui.button variant="ghost" size="sm" icon="calendar-days" wire:click="confirmAvance({{ $contrat->id }})" :title="__('factures.avance.button')" :aria-label="__('factures.avance.button')" />
+                    @endif
                     @can('renew', $contrat)
                         <x-ui.button :variant="in_array($contrat->etat(), [\App\Enums\EtatContrat::BientotExpire, \App\Enums\EtatContrat::Expire], true) ? 'primary' : 'soft'" size="sm" icon="arrow-path" wire:click="confirmRenew({{ $contrat->id }})">
                             {{ __('contrats.renew_short') }}@if ($contrat->formule->majoration > 0) <span class="opacity-80">+{{ $contrat->formule->majorationLabel() }}</span>@endif
@@ -104,5 +107,8 @@
     </x-ui.table>
 
     @include('livewire.contrats.partials.renew-modal')
+    @if ($canBill)
+        @include('livewire.factures.partials.avance-modal')
+    @endif
     @include('livewire.contrats.partials.signature-modal')
 </div>

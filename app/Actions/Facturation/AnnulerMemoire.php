@@ -29,7 +29,7 @@ class AnnulerMemoire
             }
 
             $f->statut = StatutFacture::Annulee;
-            $f->mois_actif = null;
+            $f->libererMois();
             $f->motif_annulation = $motif;
             $f->save();
 

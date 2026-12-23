@@ -8,12 +8,14 @@ use App\Enums\Role;
 use App\Enums\StatutFacture;
 use App\Enums\TypeFacture;
 use App\Exceptions\FactureImmuable;
+use App\Exceptions\MoisDejaFactures;
 use App\Livewire\Clients\ClientShow;
 use App\Livewire\Factures\FactureIndex;
 use App\Models\Centre;
 use App\Models\Client;
 use App\Models\Contrat;
 use App\Models\Facture;
+use App\Models\FactureMois;
 use App\Models\Formule;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -72,7 +74,10 @@ it('protège l’unicité du mois au niveau de la base', function () {
     $c = contratMars($this->dom);
     $this->action->facturer($c, $this->mars);
 
-    expect(fn () => $this->action->facturer($c, $this->mars))->toThrow(UniqueConstraintViolationException::class);
+    // Refus explicite avant l'émission, et l'index unique en dernier rempart.
+    expect(fn () => $this->action->facturer($c, $this->mars))->toThrow(MoisDejaFactures::class)
+        ->and(fn () => FactureMois::query()->create(['facture_id' => Facture::query()->value('id'), 'client_id' => $c->client_id, 'mois' => '2027-03', 'mois_actif' => '2027-03']))
+        ->toThrow(UniqueConstraintViolationException::class);
     expect(Facture::query()->count())->toBe(1)
         ->and(DB::table('document_sequences')->where('type', 'facture')->where('annee', 2027)->value('dernier_numero'))->toBe(1);
 });

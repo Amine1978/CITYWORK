@@ -66,6 +66,13 @@ cp .env.example .env    # puis DB_HOST=mysql, REDIS_HOST=redis, MAIL_HOST=mailpi
 
 Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL.
 
+## Facturation à l'avance
+
+- **Abonnements (bureaux, domiciliation, coworking)** : « Facturer à l'avance » (fiche client, icône calendrier dans la liste des contrats) émet le jour même une seule pièce pour les mois choisis du contrat, avec une ligne par mois au prix mensuel du contrat. Les mois couverts sont enregistrés dans `facture_mois`, dont l'index unique (client, mois) garantit une seule pièce d'abonnement par client et par mois. La facturation mensuelle ignore ces mois. Un mois déjà facturé ou hors du contrat est refusé avec un message qui le nomme. Une annulation (avoir, ou annulation d'un mémoire) libère tous les mois couverts.
+- **À la création et au renouvellement** : la case « Facturer maintenant » émet la pièce du premier mois du contrat jusqu'au mois choisi.
+- **Salles de réunion** : la case « Facturer maintenant » de la réservation émet la pièce tout de suite, même pour une date future. Le bouton « Facturer » de chaque réservation reste disponible à tout moment.
+- La pièce suit le réglage « Mémoire de règlement avant la facture ».
+
 ## Mémoire de règlement avant la facture
 
 Réglé dans **Fiche du centre → Modèle de facture → Mémoire de règlement avant la facture** (activé par défaut ; `CITYWORK_FACTURATION_MEMOIRE=false` change la valeur par défaut).

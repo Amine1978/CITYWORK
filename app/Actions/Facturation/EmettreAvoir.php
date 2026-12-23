@@ -51,7 +51,7 @@ class EmettreAvoir
             ]);
 
             $facture->statut = StatutFacture::Annulee;
-            $facture->mois_actif = null;
+            $facture->libererMois();
             $facture->save();
 
             return $avoir;

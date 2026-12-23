@@ -29,6 +29,9 @@
             <div class="flex flex-wrap items-center gap-2">
                 @if ($canBill)
                     <x-ui.button variant="secondary" icon="document-currency-euro" wire:click="confirmBill" loading="confirmBill">{{ __('factures.bill_client') }}</x-ui.button>
+                    @if ($avanceId = $this->contrats->where('date_fin', '>=', today()->startOfMonth())->sortByDesc('date_debut')->first()?->id)
+                        <x-ui.button variant="secondary" icon="calendar-days" wire:click="confirmAvance({{ $avanceId }})" loading="confirmAvance">{{ __('factures.avance.button') }}</x-ui.button>
+                    @endif
                 @endif
                 @if ($canEdit)
                     <x-ui.button variant="secondary" icon="pencil-square" wire:click="editClient">{{ __('clients.edit') }}</x-ui.button>
@@ -144,7 +147,7 @@
                                                 <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>@if ($f->estMemoire()) <x-ui.badge color="info">{{ __('factures.memoire.short') }}</x-ui.badge>@endif
                                                 <p class="text-xs text-ink-muted dark:text-slate-400">@date($f->date)</p>
                                             </td>
-                                            <td class="px-3 py-3 text-ink-muted dark:text-slate-400">{{ $f->devis ? __('factures.from_quote', ['numero' => $f->devis->numero]) : __('factures.subscription_month', ['mois' => $f->mois]) }}</td>
+                                            <td class="px-3 py-3 text-ink-muted dark:text-slate-400">{{ $f->devis ? __('factures.from_quote', ['numero' => $f->devis->numero]) : __('factures.subscription_month', ['mois' => $f->moisLabel()]) }}</td>
                                             <td class="px-3 py-3 text-right whitespace-nowrap tabular">@money($f->net)</td>
                                             <td class="px-5 py-3 text-right whitespace-nowrap"><x-ui.badge :color="$f->statutColor()" dot>{{ $f->statutLabel() }}</x-ui.badge></td>
                                         </tr>
@@ -326,6 +329,9 @@
     @endif
 
     @include('livewire.contrats.partials.renew-modal')
+    @if ($canBill)
+        @include('livewire.factures.partials.avance-modal')
+    @endif
     @include('livewire.contrats.partials.signature-modal')
 
     {{-- Facturer ce client --}}

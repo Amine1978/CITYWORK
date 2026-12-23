@@ -3,6 +3,7 @@
 namespace App\Livewire\Clients;
 
 use App\Actions\Clients\CreerClient;
+use App\Actions\Facturation\FacturerAbonnements;
 use App\Exceptions\BureauIndisponible;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Concerns\WithSorting;
@@ -10,12 +11,16 @@ use App\Livewire\Forms\ClientForm;
 use App\Livewire\Forms\ContratForm;
 use App\Models\Bureau;
 use App\Models\Client;
+use App\Models\Facture;
 use App\Models\Formule;
 use App\Services\ComptesClients;
+use Carbon\CarbonImmutable;
+use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -24,6 +29,7 @@ use Livewire\WithPagination;
 
 /**
  * @property-read Collection<int, Formule> $formules
+ * @property-read list<string> $moisContrat
  */
 #[Title('Clients')]
 class ClientIndex extends Component
@@ -43,6 +49,11 @@ class ClientIndex extends Component
     public ClientForm $form;
 
     public ContratForm $contrat;
+
+    /** Facturer à la création : du premier mois du contrat jusqu'à ce mois. */
+    public bool $facturerMaintenant = false;
+
+    public string $facturerJusqua = '';
 
     public bool $showDrawer = false;
 
@@ -107,6 +118,8 @@ class ClientIndex extends Component
         $this->form->blank($comptes->suivant());
         $this->contrat->blank();
         $this->contrat->formule_id = (string) ($this->formules->first()->id ?? '');
+        $this->facturerMaintenant = false;
+        $this->facturerJusqua = '';
         $this->showDrawer = true;
     }
 
@@ -120,23 +133,59 @@ class ClientIndex extends Component
         unset($this->bureauxLibres);
     }
 
-    public function save(CreerClient $creer): void
+    /**
+     * Mois du contrat saisi (pour « Facturer maintenant »).
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function moisContrat(): array
+    {
+        if (! $this->contrat->periodeValide()) {
+            return [];
+        }
+
+        return FacturerAbonnements::moisEntre(CarbonImmutable::parse($this->contrat->date_debut), CarbonImmutable::parse($this->contrat->date_fin));
+    }
+
+    public function save(CreerClient $creer, FacturerAbonnements $facturation): void
     {
         $this->authorize('create', Client::class);
         $this->form->validate();
         $this->contrat->validerTout();
 
+        $facturer = $this->facturerMaintenant && auth()->user()->can('create', Facture::class);
+        $mois = $this->moisContrat;
+        $jusqua = in_array($this->facturerJusqua, $mois, true) ? $this->facturerJusqua : ($mois[0] ?? '');
+        $piece = null;
+
         try {
-            $client = $creer->handle($this->form->payload(), $this->contrat->payload());
+            $client = DB::transaction(function () use ($creer, $facturation, $facturer, $mois, $jusqua, &$piece) {
+                $client = $creer->handle($this->form->payload(), $this->contrat->payload());
+                if ($facturer && $jusqua !== '') {
+                    $contrat = $client->contrats()->with('formule')->latest('id')->firstOrFail();
+                    $piece = $facturation->facturerPeriode($contrat, CarbonImmutable::parse($mois[0].'-01'), CarbonImmutable::parse($jusqua.'-01'));
+                }
+
+                return $client;
+            });
         } catch (BureauIndisponible $e) {
             unset($this->bureauxLibres);
             $this->addError('contrat.bureau_id', $e->getMessage());
 
             return;
+        } catch (DomainException $e) {
+            $this->addError('facturerJusqua', $e->getMessage());
+
+            return;
         }
 
         $this->showDrawer = false;
-        session()->flash('toast', ['type' => 'success', 'title' => __('clients.created'), 'message' => __('clients.created_text', ['compte' => $client->compte_comptable])]);
+        $message = __('clients.created_text', ['compte' => $client->compte_comptable]);
+        if ($piece) {
+            $message .= ' '.__('factures.avance.billed_now', ['numero' => $piece->numero]);
+        }
+        session()->flash('toast', ['type' => 'success', 'title' => __('clients.created'), 'message' => $message]);
         $this->redirectRoute('clients.show', $client, navigate: false);
     }
 
@@ -144,6 +193,7 @@ class ClientIndex extends Component
     {
         return view('livewire.clients.client-index', [
             'canManage' => auth()->user()->can('create', Client::class),
+            'canBill' => auth()->user()->can('create', Facture::class),
         ]);
     }
 }

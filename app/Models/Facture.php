@@ -41,6 +41,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property CarbonImmutable|null $periode_du
  * @property CarbonImmutable|null $periode_au
  * @property string|null $mois
+ * @property string|null $mois_fin
  * @property string|null $mois_actif
  * @property int $taux_tva
  * @property Money $total_ht
@@ -68,7 +69,7 @@ class Facture extends Model
 
     protected $fillable = [
         'numero', 'nature', 'memoire_numero', 'memoire_date', 'motif_annulation', 'type', 'client_id', 'contrat_id', 'devis_id', 'date', 'echeance',
-        'periode_du', 'periode_au', 'mois', 'mois_actif', 'taux_tva', 'total_ht', 'tva',
+        'periode_du', 'periode_au', 'mois', 'mois_fin', 'mois_actif', 'taux_tva', 'total_ht', 'tva',
         'timbre', 'net', 'montant_regle', 'statut', 'modele', 'client_snapshot',
         'centre_snapshot', 'cree_par',
     ];
@@ -145,6 +146,39 @@ class Facture extends Model
     public function lignes(): HasMany
     {
         return $this->hasMany(FactureLigne::class)->orderBy('position');
+    }
+
+    /**
+     * Mois d'abonnement couverts (un seul, ou plusieurs si facturé à l'avance).
+     *
+     * @return HasMany<FactureMois, $this>
+     */
+    public function moisCouverts(): HasMany
+    {
+        return $this->hasMany(FactureMois::class)->orderBy('mois');
+    }
+
+    /**
+     * « 2027-03 » ou « 2027-03 → 2027-05 ».
+     */
+    public function moisLabel(): string
+    {
+        if ($this->mois === null) {
+            return '';
+        }
+
+        return $this->mois_fin !== null && $this->mois_fin !== $this->mois
+            ? __('factures.avance.months_range', ['du' => $this->mois, 'au' => $this->mois_fin])
+            : $this->mois;
+    }
+
+    /**
+     * Libère les mois couverts (annulation) : ils redeviennent facturables.
+     */
+    public function libererMois(): void
+    {
+        $this->mois_actif = null;
+        $this->moisCouverts()->update(['mois_actif' => null]);
     }
 
     /**

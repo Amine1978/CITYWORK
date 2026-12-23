@@ -68,6 +68,9 @@ class SalleIndex extends Component
 
     public bool $weekEnd = false;
 
+    /** Émettre la pièce dès la réservation (réservation future comprise). */
+    public bool $facturerMaintenant = false;
+
     public string $client_id = '';
 
     public bool $passager = false;
@@ -144,7 +147,7 @@ class SalleIndex extends Component
     {
         $this->authorize('create', ReservationSalle::class);
         $this->resetValidation();
-        $this->reset(['client_id', 'passager', 'nouveau', 'objet', 'participants', 'periode', 'weekEnd']);
+        $this->reset(['client_id', 'passager', 'nouveau', 'objet', 'participants', 'periode', 'weekEnd', 'facturerMaintenant']);
         $actives = $this->salles->where('active', true);
         $premiere = $actives->first();
         $this->salle_id = (string) ($salleId ?? ($premiere !== null ? $premiere->id : ''));
@@ -274,18 +277,33 @@ class SalleIndex extends Component
             return;
         }
 
+        $piece = null;
+        // Le premier jour payant porte la facturation de toute la période.
+        $premiere = $resa->first(fn (ReservationSalle $r) => $r->estAFacturer());
+        if ($this->facturerMaintenant && $premiere && auth()->user()->can('facturer', $premiere)) {
+            try {
+                $piece = $service->facturer($premiere);
+            } catch (DomainException $e) {
+                $this->toast('error', __('salles.invoice'), $e->getMessage());
+            }
+        }
+
         $this->showDrawer = false;
         $this->semaine = $this->lundi($this->date)->toDateString();
         unset($this->clients);
         $premier = $resa->first();
         $total = Money::ofMillimes((int) $resa->sum(fn (ReservationSalle $r) => $r->montant_ht->millimes));
         $montant = $total->isZero() ? __('salles.included') : $total->format().' HT';
-        $this->toast('success', __('salles.booked'), $resa->count() > 1
+        $texte = $resa->count() > 1
             ? __('salles.booked_period_text', [
                 'salle' => $salle->nom, 'du' => Fmt::date($premier->date), 'au' => Fmt::date($resa->last()->date),
                 'creneau' => mb_strtolower($premier->creneau->label()), 'jours' => trans_choice('salles.days', $resa->count(), ['count' => $resa->count()]), 'montant' => $montant,
             ])
-            : __('salles.booked_text', ['salle' => $salle->nom, 'date' => Fmt::date($premier->date), 'creneau' => mb_strtolower($premier->creneau->label()), 'montant' => $montant]));
+            : __('salles.booked_text', ['salle' => $salle->nom, 'date' => Fmt::date($premier->date), 'creneau' => mb_strtolower($premier->creneau->label()), 'montant' => $montant]);
+        if ($piece) {
+            $texte .= ' '.__('salles.invoiced', ['titre' => $piece->titre()]);
+        }
+        $this->toast('success', __('salles.booked'), $texte);
     }
 
     // ----- Annulation et facturation -----

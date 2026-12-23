@@ -355,6 +355,9 @@
                         <span class="tabular">{{ $apercu['montant']->isZero() ? __('salles.included') : $apercu['montant']->format().' HT' }}</span>
                     </div>
                 </div>
+                @if ($peutFacturer && ! $apercu['montant']->isZero())
+                    <x-ui.checkbox id="resa-facturer" wire:model="facturerMaintenant" :label="__('factures.avance.now')" :description="__('salles.invoice_now_hint')" />
+                @endif
             @endif
         </form>
         <x-slot:footer>

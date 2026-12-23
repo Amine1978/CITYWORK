@@ -4,11 +4,13 @@ namespace App\Livewire\Contrats;
 
 use App\Enums\StatutContrat;
 use App\Livewire\Concerns\Toasts;
+use App\Livewire\Concerns\WithFacturationAvance;
 use App\Livewire\Concerns\WithRenouvellement;
 use App\Livewire\Concerns\WithSignatureContrat;
 use App\Livewire\Concerns\WithSorting;
 use App\Models\Client;
 use App\Models\Contrat;
+use App\Models\Facture;
 use App\Models\Formule;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -26,7 +28,7 @@ use Livewire\WithPagination;
 #[Title('Contrats')]
 class ContratIndex extends Component
 {
-    use Toasts, WithPagination, WithRenouvellement, WithSignatureContrat, WithSorting;
+    use Toasts, WithFacturationAvance, WithPagination, WithRenouvellement, WithSignatureContrat, WithSorting;
 
     public const VUES = ['en_cours', 'a_renouveler', 'expires', 'a_venir', 'historique', 'tous'];
 
@@ -138,6 +140,8 @@ class ContratIndex extends Component
 
     public function render(): View
     {
-        return view('livewire.contrats.contrat-index');
+        return view('livewire.contrats.contrat-index', [
+            'canBill' => auth()->user()->can('create', Facture::class),
+        ]);
     }
 }
