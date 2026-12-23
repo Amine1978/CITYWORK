@@ -17,6 +17,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property array<string, string>|null $charte primaire, secondaire, accent (hex)
  * @property array<string, mixed>|null $comptabilite comptes, journaux, comptes_attente
  * @property string|null $signature_representant chemin de l'image (disque privé)
+ * @property bool|null $avis_automatique envoi automatique des avis d'échéance (null : réglage par défaut)
+ * @property int|null $avis_jours_avant jours avant le mois où partent les avis (null : réglage par défaut)
  * @property bool|null $facturation_memoire mémoire de règlement avant la facture (null : réglage par défaut)
  */
 class Centre extends Model
@@ -27,7 +29,7 @@ class Centre extends Model
 
     protected $fillable = [
         'nom', 'representant_legal', 'matricule_fiscal', 'adresse', 'telephone', 'email',
-        'horaires', 'modele_facture', 'facturation_memoire', 'cheque_retard_jours', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite', 'signature_representant',
+        'horaires', 'modele_facture', 'facturation_memoire', 'cheque_retard_jours', 'avis_automatique', 'avis_jours_avant', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite', 'signature_representant',
     ];
 
     protected $attributes = [
@@ -42,6 +44,8 @@ class Centre extends Model
             'charte' => 'array',
             'comptabilite' => 'array',
             'cheque_retard_jours' => 'integer',
+            'avis_automatique' => 'boolean',
+            'avis_jours_avant' => 'integer',
             'facturation_memoire' => 'boolean',
         ];
     }
@@ -49,6 +53,18 @@ class Centre extends Model
     /**
      * Les pièces de vente commencent-elles par un mémoire de règlement ?
      */
+    /** Envoi automatique des avis d'échéance (null : réglage par défaut). */
+    public function avisAutomatique(): bool
+    {
+        return $this->avis_automatique ?? (bool) config('citywork.avis.automatique');
+    }
+
+    /** Nombre de jours avant le mois d'abonnement où partent les avis d'échéance. */
+    public function avisJoursAvant(): int
+    {
+        return max(1, $this->avis_jours_avant ?? (int) config('citywork.avis.jours_avant'));
+    }
+
     public function facturationParMemoire(): bool
     {
         return $this->facturation_memoire ?? (bool) config('citywork.facturation.memoire');

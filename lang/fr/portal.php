@@ -9,6 +9,7 @@ return [
         'home' => 'Accueil',
         'factures' => 'Factures',
         'devis' => 'Devis',
+        'avis' => 'Avis d’échéance',
         'salles' => 'Salles',
     ],
     'not_linked_title' => 'Compte non rattaché',

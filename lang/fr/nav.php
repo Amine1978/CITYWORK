@@ -17,6 +17,7 @@ return [
     'courrier.index' => 'Courrier',
     'factures.index' => 'Factures',
     'devis.index' => 'Devis',
+    'avis.index' => 'Avis d’échéance',
     'elfatoora.index' => 'El Fatoora',
     'relances.index' => 'Relances',
     'journal.index' => 'Journal de caisse',

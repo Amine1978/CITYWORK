@@ -11,6 +11,7 @@ enum TypeDocument: string
     case Devis = 'devis';
     case Avoir = 'avoir';
     case Memoire = 'memoire';
+    case AvisEcheance = 'avis'; // colonne type sur 12 caractères
 
     public function prefixe(): string
     {
@@ -19,6 +20,7 @@ enum TypeDocument: string
             self::Devis => 'DV',
             self::Avoir => 'AV',
             self::Memoire => 'MR',
+            self::AvisEcheance => 'AE',
         };
     }
 }

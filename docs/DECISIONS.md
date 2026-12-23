@@ -748,3 +748,24 @@ Mise en œuvre :
   - une éventuelle homologation de la signature intégrée.
 - Le matricule du centre de démonstration (`1234567/A/M/000`) n'est pas au format TEIF : il faut saisir le vrai matricule sur 13 caractères.
 - Tests : `tests/Feature/ElFatoora` (12).
+
+## Après la phase 6 — Avis d'échéance (24/12/2026)
+
+Choix validés :
+- **nature** : appel du montant avant la période, document non comptable (ni facture ni mémoire, pas de règlement) ;
+- **émission** : par lot et envoi automatique par e-mail N jours avant le mois ;
+- **numérotation** : `AE-AAAA-NNNN`.
+
+Mise en œuvre :
+- Table `avis_echeance` : montants et coordonnées figés comme sur une facture, `cle_active` unique (client:mois) vidée à l'annulation. Compteur `document_sequences` de type `avis` (colonne sur 12 caractères).
+- **Service** `AvisEcheances` :
+  - `aEmettre` reprend la sélection de « Facturer les abonnements » (un contrat par client, mois non couvert par `facture_mois`) et exclut les clients déjà avisés ;
+  - `emettre` contrôle sous verrou que le mois n'est ni facturé ni avisé ;
+  - la période est ramenée aux bornes du contrat, le montant est le mois plein, comme la facture qui suivra.
+- **Échéance** : 1er du mois si l'avis est émis avant, sinon date d'émission + `echeance_jours` (15).
+- **Envoi** : `EnvoyerAvisEcheance` (file d'attente, 3 essais) avec `AvisEcheanceMail` (PDF joint, RIB du centre s'il est renseigné). L'adresse est celle de la fiche client au moment de l'envoi. Sans adresse : « Sans e-mail ».
+- **Automatique** : commande `citywork:avis-echeance`, quotidienne à 7 h. À partir de N jours avant le 1er du mois suivant, elle émet les avis manquants et envoie ceux qui ne sont pas partis. Elle repasse chaque jour : un contrat créé entre-temps reçoit son avis. Réglages `centre.avis_automatique` et `centre.avis_jours_avant` (null : valeurs de `config/citywork.php`).
+- **Lien avec la facture** : rien n'est stocké. La pièce du mois est retrouvée par `facture_mois` (client, mois), en une requête par page.
+- **Portail** : avis en cours seulement (pas les annulés), scope `RestreintAuPortail` et `AvisEcheancePolicy`.
+- **Rapprochement** : un numéro AE cité dans le libellé donne les points « numéro » (+5) à la pièce du même client et du même mois.
+- Tests : `tests/Feature/Avis/AvisEcheanceTest.php` (10).

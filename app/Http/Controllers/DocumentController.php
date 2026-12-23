@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ModeleFacture;
+use App\Models\AvisEcheance;
 use App\Models\Avoir;
 use App\Models\Contrat;
 use App\Models\Devis;
@@ -49,6 +50,15 @@ class DocumentController extends Controller
         $doc = Documents::avoir($avoir, $this->modele($request));
 
         return $this->piece($doc, $avoir->numero, $format, $avoir);
+    }
+
+    public function avisEcheance(Request $request, AvisEcheance $avis, string $format): Response
+    {
+        Gate::authorize('view', $avis);
+
+        $doc = Documents::avisEcheance($avis, $this->modele($request));
+
+        return $this->piece($doc, $avis->numero, $format, $avis);
     }
 
     public function devis(Request $request, Devis $devis, string $format): Response

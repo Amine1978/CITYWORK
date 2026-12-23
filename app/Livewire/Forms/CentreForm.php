@@ -33,6 +33,11 @@ class CentreForm extends Form
 
     public int|string $cheque_retard_jours = 10;
 
+    /** Avis d'échéance : envoi automatique et délai avant le mois. */
+    public bool $avis_automatique = true;
+
+    public int|string $avis_jours_avant = 10;
+
     /** @var list<array{cle: string, valeur: string}> */
     public array $infos = [];
 
@@ -54,6 +59,8 @@ class CentreForm extends Form
                 'modele_facture' => $centre->modele_facture,
                 'facturation_memoire' => $centre->facturationParMemoire(),
                 'cheque_retard_jours' => $centre->cheque_retard_jours,
+                'avis_automatique' => $centre->avisAutomatique(),
+                'avis_jours_avant' => $centre->avisJoursAvant(),
                 'infos' => $centre->infos ?? [],
                 'filiales' => $centre->filiales->map(fn ($f) => [
                     'id' => $f->id,
@@ -86,6 +93,8 @@ class CentreForm extends Form
             'modele_facture' => ['required', Rule::in(config('citywork.modeles_facture'))],
             'facturation_memoire' => ['boolean'],
             'cheque_retard_jours' => ['required', 'integer', 'min:1', 'max:90'],
+            'avis_automatique' => ['boolean'],
+            'avis_jours_avant' => ['required', 'integer', 'min:1', 'max:28'],
             'infos' => ['array', 'max:30'],
             'infos.*.cle' => ['required_with:infos.*.valeur', 'nullable', 'string', 'max:60'],
             'infos.*.valeur' => ['required_with:infos.*.cle', 'nullable', 'string', 'max:255'],
@@ -149,6 +158,8 @@ class CentreForm extends Form
                 'modele_facture' => $data['modele_facture'],
                 'facturation_memoire' => (bool) $data['facturation_memoire'],
                 'cheque_retard_jours' => (int) $data['cheque_retard_jours'],
+                'avis_automatique' => (bool) $data['avis_automatique'],
+                'avis_jours_avant' => (int) $data['avis_jours_avant'],
                 'infos' => self::cleanInfos($data['infos'] ?? []),
             ]);
 

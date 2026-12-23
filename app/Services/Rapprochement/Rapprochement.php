@@ -5,8 +5,10 @@ namespace App\Services\Rapprochement;
 use App\Actions\Facturation\EnregistrerReglement;
 use App\Enums\ModeReglement;
 use App\Enums\StatutLigneReleve;
+use App\Models\AvisEcheance;
 use App\Models\Client;
 use App\Models\Facture;
+use App\Models\FactureMois;
 use App\Models\Reglement;
 use App\Models\ReleveImporte;
 use App\Models\ReleveLigne;
@@ -168,9 +170,10 @@ final class Rapprochement
         $libelle = strtoupper(Str::ascii($ligne->libelle));
         $compact = (string) preg_replace('/[^A-Z0-9]/', '', $libelle);
         $mots = array_filter(preg_split('/[^A-Z0-9]+/', $libelle) ?: [], fn ($m) => strlen($m) >= 4);
+        $viaAvis = $this->piecesDesAvisCites($compact);
 
         return $factures
-            ->map(function (Facture $f) use ($montant, $reserve, $client, $libelle, $compact, $mots) {
+            ->map(function (Facture $f) use ($montant, $reserve, $client, $libelle, $compact, $mots, $viaAvis) {
                 $reste = $f->reste()->millimes - ($reserve[$f->id] ?? 0);
                 if ($reste < $montant) {
                     return null;
@@ -182,6 +185,10 @@ final class Rapprochement
                         $raisons[] = 'numero';
                         break;
                     }
+                }
+                // Avis d'échéance cité (virement libellé AE-…) : pièce émise pour ce client et ce mois.
+                if (! in_array('numero', $raisons, true) && in_array($f->id, $viaAvis, true)) {
+                    $raisons[] = 'numero';
                 }
                 if ($client !== null) {
                     $raisons[] = 'compte';
@@ -199,6 +206,31 @@ final class Rapprochement
             ->filter()
             ->sortBy([fn (Suggestion $a, Suggestion $b) => $b->score <=> $a->score])
             ->values();
+    }
+
+    /**
+     * Pièces (facture ou mémoire) des mois dont un avis d'échéance est cité dans le libellé.
+     *
+     * @return list<int>
+     */
+    private function piecesDesAvisCites(string $compact): array
+    {
+        if (! preg_match_all('/AE(\d{4})(\d{4})/', $compact, $m, PREG_SET_ORDER)) {
+            return [];
+        }
+        $numeros = array_map(fn (array $x) => 'AE-'.$x[1].'-'.$x[2], $m);
+        $avis = AvisEcheance::query()->whereIn('numero', $numeros)->get(['client_id', 'mois']);
+        if ($avis->isEmpty()) {
+            return [];
+        }
+
+        return FactureMois::query()
+            ->where(function ($q) use ($avis) {
+                foreach ($avis as $a) {
+                    $q->orWhere(fn ($w) => $w->where('client_id', $a->client_id)->where('mois_actif', $a->mois));
+                }
+            })
+            ->pluck('facture_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
     /**

@@ -12,6 +12,13 @@ Schedule::command('citywork:relances')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Avis d'échéance : émis et envoyés N jours avant le mois (réglage de la fiche du centre).
+Schedule::command('citywork:avis-echeance')
+    ->dailyAt((string) config('citywork.avis.heure', '07:00'))
+    ->timezone('Africa/Tunis')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // El Fatoora (TTN) : consultation des pièces déposées et reprise des envois.
 Schedule::command('citywork:elfatoora')
     ->cron('*/'.max(1, (int) config('citywork.elfatoora.consultation_minutes', 5)).' * * * *')

@@ -19,11 +19,13 @@ use App\Livewire\Courrier\CourrierIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Devis\DevisIndex;
 use App\Livewire\Devis\DevisShow;
+use App\Livewire\Factures\AvisEcheanceIndex;
 use App\Livewire\Factures\ElFatooraIndex;
 use App\Livewire\Factures\FactureIndex;
 use App\Livewire\Factures\FactureShow;
 use App\Livewire\Formules\FormuleIndex;
 use App\Livewire\Parametres\ModelesDocuments;
+use App\Livewire\Portal\PortalAvis;
 use App\Livewire\Portal\PortalDevis;
 use App\Livewire\Portal\PortalFactures;
 use App\Livewire\Portal\PortalHome;
@@ -117,6 +119,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('format', ['pdf', 'docx'])
             ->middleware('permission:'.Permission::FacturesVoir->value)
             ->name('factures.download');
+        Route::get('/avis-echeance', AvisEcheanceIndex::class)
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('avis.index');
+        Route::get('/avis-echeance/{avis}/telecharger/{format}', [DocumentController::class, 'avisEcheance'])
+            ->whereIn('format', ['pdf', 'docx'])
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('avis.download');
         Route::get('/facturation-electronique', ElFatooraIndex::class)
             ->middleware('permission:'.Permission::FacturesVoir->value)
             ->name('elfatoora.index');
@@ -191,6 +200,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', PortalHome::class)->name('home');
         Route::get('/factures', PortalFactures::class)->name('factures');
         Route::get('/devis', PortalDevis::class)->name('devis');
+        Route::get('/avis', PortalAvis::class)->name('avis');
         Route::get('/salles', PortalSalles::class)->name('salles');
         Route::get('/signature/{signature}', SignerContrat::class)->name('signature');
         Route::get('/signature/{signature}/pdf', [SignatureController::class, 'portail'])->name('signature.pdf');
@@ -200,6 +210,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('format', ['pdf'])->name('factures.download');
         Route::get('/devis/{devis}/telecharger/{format}', [DocumentController::class, 'devis'])
             ->whereIn('format', ['pdf'])->name('devis.download');
+        Route::get('/avis/{avis}/telecharger/{format}', [DocumentController::class, 'avisEcheance'])
+            ->whereIn('format', ['pdf'])->name('avis.download');
         Route::get('/contrats/{contrat}/{type}/telecharger/{format}', [DocumentController::class, 'acte'])
             ->whereIn('type', ['contrat', 'attestation'])->whereIn('format', ['pdf'])->name('contrats.download');
     });

@@ -114,6 +114,18 @@
                         <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('factures.memoire.setting_hint') }}</span>
                     </span>
                 </label>
+                <div class="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                    <label class="flex items-start gap-3">
+                        <input type="checkbox" wire:model="form.avis_automatique" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                        <span>
+                            <span class="block font-semibold text-ink dark:text-white">{{ __('centre.fields.avis_automatique') }}</span>
+                            <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('centre.hints.avis_automatique') }}</span>
+                        </span>
+                    </label>
+                    <x-ui.field class="mt-3" :label="__('centre.fields.avis_jours_avant')" for="form.avis_jours_avant" :hint="__('centre.hints.avis_jours_avant')">
+                        <x-ui.input id="form.avis_jours_avant" type="number" min="1" max="28" wire:model="form.avis_jours_avant" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                </div>
             </x-ui.card>
 
             {{-- Trésorerie --}}

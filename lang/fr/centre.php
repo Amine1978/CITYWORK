@@ -39,11 +39,15 @@ return [
         'info_cle' => 'Intitulé',
         'info_valeur' => 'Information',
         'filiale_nom' => 'Nom de la filiale',
+        'avis_automatique' => 'Envoyer les avis d’échéance automatiquement',
+        'avis_jours_avant' => 'Envoi des avis d’échéance',
         'cheque_retard_jours' => 'Chèque en retard après',
     ],
     'hints' => [
-        'matricule_fiscal' => 'Exemple : 1234567/A/M/000',
+        'matricule_fiscal' => 'Exemple : 1234567/A/B/M/000 (format El Fatoora)',
         'horaires' => 'Exemple : du lundi au vendredi, 8 h 30 – 18 h',
+        'avis_automatique' => 'Chaque jour à 7 h, les avis du mois suivant sont émis et envoyés par e-mail à partir du délai ci-dessous.',
+        'avis_jours_avant' => 'Nombre de jours avant le 1er du mois.',
         'cheque_retard_jours' => 'Un chèque non encaissé au-delà de ce délai est signalé en retard.',
     ],
     'placeholders' => [

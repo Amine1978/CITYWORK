@@ -79,6 +79,18 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Avis d'échéance
+
+Page **Facturation → Avis d'échéance** ; page « Avis d'échéance » dans le portail client.
+
+- **Rôle** : appeler, avant la période, le montant d'un mois d'abonnement (prix mensuel effectif du contrat, TVA 19 %, timbre : le net de la future facture). L'avis n'est **pas une facture** : il ne crée ni facture ni mémoire et ne reçoit pas de règlement ; la pièce du mois est émise ensuite, comme d'habitude.
+- **Numérotation** `AE-AAAA-NNNN`, sans trou ni doublon. Un seul avis en cours par client et par mois, seulement pour un mois pas encore facturé.
+- **Échéance** : le 1er du mois, ou la date d'émission + 15 jours si le mois a déjà commencé.
+- **Émission par lot** : « Émettre les avis » pour un mois au choix, avec envoi par e-mail (PDF joint, RIB et référence à rappeler). Un client sans e-mail est signalé « Sans e-mail ».
+- **Automatique** : `php artisan citywork:avis-echeance`, chaque jour à 7 h, émet et envoie les avis du mois suivant à partir de N jours avant le 1er. Activation et délai dans la **Fiche du centre** (par défaut : activé, 10 jours).
+- **Suivi** : à envoyer, envoyé, échec, sans e-mail, annulé (avec motif) ; badge de la pièce (MR-… ou FA-…) une fois le mois facturé. PDF et Word aux couleurs du modèle de facture.
+- **Rapprochement** : un virement libellé avec le numéro de l'avis (AE-…) est proposé sur la pièce émise pour ce client et ce mois.
+
 ## Facture électronique (El Fatoora, TTN)
 
 Page **Facturation → El Fatoora** ; carte « Facture électronique » sur chaque fiche facture.

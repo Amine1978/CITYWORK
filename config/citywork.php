@@ -44,6 +44,15 @@ return [
         'tentatives_max' => (int) env('ELFATOORA_TENTATIVES_MAX', 5),
     ],
 
+    // Avis d'échéance (AE-…) : émis et envoyés automatiquement N jours avant le mois
+    // d'abonnement (commande citywork:avis-echeance, chaque jour à 7 h). Valeurs par défaut,
+    // réglables dans la fiche du centre.
+    'avis' => [
+        'automatique' => (bool) env('CITYWORK_AVIS_AUTO', true),
+        'jours_avant' => (int) env('CITYWORK_AVIS_JOURS', 10),
+        'heure' => env('CITYWORK_AVIS_HEURE', '07:00'),
+    ],
+
     // Validité des devis (jours).
     'devis_validite_jours' => 30,
 

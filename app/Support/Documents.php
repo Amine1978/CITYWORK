@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\ModeleFacture;
 use App\Enums\StatutElFatoora;
 use App\Enums\StatutFacture;
+use App\Models\AvisEcheance;
 use App\Models\Avoir;
 use App\Models\Centre;
 use App\Models\Devis;
@@ -143,6 +144,41 @@ final class Documents
             'notes' => [__('factures.doc.currency_note')],
             'signature' => null,
             'ttn' => self::ttn($avoir->electronique),
+        ];
+    }
+
+    /**
+     * Avis d'échéance : même présentation que la facture, sans valeur comptable.
+     *
+     * @return Doc
+     */
+    public static function avisEcheance(AvisEcheance $avis, ?ModeleFacture $modele = null): array
+    {
+        $rib = collect(Centre::current()->infos ?? [])->first(fn (array $i) => mb_strtoupper(trim($i['cle'])) === 'RIB')['valeur'] ?? null;
+        $notes = [__('factures.doc.currency_note'), __('avis.doc.not_invoice')];
+        $notes[] = $avis->estAnnule()
+            ? __('avis.doc.cancelled', ['motif' => (string) $avis->motif_annulation])
+            : ($rib ? __('avis.doc.payment_rib', ['date' => Fmt::date($avis->echeance), 'rib' => $rib, 'numero' => $avis->numero])
+                : __('avis.doc.payment', ['date' => Fmt::date($avis->echeance), 'numero' => $avis->numero]));
+
+        return [
+            'kind' => 'avis',
+            'title' => __('avis.doc.title', ['numero' => $avis->numero]),
+            'modele' => ($modele ?? ModeleFacture::parDefaut())->value,
+            'stamp' => $avis->estAnnule() ? ['label' => __('avis.doc.cancelled_stamp'), 'tone' => 'danger'] : null,
+            'emetteur' => self::emetteur($avis->centre_snapshot),
+            'destinataire' => self::destinataire(__('avis.doc.addressed_to'), $avis->client_snapshot),
+            'meta' => [
+                [__('factures.doc.date'), Fmt::date($avis->date)],
+                [__('avis.doc.period'), $avis->moisLabel().' ('.Fmt::date($avis->periode_du).' – '.Fmt::date($avis->periode_au).')'],
+                [__('avis.doc.due'), Fmt::date($avis->echeance)],
+            ],
+            'lignes' => [self::ligne($avis->designation, 1, null, $avis->total_ht, $avis->total_ht)],
+            'totaux' => self::totaux($avis->total_ht, $avis->taux_tva, $avis->tva, $avis->timbre, $avis->net),
+            'reglements' => [],
+            'reste' => null,
+            'notes' => $notes,
+            'signature' => null,
         ];
     }
 
