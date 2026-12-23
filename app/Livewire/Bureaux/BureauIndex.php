@@ -7,6 +7,8 @@ use App\Livewire\Concerns\Toasts;
 use App\Livewire\Forms\ReservationForm;
 use App\Models\Bureau;
 use App\Models\Client;
+use App\Models\Facture;
+use App\Models\FactureMois;
 use App\Models\Occupation;
 use App\Services\Reservations;
 use App\Support\Fmt;
@@ -25,6 +27,7 @@ use Livewire\WithPagination;
 /**
  * @property-read Collection<int, Bureau> $bureaux
  * @property-read array{total: int, occupes: int, vides: int, taux: int} $stats
+ * @property-read LengthAwarePaginator<int, Occupation> $reservations
  */
 #[Title('Bureaux')]
 class BureauIndex extends Component
@@ -193,6 +196,34 @@ class BureauIndex extends Component
             ->orderBy($this->filtre === 'terminees' ? 'au' : 'du', $this->filtre === 'terminees' ? 'desc' : 'asc')
             ->orderBy('id')
             ->paginate(15);
+    }
+
+    /**
+     * Facturation des réservations sous contrat en cours ou à venir : pièce d'abonnement du mois
+     * de référence (mois courant, ou premier mois pour une réservation à venir), par réservation.
+     *
+     * @return array<int, array{mois: string, piece: Facture|null}>
+     */
+    #[Computed]
+    public function facturationReservations(): array
+    {
+        $today = CarbonImmutable::today();
+        $cibles = [];
+        foreach ($this->reservations->items() as $o) {
+            if ($o->isContrat() && $o->au->gte($today)) {
+                $cibles[$o->id] = ['client' => $o->client_id, 'mois' => ($o->du->gt($today) ? $o->du : $today)->format('Y-m')];
+            }
+        }
+        if ($cibles === []) {
+            return [];
+        }
+
+        $pieces = FactureMois::query()->with('facture:id,numero,nature,statut')
+            ->whereIn('client_id', array_unique(array_column($cibles, 'client')))
+            ->whereIn('mois_actif', array_unique(array_column($cibles, 'mois')))
+            ->get()->keyBy(fn (FactureMois $m) => $m->client_id.'|'.$m->mois_actif);
+
+        return array_map(fn (array $c) => ['mois' => $c['mois'], 'piece' => $pieces->get($c['client'].'|'.$c['mois'])?->facture], $cibles);
     }
 
     /**

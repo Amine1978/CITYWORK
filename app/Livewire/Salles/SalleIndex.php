@@ -68,8 +68,8 @@ class SalleIndex extends Component
 
     public bool $weekEnd = false;
 
-    /** Émettre la pièce dès la réservation (réservation future comprise). */
-    public bool $facturerMaintenant = false;
+    /** Émettre la pièce dès la réservation (réservation future comprise) ; cochée par défaut. */
+    public bool $facturerMaintenant = true;
 
     public string $client_id = '';
 
@@ -458,7 +458,7 @@ class SalleIndex extends Component
             ->selectRaw('MIN(id)')->groupByRaw('COALESCE(groupe, CAST(id AS CHAR))');
 
         return ReservationSalle::query()
-            ->with(['salle:id,nom', 'client:id,raison_sociale,passager', 'facture:id,numero', 'jours.facture:id,numero'])
+            ->with(['salle:id,nom', 'client:id,raison_sociale,passager', 'facture:id,numero,nature,statut', 'jours.facture:id,numero,nature,statut'])
             ->whereIn('id', $filtrees)
             ->when(in_array($this->filtre, ['a_venir', 'a_facturer'], true), fn (Builder $q) => $q->orderBy('date')->orderBy('creneau'))
             ->when(! in_array($this->filtre, ['a_venir', 'a_facturer'], true), fn (Builder $q) => $q->orderByDesc('date'))

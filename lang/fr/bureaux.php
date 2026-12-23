@@ -55,6 +55,7 @@ return [
         'a_venir' => 'À venir',
         'terminee' => 'Terminée',
     ],
+    'billing_month' => 'Facturation de l’abonnement : :mois',
     'new_reservation' => 'Nouvelle réservation',
     'new_reservation_hint' => 'Un bureau ne peut pas être réservé deux fois sur la même période.',
     'inclusive_hint' => 'Bornes incluses : une réservation peut commencer le lendemain de la fin d’une autre.',

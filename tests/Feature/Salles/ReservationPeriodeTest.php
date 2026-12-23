@@ -129,7 +129,8 @@ it('accueil : réserve du … au …, affiche une ligne par période et annule u
         ->assertSee('Rien n’a été réservé.'); // le message s'affiche bien dans le tiroir
     expect(ReservationSalle::query()->where('client_id', $this->atlas->id)->count())->toBe(0);
 
-    $page->set('creneau', 'apres_midi')->set('weekEnd', true)->assertSee('6 jours réservés, après-midi')
+    // Non facturée à la réservation (case décochée), pour pouvoir annuler ensuite.
+    $page->set('creneau', 'apres_midi')->set('weekEnd', true)->set('facturerMaintenant', false)->assertSee('6 jours réservés, après-midi')
         ->call('reserver')->assertHasNoErrors()->assertDispatched('toast');
     $jours = ReservationSalle::query()->where('client_id', $this->atlas->id)->orderBy('date')->get();
     expect($jours)->toHaveCount(6)->and($jours->pluck('groupe')->unique())->toHaveCount(1);

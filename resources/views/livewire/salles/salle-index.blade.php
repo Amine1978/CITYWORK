@@ -191,12 +191,8 @@
                         @if ($toutAnnule)
                             <x-ui.badge color="neutral">{{ __('salles.statuses.cancelled') }}</x-ui.badge>
                         @else
-                            @foreach ($factures as $f)
-                                <a href="{{ route('factures.show', $f->id) }}" class="hover:underline"><x-ui.badge color="primary" icon="document-text">{{ $f->numero }}</x-ui.badge></a>
-                            @endforeach
-                            @if ($aFacturer)
-                                <x-ui.badge color="warning" dot>{{ __('salles.statuses.to_invoice') }}</x-ui.badge>
-                            @elseif ($factures->isEmpty())
+                            @include('livewire.factures.partials.statut-facturation', ['pieces' => $factures, 'aFacturer' => $aFacturer])
+                            @if (! $aFacturer && $factures->isEmpty())
                                 <x-ui.badge color="success" dot>{{ __('salles.statuses.confirmed') }}</x-ui.badge>
                             @endif
                         @endif

@@ -35,7 +35,7 @@ trait WithRenouvellement
         $contrat = Contrat::query()->findOrFail($id);
         $this->authorize('renew', $contrat);
         $this->renewingId = $id;
-        $this->renewFacturer = false;
+        $this->renewFacturer = $contrat->bureau_id !== null; // bureau : facturé d'office (décochable)
         $this->renewJusqua = '';
         unset($this->renewing, $this->renewPreview);
         $this->showRenewModal = true;

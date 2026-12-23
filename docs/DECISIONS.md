@@ -707,3 +707,18 @@ Choix validés :
 - **Salles** : la case « Facturer maintenant » appelle `SallesReunion::facturer()` sur le premier jour payant, ce qui facture toute la période.
 - Tests : `tests/Feature/Facturation/FacturationAvanceTest.php` (6). Le test d'unicité d'abonnement attend désormais `MoisDejaFactures`, et l'index unique de `facture_mois` est vérifié. Captures 116 à 118.
 
+## Après la phase 6 — Statut de facturation des réservations (23/12/2026)
+
+Choix validés :
+- un mémoire de règlement laisse la réservation « À facturer » et s'affiche à côté ;
+- le mémoire est émis par défaut à la réservation (case cochée d'office) ;
+- pour les bureaux, le statut s'affiche dans la liste des réservations.
+
+- **Affichage commun** : `factures/partials/statut-facturation` affiche les badges suivants :
+  - « À facturer » s'il reste quelque chose à émettre, ou si la seule pièce est un mémoire ;
+  - MR-… (info) et FA-… (primaire), cliquables ;
+  - les pièces annulées, grisées et barrées.
+- **Bureaux** : `BureauIndex::facturationReservations()` traite les réservations sous contrat qui ne sont pas terminées. Il cherche dans `facture_mois` la pièce du mois de référence (mois courant, ou premier mois d'une réservation à venir), en une requête pour toute la page. Une réservation hors contrat n'a pas de prix et ne montre donc pas de statut de facturation.
+- **Coché d'office** : la case est cochée pour une réservation de salle (et ne s'affiche que si elle est payante et que l'utilisateur peut facturer). Elle l'est aussi pour la création d'un contrat dès qu'un bureau est choisi, et pour le renouvellement d'un contrat avec bureau.
+- Tests : `StatutFacturationReservationTest` (2). Le test d'annulation d'une période de salle décoche la case. Captures 119 et 120.
+

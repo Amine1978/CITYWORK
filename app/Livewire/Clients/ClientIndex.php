@@ -128,6 +128,14 @@ class ClientIndex extends Component
         unset($this->bureauxLibres);
     }
 
+    /**
+     * Un contrat avec bureau est facturé dès la création (case cochée d'office, décochable).
+     */
+    public function updatedContratBureauId(): void
+    {
+        $this->facturerMaintenant = $this->contrat->bureau_id !== '';
+    }
+
     public function updatedContratDateFin(): void
     {
         unset($this->bureauxLibres);

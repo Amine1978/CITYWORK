@@ -72,6 +72,12 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - **À la création et au renouvellement** : la case « Facturer maintenant » émet la pièce du premier mois du contrat jusqu'au mois choisi.
 - **Salles de réunion** : la case « Facturer maintenant » de la réservation émet la pièce tout de suite, même pour une date future. Le bouton « Facturer » de chaque réservation reste disponible à tout moment.
 - La pièce suit le réglage « Mémoire de règlement avant la facture ».
+- **Statut des réservations** (salles, et réservations de bureaux sous contrat) :
+  - « À facturer » tant qu'aucune facture n'est éditée, avec le badge du mémoire de règlement (MR-…) à côté une fois celui-ci émis ;
+  - le badge de la facture (FA-…) seul une fois la facture éditée ;
+  - une pièce annulée apparaît grisée et barrée.
+- Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
+- « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
 ## Mémoire de règlement avant la facture
 

@@ -141,6 +141,12 @@ return [
     'see_client' => 'Voir la fiche client',
     'immutable_note' => 'Une facture émise ne se modifie pas : pour la corriger, annulez-la par un avoir puis émettez-en une nouvelle.',
     'subscription_month' => 'Abonnement :mois',
+    'statut_resa' => [
+        'to_invoice' => 'À facturer',
+        'memoire_title' => 'Mémoire de règlement :numero : la facture sera éditée au règlement',
+        'facture_title' => 'Facture :numero',
+        'cancelled_title' => ':titre — pièce annulée',
+    ],
     'avance' => [
         'button' => 'Facturer à l’avance',
         'title' => 'Facturer à l’avance — :client',

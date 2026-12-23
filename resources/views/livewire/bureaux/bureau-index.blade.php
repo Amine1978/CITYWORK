@@ -212,6 +212,11 @@
                             <x-ui.badge>{{ __('bureaux.status.terminee') }}</x-ui.badge>
                         @endif
                         @if ($o->isContrat())<x-ui.badge color="primary" class="ml-1">{{ __('bureaux.tag_contract') }}</x-ui.badge>@endif
+                        @if ($fact = $this->facturationReservations[$o->id] ?? null)
+                            <span class="mt-1 flex flex-wrap items-center gap-1" title="{{ __('bureaux.billing_month', ['mois' => \App\Support\Fmt::mois($fact['mois'])]) }}">
+                                @include('livewire.factures.partials.statut-facturation', ['pieces' => [$fact['piece']], 'aFacturer' => $fact['piece'] === null])
+                            </span>
+                        @endif
                     </x-ui.td>
                     <x-ui.td align="right">
                         @if ($canManage && $o->au->greaterThanOrEqualTo($today))
