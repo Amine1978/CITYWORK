@@ -132,7 +132,7 @@
 
             <x-ui.checkbox id="form.reserve_bureau" wire:model="form.reserve_bureau" :label="__('formules.labels.reserve_bureau')" :description="__('formules.reserve_bureau_hint')" />
 
-            <x-ui.field :label="__('formules.labels.demi_journees_incluses')" for="form.demi_journees_incluses" :hint="__('formules.demi_journees_hint')" :error="$errors->first('form.demi_journees_incluses')" class="sm:w-1/2">
+            <x-ui.field :label="__('formules.labels.demi_journees_incluses')" for="form.demi_journees_incluses" :hint="__('formules.demi_journees_hint')" error="form.demi_journees_incluses" class="sm:w-1/2">
                 <x-ui.input id="form.demi_journees_incluses" type="number" min="0" max="60" wire:model="form.demi_journees_incluses" />
             </x-ui.field>
 

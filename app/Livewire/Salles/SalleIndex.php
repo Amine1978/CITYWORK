@@ -4,6 +4,7 @@ namespace App\Livewire\Salles;
 
 use App\Enums\Creneau;
 use App\Enums\Permission;
+use App\Exceptions\PeriodeIndisponible;
 use App\Exceptions\SalleIndisponible;
 use App\Livewire\Concerns\Toasts;
 use App\Models\Client;
@@ -60,6 +61,13 @@ class SalleIndex extends Component
 
     public string $creneau = 'matin';
 
+    /** Réservation du … au … (sinon un seul jour). */
+    public bool $periode = false;
+
+    public string $date_fin = '';
+
+    public bool $weekEnd = false;
+
     public string $client_id = '';
 
     public bool $passager = false;
@@ -83,6 +91,9 @@ class SalleIndex extends Component
     public ?int $annulerId = null;
 
     public bool $showAnnuler = false;
+
+    /** Période : « periode » (tous les jours non facturés) ou l'id d'un seul jour. */
+    public string $annulerQuoi = 'periode';
 
     public function mount(): void
     {
@@ -133,35 +144,77 @@ class SalleIndex extends Component
     {
         $this->authorize('create', ReservationSalle::class);
         $this->resetValidation();
-        $this->reset(['client_id', 'passager', 'nouveau', 'objet', 'participants']);
+        $this->reset(['client_id', 'passager', 'nouveau', 'objet', 'participants', 'periode', 'weekEnd']);
         $actives = $this->salles->where('active', true);
         $premiere = $actives->first();
         $this->salle_id = (string) ($salleId ?? ($premiere !== null ? $premiere->id : ''));
         $this->date = $date ?? CarbonImmutable::today()->addDay()->toDateString();
         $this->creneau = $creneau && Creneau::tryFrom($creneau) ? $creneau : Creneau::Matin->value;
+        $this->date_fin = $this->date;
         $this->showDrawer = true;
     }
 
+    public function updatedDate(): void
+    {
+        // La fin suit le début tant qu'elle lui serait antérieure.
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->date) && ($this->date_fin === '' || $this->date_fin < $this->date)) {
+            $this->date_fin = $this->date;
+        }
+    }
+
     /**
-     * Aperçu du tarif (prix, demi-journées incluses, montant) pour le tiroir.
+     * Jours de la période saisie dans le tiroir (null si les dates sont invalides).
      *
-     * @return array{prix: Money, incluses: int, montant: Money, forfait: array{incluses: int, utilisees: int, restantes: int}}|null
+     * @return list<CarbonImmutable>|null
+     */
+    private function joursSaisis(): ?array
+    {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->date) || strtotime($this->date) === false) {
+            return null;
+        }
+        $du = CarbonImmutable::parse($this->date);
+        if (! $this->periode) {
+            return [$du];
+        }
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->date_fin) || strtotime($this->date_fin) === false) {
+            return null;
+        }
+        $au = CarbonImmutable::parse($this->date_fin);
+        if ($au->lessThan($du) || $du->diffInDays($au) + 1 > (int) config('citywork.salles.periode_max_jours')) {
+            return null;
+        }
+
+        return app(SallesReunion::class)->joursPeriode($du, $au, $this->weekEnd);
+    }
+
+    /**
+     * Aperçu du tarif (prix, demi-journées incluses, montant) et, pour une période, nombre
+     * de jours et jours déjà pris.
+     *
+     * @return array{prix: Money, incluses: int, montant: Money, forfait: array{incluses: int, utilisees: int, restantes: int}, jours: int, conflits: list<ReservationSalle>}|null
      */
     public function apercu(): ?array
     {
         $salle = $this->salles->firstWhere('id', (int) $this->salle_id);
         $creneau = Creneau::tryFrom($this->creneau);
-        if (! $salle || ! $creneau || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->date)) {
+        $jours = $this->joursSaisis();
+        if (! $salle || ! $creneau || $jours === null || $jours === []) {
             return null;
         }
-        $date = CarbonImmutable::parse($this->date);
-        $client = ! $this->passager && $this->client_id !== '' ? Client::query()->find((int) $this->client_id) : null;
-        if (! $client) {
-            return ['prix' => $salle->tarif($creneau), 'incluses' => 0, 'montant' => $salle->tarif($creneau), 'forfait' => ['incluses' => 0, 'utilisees' => 0, 'restantes' => 0]];
-        }
         $service = app(SallesReunion::class);
+        $client = ! $this->passager && $this->client_id !== '' ? Client::query()->find((int) $this->client_id) : null;
+        $conflits = $this->periode ? $service->conflitsPeriode($salle->id, $jours, $creneau) : [];
+        if (! $client) {
+            $prix = Money::ofMillimes($salle->tarif($creneau)->millimes * count($jours));
 
-        return $service->tarif($salle, $client, $date, $creneau) + ['forfait' => $service->forfait($client, $date)];
+            return ['prix' => $prix, 'incluses' => 0, 'montant' => $prix, 'forfait' => ['incluses' => 0, 'utilisees' => 0, 'restantes' => 0], 'jours' => count($jours), 'conflits' => $conflits];
+        }
+        $tarif = $service->tarifPeriode($salle, $client, $jours, $creneau);
+
+        return [
+            'prix' => $tarif['prix'], 'incluses' => $tarif['incluses'], 'montant' => $tarif['montant'],
+            'forfait' => $service->forfait($client, $jours[0]), 'jours' => count($jours), 'conflits' => $conflits,
+        ];
     }
 
     public function reserver(SallesReunion $service, ComptesClients $comptes): void
@@ -171,6 +224,7 @@ class SalleIndex extends Component
             'salle_id' => ['required', Rule::exists('salles', 'id')->where('active', true)],
             'date' => ['required', 'date_format:Y-m-d'],
             'creneau' => ['required', Rule::enum(Creneau::class)],
+            'date_fin' => [Rule::requiredIf($this->periode), 'nullable', 'date_format:Y-m-d', 'after_or_equal:date'],
             'client_id' => [Rule::requiredIf(! $this->passager), 'nullable', 'exists:clients,id'],
             'nouveau.raison_sociale' => [Rule::requiredIf($this->passager), 'nullable', 'string', 'max:150'],
             'nouveau.telephone' => [Rule::requiredIf($this->passager), 'nullable', 'string', 'max:30'],
@@ -179,7 +233,8 @@ class SalleIndex extends Component
             'objet' => ['nullable', 'string', 'max:160'],
             'participants' => ['nullable', 'integer', 'min:1', 'max:500'],
         ], [], [
-            'salle_id' => __('salles.fields.salle'), 'date' => __('salles.fields.date'), 'creneau' => __('salles.fields.creneau'),
+            'salle_id' => __('salles.fields.salle'), 'date' => $this->periode ? __('salles.date_from') : __('salles.fields.date'),
+            'date_fin' => __('salles.date_to'), 'creneau' => __('salles.fields.creneau'),
             'client_id' => __('salles.fields.client'), 'nouveau.raison_sociale' => __('salles.fields.raison_sociale'),
             'nouveau.telephone' => __('salles.fields.telephone'), 'nouveau.email' => __('salles.fields.email'),
             'nouveau.identifiant_fiscal' => __('salles.fields.identifiant_fiscal'), 'objet' => __('salles.fields.objet'),
@@ -200,13 +255,21 @@ class SalleIndex extends Component
                     ])
                     : Client::query()->findOrFail((int) $this->client_id);
 
-                return $service->reserver($salle, $client, CarbonImmutable::parse($this->date), Creneau::from($this->creneau), [
+                $details = [
                     'objet' => filled($this->objet) ? trim($this->objet) : null,
                     'participants' => filled($this->participants) ? (int) $this->participants : null,
-                ]);
+                ];
+
+                return $this->periode
+                    ? $service->reserverPeriode($salle, $client, CarbonImmutable::parse($this->date), CarbonImmutable::parse($this->date_fin), Creneau::from($this->creneau), $this->weekEnd, $details)
+                    : collect([$service->reserver($salle, $client, CarbonImmutable::parse($this->date), Creneau::from($this->creneau), $details)]);
             });
+        } catch (PeriodeIndisponible $e) {
+            $this->addError('date_fin', $e->getMessage());
+
+            return;
         } catch (SalleIndisponible|DomainException $e) {
-            $this->addError('creneau', $e->getMessage());
+            $this->addError($this->periode ? 'date_fin' : 'creneau', $e->getMessage());
 
             return;
         }
@@ -214,10 +277,15 @@ class SalleIndex extends Component
         $this->showDrawer = false;
         $this->semaine = $this->lundi($this->date)->toDateString();
         unset($this->clients);
-        $this->toast('success', __('salles.booked'), __('salles.booked_text', [
-            'salle' => $salle->nom, 'date' => Fmt::date($resa->date), 'creneau' => mb_strtolower($resa->creneau->label()),
-            'montant' => $resa->montant_ht->isZero() ? __('salles.included') : $resa->montant_ht->format().' HT',
-        ]));
+        $premier = $resa->first();
+        $total = Money::ofMillimes((int) $resa->sum(fn (ReservationSalle $r) => $r->montant_ht->millimes));
+        $montant = $total->isZero() ? __('salles.included') : $total->format().' HT';
+        $this->toast('success', __('salles.booked'), $resa->count() > 1
+            ? __('salles.booked_period_text', [
+                'salle' => $salle->nom, 'du' => Fmt::date($premier->date), 'au' => Fmt::date($resa->last()->date),
+                'creneau' => mb_strtolower($premier->creneau->label()), 'jours' => trans_choice('salles.days', $resa->count(), ['count' => $resa->count()]), 'montant' => $montant,
+            ])
+            : __('salles.booked_text', ['salle' => $salle->nom, 'date' => Fmt::date($premier->date), 'creneau' => mb_strtolower($premier->creneau->label()), 'montant' => $montant]));
     }
 
     // ----- Annulation et facturation -----
@@ -225,21 +293,42 @@ class SalleIndex extends Component
     public function confirmerAnnulation(int $id): void
     {
         $this->annulerId = $id;
+        $this->annulerQuoi = 'periode';
         $this->showAnnuler = true;
     }
 
     #[Computed]
     public function aAnnuler(): ?ReservationSalle
     {
-        return $this->annulerId ? ReservationSalle::query()->with(['salle', 'client'])->find($this->annulerId) : null;
+        return $this->annulerId ? ReservationSalle::query()->with(['salle', 'client', 'jours'])->find($this->annulerId) : null;
     }
 
     public function annuler(SallesReunion $service): void
     {
-        $r = ReservationSalle::query()->findOrFail((int) $this->annulerId);
-        $this->authorize('annuler', $r);
-        $service->annuler($r);
+        $r = ReservationSalle::query()->with('jours')->findOrFail((int) $this->annulerId);
+        if ($r->estPeriode() && $this->annulerQuoi === 'periode') {
+            $annulable = $r->jours->first(fn (ReservationSalle $j) => auth()->user()?->can('annuler', $j));
+            $this->authorize('annuler', $annulable ?? $r);
+            try {
+                $n = $service->annulerPeriode($r);
+            } catch (DomainException $e) {
+                $this->toast('error', __('salles.errors.title'), $e->getMessage());
+
+                return;
+            }
+            $this->showAnnuler = false;
+            unset($this->aAnnuler);
+            $this->toast('success', __('salles.cancelled'), trans_choice('salles.cancelled_days', $n, ['count' => $n]));
+
+            return;
+        }
+
+        $jour = $r->estPeriode() ? $r->jours->firstWhere('id', (int) $this->annulerQuoi) : $r;
+        abort_if($jour === null, 404);
+        $this->authorize('annuler', $jour);
+        $service->annuler($jour);
         $this->showAnnuler = false;
+        unset($this->aAnnuler);
         $this->toast('success', __('salles.cancelled'));
     }
 
@@ -333,20 +422,28 @@ class SalleIndex extends Component
     // ----- Rendu -----
 
     /**
+     * Une ligne par réservation : un jour isolé, ou le premier jour (selon le filtre) d'une
+     * période, avec tous ses jours chargés.
+     *
      * @return LengthAwarePaginator<int, ReservationSalle>
      */
     #[Computed]
     public function reservations(): LengthAwarePaginator
     {
         $today = CarbonImmutable::today()->toDateString();
-
-        return ReservationSalle::query()->with(['salle:id,nom', 'client:id,raison_sociale,passager', 'facture:id,numero'])
+        $filtrees = ReservationSalle::query()
             ->when($this->search !== '', fn (Builder $q) => $q->whereHas('client', fn (Builder $c) => $c->search($this->search)))
-            ->when($this->filtre === 'a_venir', fn (Builder $q) => $q->confirmees()->whereDate('date', '>=', $today)->orderBy('date')->orderBy('creneau'))
-            ->when($this->filtre === 'a_facturer', fn (Builder $q) => $q->aFacturer()->orderBy('date'))
-            ->when($this->filtre === 'passees', fn (Builder $q) => $q->confirmees()->whereDate('date', '<', $today)->orderByDesc('date'))
-            ->when($this->filtre === 'annulees', fn (Builder $q) => $q->whereNotNull('annulee_le')->orderByDesc('date'))
-            ->when($this->filtre === 'toutes', fn (Builder $q) => $q->orderByDesc('date'))
+            ->when($this->filtre === 'a_venir', fn (Builder $q) => $q->confirmees()->whereDate('date', '>=', $today))
+            ->when($this->filtre === 'a_facturer', fn (Builder $q) => $q->aFacturer())
+            ->when($this->filtre === 'passees', fn (Builder $q) => $q->confirmees()->whereDate('date', '<', $today))
+            ->when($this->filtre === 'annulees', fn (Builder $q) => $q->whereNotNull('annulee_le'))
+            ->selectRaw('MIN(id)')->groupByRaw('COALESCE(groupe, CAST(id AS CHAR))');
+
+        return ReservationSalle::query()
+            ->with(['salle:id,nom', 'client:id,raison_sociale,passager', 'facture:id,numero', 'jours.facture:id,numero'])
+            ->whereIn('id', $filtrees)
+            ->when(in_array($this->filtre, ['a_venir', 'a_facturer'], true), fn (Builder $q) => $q->orderBy('date')->orderBy('creneau'))
+            ->when(! in_array($this->filtre, ['a_venir', 'a_facturer'], true), fn (Builder $q) => $q->orderByDesc('date'))
             ->paginate(15);
     }
 
@@ -366,7 +463,8 @@ class SalleIndex extends Component
                 'aujourdhui' => ReservationSalle::query()->confirmees()->whereDate('date', CarbonImmutable::today()->toDateString())->count(),
                 'semaine' => ReservationSalle::query()->confirmees()->whereBetween('date', [$jours->first()->toDateString(), $jours->last()->toDateString()])->get(['creneau'])->sum(fn ($r) => $r->creneau->demiJournees()),
                 'capacite' => max(1, $this->salles->where('active', true)->count() * 12),
-                'a_facturer' => (clone $aFacturer)->count(),
+                // Une période compte pour une réservation.
+                'a_facturer' => (int) (clone $aFacturer)->selectRaw('COUNT(DISTINCT COALESCE(groupe, CAST(id AS CHAR))) as n')->value('n'),
                 'a_facturer_montant' => Money::ofMillimes((int) (clone $aFacturer)->sum('montant_ht')),
             ],
             'apercu' => $this->showDrawer ? $this->apercu() : null,

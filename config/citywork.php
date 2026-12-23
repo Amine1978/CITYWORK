@@ -74,6 +74,7 @@ return [
         ],
         'delai_annulation_heures' => 24,
         'horizon_jours' => 90, // réservation possible jusqu'à J+90
+        'periode_max_jours' => 31, // réservation « du … au … » : 31 jours au plus
     ],
 
     /*

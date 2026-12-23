@@ -141,10 +141,31 @@
             <x-ui.th align="right"><span class="sr-only">{{ __('ui.actions') }}</span></x-ui.th>
         </x-slot:head>
         @forelse ($this->reservations as $r)
-            <tr wire:key="r-{{ $r->id }}" @class(['opacity-60' => $r->estAnnulee()])>
+            @php
+                // Période : une ligne pour tous ses jours ; jour isolé : la réservation seule.
+                $jours = $r->estPeriode() ? $r->jours : collect([$r]);
+                $actifs = $jours->reject(fn ($j) => $j->estAnnulee());
+                $toutAnnule = $actifs->isEmpty();
+                $vus = $toutAnnule ? $jours : $actifs;
+                $montant = \App\Support\Money::ofMillimes((int) $vus->sum(fn ($j) => $j->montant_ht->millimes));
+                $incluses = (int) $vus->sum('demi_journees_incluses');
+                $factures = $actifs->pluck('facture')->filter()->unique('id');
+                $aFacturer = $actifs->contains(fn ($j) => $j->estAFacturer());
+                $facturable = $jours->first(fn ($j) => auth()->user()?->can('facturer', $j));
+                $annulable = $jours->first(fn ($j) => auth()->user()?->can('annuler', $j));
+                $annules = $jours->count() - $actifs->count();
+            @endphp
+            <tr wire:key="r-{{ $r->id }}" @class(['opacity-60' => $toutAnnule])>
                 <x-ui.td class="whitespace-nowrap">
-                    <p class="font-medium tabular">@date($r->date)</p>
-                    <p class="text-xs text-ink-muted dark:text-slate-400">{{ $r->creneau->label() }} · {{ $r->creneau->horaires() }}</p>
+                    @if ($r->estPeriode())
+                        <p class="font-medium tabular">{{ __('salles.period', ['du' => \App\Support\Fmt::date($jours->first()->date), 'au' => \App\Support\Fmt::date($jours->last()->date)]) }}</p>
+                        <p class="text-xs text-ink-muted dark:text-slate-400">
+                            {{ $r->creneau->label() }} · {{ trans_choice('salles.days', $vus->count(), ['count' => $vus->count()]) }}@if ($annules > 0 && ! $toutAnnule) · {{ trans_choice('salles.cancelled_days', $annules, ['count' => $annules]) }}@endif
+                        </p>
+                    @else
+                        <p class="font-medium tabular">@date($r->date)</p>
+                        <p class="text-xs text-ink-muted dark:text-slate-400">{{ $r->creneau->label() }} · {{ $r->creneau->horaires() }}</p>
+                    @endif
                 </x-ui.td>
                 <x-ui.td>{{ $r->salle->nom }}</x-ui.td>
                 <x-ui.td>
@@ -158,31 +179,36 @@
                     {{ $r->objet ?? '—' }}@if ($r->participants) · {{ trans_choice('salles.people', $r->participants, ['count' => $r->participants]) }}@endif
                 </x-ui.td>
                 <x-ui.td align="right" class="whitespace-nowrap tabular">
-                    @if ($r->montant_ht->isZero())
+                    @if ($montant->isZero())
                         <x-ui.badge color="success">{{ __('salles.included') }}</x-ui.badge>
                     @else
-                        {{ $r->montant_ht->format() }}
-                        @if ($r->demi_journees_incluses > 0)<p class="text-xs text-emerald-700 dark:text-emerald-300">{{ trans_choice('salles.half_included', $r->demi_journees_incluses, ['count' => $r->demi_journees_incluses]) }}</p>@endif
+                        {{ $montant->format() }}
+                        @if ($incluses > 0)<p class="text-xs text-emerald-700 dark:text-emerald-300">{{ trans_choice('salles.half_included', $incluses, ['count' => $incluses]) }}</p>@endif
                     @endif
                 </x-ui.td>
                 <x-ui.td>
-                    @if ($r->estAnnulee())
-                        <x-ui.badge color="neutral">{{ __('salles.statuses.cancelled') }}</x-ui.badge>
-                    @elseif ($r->facture)
-                        <a href="{{ route('factures.show', $r->facture_id) }}" class="hover:underline"><x-ui.badge color="primary" icon="document-text">{{ $r->facture->numero }}</x-ui.badge></a>
-                    @elseif ($r->estAFacturer())
-                        <x-ui.badge color="warning" dot>{{ __('salles.statuses.to_invoice') }}</x-ui.badge>
-                    @else
-                        <x-ui.badge color="success" dot>{{ __('salles.statuses.confirmed') }}</x-ui.badge>
-                    @endif
+                    <span class="flex flex-wrap gap-1">
+                        @if ($toutAnnule)
+                            <x-ui.badge color="neutral">{{ __('salles.statuses.cancelled') }}</x-ui.badge>
+                        @else
+                            @foreach ($factures as $f)
+                                <a href="{{ route('factures.show', $f->id) }}" class="hover:underline"><x-ui.badge color="primary" icon="document-text">{{ $f->numero }}</x-ui.badge></a>
+                            @endforeach
+                            @if ($aFacturer)
+                                <x-ui.badge color="warning" dot>{{ __('salles.statuses.to_invoice') }}</x-ui.badge>
+                            @elseif ($factures->isEmpty())
+                                <x-ui.badge color="success" dot>{{ __('salles.statuses.confirmed') }}</x-ui.badge>
+                            @endif
+                        @endif
+                    </span>
                 </x-ui.td>
                 <x-ui.td align="right" class="whitespace-nowrap">
-                    @can('facturer', $r)
-                        <x-ui.button variant="ghost" size="sm" icon="document-currency-euro" wire:click="facturer({{ $r->id }})" loading="facturer({{ $r->id }})">{{ __('salles.invoice') }}</x-ui.button>
-                    @endcan
-                    @can('annuler', $r)
+                    @if ($facturable)
+                        <x-ui.button variant="ghost" size="sm" icon="document-currency-euro" wire:click="facturer({{ $facturable->id }})" loading="facturer({{ $facturable->id }})">{{ $r->estPeriode() ? __('salles.invoice_period') : __('salles.invoice') }}</x-ui.button>
+                    @endif
+                    @if ($annulable)
                         <x-ui.button variant="ghost" size="icon" icon="x-circle" wire:click="confirmerAnnulation({{ $r->id }})" :aria-label="__('salles.cancel_booking')" :title="__('salles.cancel_booking')" />
-                    @endcan
+                    @endif
                 </x-ui.td>
             </tr>
         @empty
@@ -211,25 +237,56 @@
     {{-- Tiroir : réservation --}}
     <x-ui.drawer wire:model="showDrawer" :title="__('salles.new_booking')" :description="__('salles.new_booking_hint')">
         <form id="salle-resa-form" wire:submit="reserver" class="space-y-5">
-            <x-ui.field :label="__('salles.fields.salle')" for="resa-salle" :error="$errors->first('salle_id')" required>
+            <x-ui.field :label="__('salles.fields.salle')" for="resa-salle" error="salle_id" required>
                 <x-ui.select id="resa-salle" wire:model.live="salle_id">
                     @foreach ($actives as $s)
                         <option value="{{ $s->id }}">{{ $s->nom }} — {{ trans_choice('salles.seats', $s->capacite, ['count' => $s->capacite]) }}</option>
                     @endforeach
                 </x-ui.select>
             </x-ui.field>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <x-ui.field :label="__('salles.fields.date')" for="resa-date" :error="$errors->first('date')" required>
-                    <x-ui.input id="resa-date" type="date" wire:model.live="date" :min="$aujourdhui->toDateString()" />
-                </x-ui.field>
-                <x-ui.field :label="__('salles.fields.creneau')" for="resa-creneau" :error="$errors->first('creneau')" required>
+            <div class="inline-flex rounded-lg bg-slate-100 p-1 text-sm dark:bg-white/6" role="radiogroup" aria-label="{{ __('salles.mode') }}">
+                <label @class(['cursor-pointer rounded-md px-3 py-1.5 font-medium', 'bg-white shadow-sm dark:bg-white/10' => ! $periode])>
+                    <input type="radio" class="sr-only" wire:model.live="periode" value="0">{{ __('salles.mode_day') }}
+                </label>
+                <label @class(['cursor-pointer rounded-md px-3 py-1.5 font-medium', 'bg-white shadow-sm dark:bg-white/10' => $periode])>
+                    <input type="radio" class="sr-only" wire:model.live="periode" value="1">{{ __('salles.mode_period') }}
+                </label>
+            </div>
+            @if ($periode)
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-ui.field :label="__('salles.date_from')" for="resa-date" error="date" required>
+                        <x-ui.input id="resa-date" type="date" wire:model.live="date" :min="$aujourdhui->toDateString()" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('salles.date_to')" for="resa-date-fin" required>
+                        <x-ui.input id="resa-date-fin" type="date" wire:model.live="date_fin" :min="$date ?: $aujourdhui->toDateString()" />
+                    </x-ui.field>
+                </div>
+                @error('date_fin')<p class="-mt-3 text-sm text-red-700 dark:text-red-300" role="alert">{{ $message }}</p>@enderror
+                <x-ui.field :label="__('salles.fields.creneau')" for="resa-creneau" error="creneau" :hint="__('salles.period_each_day', ['creneau' => \App\Enums\Creneau::tryFrom($creneau)?->label() ?? '', 'horaires' => \App\Enums\Creneau::tryFrom($creneau)?->horaires() ?? ''])" required>
                     <x-ui.select id="resa-creneau" wire:model.live="creneau">
                         @foreach (\App\Enums\Creneau::cases() as $c)
                             <option value="{{ $c->value }}">{{ $c->label() }} ({{ $c->horaires() }})</option>
                         @endforeach
                     </x-ui.select>
                 </x-ui.field>
-            </div>
+                <label class="flex items-center gap-3 text-sm">
+                    <input type="checkbox" wire:model.live="weekEnd" class="size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                    {{ __('salles.weekend') }}
+                </label>
+            @else
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-ui.field :label="__('salles.fields.date')" for="resa-date" error="date" required>
+                        <x-ui.input id="resa-date" type="date" wire:model.live="date" :min="$aujourdhui->toDateString()" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('salles.fields.creneau')" for="resa-creneau" error="creneau" required>
+                        <x-ui.select id="resa-creneau" wire:model.live="creneau">
+                            @foreach (\App\Enums\Creneau::cases() as $c)
+                                <option value="{{ $c->value }}">{{ $c->label() }} ({{ $c->horaires() }})</option>
+                            @endforeach
+                        </x-ui.select>
+                    </x-ui.field>
+                </div>
+            @endif
 
             <fieldset class="space-y-3">
                 <legend class="mb-2 text-sm font-semibold">{{ __('salles.fields.client') }}</legend>
@@ -242,22 +299,22 @@
                     </label>
                 </div>
                 @if ($passager)
-                    <x-ui.field :label="__('salles.fields.raison_sociale')" for="p-rs" :error="$errors->first('nouveau.raison_sociale')" required>
+                    <x-ui.field :label="__('salles.fields.raison_sociale')" for="p-rs" error="nouveau.raison_sociale" required>
                         <x-ui.input id="p-rs" wire:model="nouveau.raison_sociale" maxlength="150" />
                     </x-ui.field>
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <x-ui.field :label="__('salles.fields.telephone')" for="p-tel" :error="$errors->first('nouveau.telephone')" required>
+                        <x-ui.field :label="__('salles.fields.telephone')" for="p-tel" error="nouveau.telephone" required>
                             <x-ui.input id="p-tel" type="tel" wire:model="nouveau.telephone" maxlength="30" />
                         </x-ui.field>
-                        <x-ui.field :label="__('salles.fields.email')" for="p-mail" :error="$errors->first('nouveau.email')">
+                        <x-ui.field :label="__('salles.fields.email')" for="p-mail" error="nouveau.email">
                             <x-ui.input id="p-mail" type="email" wire:model="nouveau.email" maxlength="150" />
                         </x-ui.field>
                     </div>
-                    <x-ui.field :label="__('salles.fields.identifiant_fiscal')" for="p-mf" :error="$errors->first('nouveau.identifiant_fiscal')" :hint="__('salles.passenger_hint')">
+                    <x-ui.field :label="__('salles.fields.identifiant_fiscal')" for="p-mf" error="nouveau.identifiant_fiscal" :hint="__('salles.passenger_hint')">
                         <x-ui.input id="p-mf" wire:model="nouveau.identifiant_fiscal" maxlength="30" />
                     </x-ui.field>
                 @else
-                    <x-ui.field :label="__('salles.fields.client')" for="resa-client" :error="$errors->first('client_id')" required class="[&>label]:sr-only">
+                    <x-ui.field :label="__('salles.fields.client')" for="resa-client" error="client_id" required class="[&>label]:sr-only">
                         <x-ui.select id="resa-client" wire:model.live="client_id">
                             <option value="">{{ __('bureaux.choose_client') }}</option>
                             @foreach ($this->clients as $c)
@@ -269,16 +326,24 @@
             </fieldset>
 
             <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
-                <x-ui.field :label="__('salles.fields.objet')" for="resa-objet" :error="$errors->first('objet')">
+                <x-ui.field :label="__('salles.fields.objet')" for="resa-objet" error="objet">
                     <x-ui.input id="resa-objet" wire:model="objet" maxlength="160" :placeholder="__('salles.objet_placeholder')" />
                 </x-ui.field>
-                <x-ui.field :label="__('salles.fields.participants')" for="resa-pers" :error="$errors->first('participants')">
+                <x-ui.field :label="__('salles.fields.participants')" for="resa-pers" error="participants">
                     <x-ui.input id="resa-pers" type="number" min="1" wire:model="participants" />
                 </x-ui.field>
             </div>
 
             @if ($apercu)
                 <div class="rounded-xl bg-slate-50 p-4 text-sm dark:bg-white/4" aria-live="polite">
+                    @if ($periode)
+                        <p class="mb-2 font-medium">{{ __('salles.period_summary', ['jours' => trans_choice('salles.days', $apercu['jours'], ['count' => $apercu['jours']]), 'creneau' => mb_strtolower(\App\Enums\Creneau::from($creneau)->label())]) }}</p>
+                        @if ($apercu['conflits'] !== [])
+                            <p class="mb-2 text-xs text-red-700 dark:text-red-300">{{ (new \App\Exceptions\PeriodeIndisponible($apercu['conflits']))->getMessage() }}</p>
+                        @else
+                            <p class="mb-2 text-xs text-emerald-700 dark:text-emerald-300">{{ __('salles.period_free') }}</p>
+                        @endif
+                    @endif
                     <div class="flex justify-between"><span>{{ __('salles.price') }}</span><span class="tabular">{{ $apercu['prix']->format() }} HT</span></div>
                     @if ($apercu['forfait']['incluses'] > 0)
                         <p class="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
@@ -302,21 +367,21 @@
     <x-ui.drawer wire:model="showSalles" :title="$editSalleId ? __('salles.edit_room', ['nom' => $salleForm['nom']]) : __('salles.new_room')" :description="__('salles.room_hint')">
         <form id="salle-form" wire:submit="enregistrerSalle" class="space-y-5">
             <div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
-                <x-ui.field :label="__('salles.fields.nom')" for="s-nom" :error="$errors->first('salleForm.nom')" required>
+                <x-ui.field :label="__('salles.fields.nom')" for="s-nom" error="salleForm.nom" required>
                     <x-ui.input id="s-nom" wire:model="salleForm.nom" maxlength="80" />
                 </x-ui.field>
-                <x-ui.field :label="__('salles.fields.capacite')" for="s-cap" :error="$errors->first('salleForm.capacite')" required>
+                <x-ui.field :label="__('salles.fields.capacite')" for="s-cap" error="salleForm.capacite" required>
                     <x-ui.input id="s-cap" type="number" min="1" wire:model="salleForm.capacite" />
                 </x-ui.field>
             </div>
-            <x-ui.field :label="__('salles.fields.equipements')" for="s-eq" :error="$errors->first('salleForm.equipements')">
+            <x-ui.field :label="__('salles.fields.equipements')" for="s-eq" error="salleForm.equipements">
                 <x-ui.input id="s-eq" wire:model="salleForm.equipements" maxlength="255" :placeholder="__('salles.equipements_placeholder')" />
             </x-ui.field>
             <div class="grid gap-4 sm:grid-cols-2">
-                <x-ui.field :label="__('salles.fields.tarif_demi_journee')" for="s-td" :error="$errors->first('salleForm.tarif_demi_journee')" required>
+                <x-ui.field :label="__('salles.fields.tarif_demi_journee')" for="s-td" error="salleForm.tarif_demi_journee" required>
                     <x-ui.input id="s-td" inputmode="decimal" wire:model="salleForm.tarif_demi_journee" placeholder="70,000" />
                 </x-ui.field>
-                <x-ui.field :label="__('salles.fields.tarif_journee')" for="s-tj" :error="$errors->first('salleForm.tarif_journee')" required>
+                <x-ui.field :label="__('salles.fields.tarif_journee')" for="s-tj" error="salleForm.tarif_journee" required>
                     <x-ui.input id="s-tj" inputmode="decimal" wire:model="salleForm.tarif_journee" placeholder="120,000" />
                 </x-ui.field>
             </div>
@@ -337,7 +402,20 @@
     {{-- Annulation --}}
     <x-ui.modal wire:model="showAnnuler" :title="__('salles.cancel_title')" icon="x-circle">
         @if ($r = $this->aAnnuler)
-            <p class="text-sm text-ink-muted dark:text-slate-300">{{ __('salles.cancel_text', ['salle' => $r->salle->nom, 'client' => $r->client->raison_sociale, 'date' => \App\Support\Fmt::date($r->date), 'creneau' => mb_strtolower($r->creneau->label())]) }}</p>
+            @if ($r->estPeriode())
+                @php $restants = $r->jours->filter(fn ($j) => auth()->user()?->can('annuler', $j)); @endphp
+                <p class="text-sm text-ink-muted dark:text-slate-300">{{ __('salles.cancel_period_text', ['salle' => $r->salle->nom, 'client' => $r->client->raison_sociale, 'du' => \App\Support\Fmt::date($r->jours->first()->date), 'au' => \App\Support\Fmt::date($r->jours->last()->date), 'creneau' => mb_strtolower($r->creneau->label()), 'jours' => trans_choice('salles.days', $r->jours->count(), ['count' => $r->jours->count()])]) }}</p>
+                <x-ui.field :label="__('salles.cancel_which')" for="annuler-quoi" class="mt-4">
+                    <x-ui.select id="annuler-quoi" wire:model="annulerQuoi">
+                        <option value="periode">{{ __('salles.cancel_all_days') }} — {{ trans_choice('salles.days', $restants->count(), ['count' => $restants->count()]) }}</option>
+                        @foreach ($restants as $j)
+                            <option value="{{ $j->id }}">{{ __('salles.cancel_one_day', ['date' => \App\Support\Fmt::date($j->date)]) }}</option>
+                        @endforeach
+                    </x-ui.select>
+                </x-ui.field>
+            @else
+                <p class="text-sm text-ink-muted dark:text-slate-300">{{ __('salles.cancel_text', ['salle' => $r->salle->nom, 'client' => $r->client->raison_sociale, 'date' => \App\Support\Fmt::date($r->date), 'creneau' => mb_strtolower($r->creneau->label())]) }}</p>
+            @endif
         @endif
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.back') }}</x-ui.button>

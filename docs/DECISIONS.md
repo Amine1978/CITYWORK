@@ -651,3 +651,27 @@ Choix validés : articles et champs ; un modèle par type (contrat de domiciliat
 - **Aperçu** : sur un vrai contrat du type concerné, fidèle au PDF. La page d'aperçu d'un document propose un lien « Modifier le modèle » aux administrateurs.
 - Tests : `tests/Feature/Modeles` (10). Captures 103 à 106.
 
+## Après la phase 6 — Réservation de salle sur une période (23/12/2026)
+
+Choix validés :
+- créneau au choix, appliqué à chaque jour ;
+- case « Inclure le samedi et le dimanche » (non cochée par défaut) ;
+- en cas de conflit, rien n'est réservé et les jours pris sont listés ;
+- une facture pour toute la période.
+
+- **Une ligne par jour, reliées par un groupe** (colonne `reservations_salles.groupe`, UUID ; null pour un jour isolé). Le planning, la détection des chevauchements, le forfait mensuel et les statistiques fonctionnent donc sans changement. Une période d'un seul jour (après exclusion du week-end) n'a pas de groupe.
+- **Tout ou rien** : `SallesReunion::reserverPeriode()` verrouille la salle, vérifie tous les jours, puis lève `PeriodeIndisponible` avec la liste des jours pris :
+  - à l'accueil, chaque jour pris est cité avec son client ;
+  - sur le portail, seules les dates sont citées (`datesSeules()`).
+  Les autres règles s'appliquent à la période : salle fermée, créneau déjà commencé le premier jour, horizon de 90 jours sur le dernier jour, capacité, 31 jours au plus (`citywork.salles.periode_max_jours`).
+- **Forfait** : les demi-journées incluses sont consommées dans l'ordre des jours, mois par mois (`tarifPeriode()`). L'aperçu du tiroir et la réservation utilisent le même calcul.
+- **Facturation** : facturer un jour d'une période facture tous ses jours payants non facturés. La facture compte une ligne par jour, et sa période va du premier au dernier jour facturé. Les jours inclus au forfait (0 TND) ne figurent pas sur la facture, comme pour un jour isolé. « Facturer les réservations passées » ne facture une période qu'une fois, en entier, dès son premier jour passé.
+- **Annulation** :
+  - à l'accueil, toute la période (jours non facturés) ou un seul jour ;
+  - sur le portail, toute la période, mais seulement pour les jours qui commencent dans plus de 24 h.
+- **Liste** : une ligne par période (« Du … au … · n jours »), grâce à un `MIN(id)` groupé par `COALESCE(groupe, id)` sous les mêmes filtres. Le compteur « À facturer » compte une période pour une réservation.
+- **Corrections au passage** :
+  - Le libellé « demi-journée(s) incluse(s) déduite(s) » des factures de salle s'imprimait avec sa syntaxe de pluriel brute (« {1}… |[2,*]… »). Il passe maintenant par `trans_choice`. Les factures déjà émises restent inchangées, puisqu'elles sont immuables.
+  - Le composant `x-ui.field` attend le nom du champ en erreur, mais 8 écrans lui passaient le message : les erreurs de ces formulaires ne s'affichaient pas, par exemple « déjà réservée par … » dans le tiroir des salles. C'est corrigé partout.
+- Tests : `tests/Feature/Salles/ReservationPeriodeTest.php` (8). Captures 107 à 110.
+

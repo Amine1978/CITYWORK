@@ -156,7 +156,7 @@
                     {{ $mail['mode_test'] ? __('messagerie.test_mode') : __('messagerie.live_mode') }}
                 </p>
                 <div class="mt-4 space-y-3">
-                    <x-ui.field :label="__('messagerie.fields.destinataire')" for="testDestinataire" :error="$errors->first('testDestinataire')">
+                    <x-ui.field :label="__('messagerie.fields.destinataire')" for="testDestinataire" error="testDestinataire">
                         <x-ui.input id="testDestinataire" type="email" wire:model="testDestinataire" x-on:keydown.enter.prevent="$wire.envoyerTest()" autocomplete="email" />
                     </x-ui.field>
                     <x-ui.button type="button" variant="secondary" class="w-full" icon="paper-airplane" wire:click="envoyerTest" loading="envoyerTest">{{ __('messagerie.send_test') }}</x-ui.button>

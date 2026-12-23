@@ -3,6 +3,7 @@
 namespace App\Livewire\Portal;
 
 use App\Enums\Creneau;
+use App\Exceptions\PeriodeIndisponible;
 use App\Exceptions\SalleIndisponible;
 use App\Livewire\Concerns\Toasts;
 use App\Models\Client;
@@ -10,6 +11,7 @@ use App\Models\ReservationSalle;
 use App\Models\Salle;
 use App\Services\SallesReunion;
 use App\Support\Fmt;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Contracts\View\View;
@@ -18,8 +20,9 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Portail : le client réserve une salle libre (demi-journée ou journée), voit le tarif
- * après forfait inclus, consulte et annule ses réservations jusqu'à 24 h avant.
+ * Portail : le client réserve une salle libre (demi-journée ou journée), pour un jour ou
+ * du … au …, voit le tarif après forfait inclus, consulte et annule ses réservations
+ * jusqu'à 24 h avant.
  */
 #[Title('Salles de réunion')]
 class PortalSalles extends Component
@@ -27,6 +30,15 @@ class PortalSalles extends Component
     use Toasts;
 
     public string $date = '';
+
+    /** Réservation du … au … (sinon un seul jour). */
+    public bool $periode = false;
+
+    public string $dateFin = '';
+
+    public string $creneauPeriode = 'journee';
+
+    public bool $weekEnd = false;
 
     public ?int $salleChoisie = null;
 
@@ -40,11 +52,32 @@ class PortalSalles extends Component
     {
         $this->authorize('create', ReservationSalle::class);
         $this->date = CarbonImmutable::today()->addDay()->toDateString();
+        $this->dateFin = $this->date;
     }
 
-    public function updatedDate(): void
+    public function updated(string $propriete): void
     {
-        $this->reset(['salleChoisie', 'creneauChoisi']);
+        if (in_array($propriete, ['date', 'dateFin', 'periode', 'creneauPeriode', 'weekEnd'], true)) {
+            $this->reset(['salleChoisie', 'creneauChoisi']);
+            $this->resetValidation();
+        }
+        if ($propriete === 'date' && $this->dateFin < $this->date) {
+            $this->dateFin = $this->date;
+        }
+    }
+
+    /**
+     * Fin de la période, bornée comme le début et au plus N jours après lui.
+     */
+    private function fin(): CarbonImmutable
+    {
+        $du = $this->jour();
+        $max = CarbonImmutable::today()->addDays((int) config('citywork.salles.horizon_jours'));
+        $au = preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->dateFin) && strtotime($this->dateFin) !== false ? CarbonImmutable::parse($this->dateFin) : $du;
+        $au = $au->lessThan($du) ? $du : ($au->greaterThan($max) ? $max : $au);
+        $limite = $du->addDays((int) config('citywork.salles.periode_max_jours') - 1);
+
+        return $au->greaterThan($limite) ? $limite : $au;
     }
 
     private function client(): Client
@@ -58,6 +91,11 @@ class PortalSalles extends Component
         $d = preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->date) && strtotime($this->date) !== false ? CarbonImmutable::parse($this->date) : CarbonImmutable::today();
 
         return $d->lessThan(CarbonImmutable::today()) ? CarbonImmutable::today() : ($d->greaterThan($max) ? $max : $d);
+    }
+
+    public function choisirPeriode(int $salleId): void
+    {
+        $this->choisir($salleId, $this->creneauPeriode);
     }
 
     public function choisir(int $salleId, string $creneau): void
@@ -78,14 +116,21 @@ class PortalSalles extends Component
         ], [], ['objet' => __('salles.fields.objet'), 'participants' => __('salles.fields.participants'), 'creneauChoisi' => __('salles.fields.creneau'), 'salleChoisie' => __('salles.fields.salle')]);
 
         $salle = Salle::query()->findOrFail((int) $this->salleChoisie);
+        $details = [
+            'objet' => filled($this->objet) ? trim($this->objet) : null,
+            'participants' => filled($this->participants) ? (int) $this->participants : null,
+            'origine' => 'portail',
+        ];
         try {
-            $r = $service->reserver($salle, $this->client(), $this->jour(), Creneau::from((string) $this->creneauChoisi), [
-                'objet' => filled($this->objet) ? trim($this->objet) : null,
-                'participants' => filled($this->participants) ? (int) $this->participants : null,
-                'origine' => 'portail',
-            ]);
+            $resa = $this->periode
+                ? $service->reserverPeriode($salle, $this->client(), $this->jour(), $this->fin(), Creneau::from((string) $this->creneauChoisi), $this->weekEnd, $details)
+                : collect([$service->reserver($salle, $this->client(), $this->jour(), Creneau::from((string) $this->creneauChoisi), $details)]);
+        } catch (PeriodeIndisponible $e) {
+            // Ne nomme pas les autres clients : seulement les dates prises.
+            $this->addError('creneauChoisi', $e->datesSeules());
+
+            return;
         } catch (SalleIndisponible) {
-            // Ne nomme pas l'autre client : message générique sur le portail.
             $this->addError('creneauChoisi', __('salles.portal.none_available'));
 
             return;
@@ -96,22 +141,28 @@ class PortalSalles extends Component
         }
 
         $this->reset(['salleChoisie', 'creneauChoisi', 'objet', 'participants']);
-        $this->toast('success', __('salles.portal.booked'), __('salles.booked_text', [
-            'salle' => $salle->nom, 'date' => Fmt::date($r->date), 'creneau' => mb_strtolower($r->creneau->label()),
-            'montant' => $r->montant_ht->isZero() ? __('salles.included') : $r->montant_ht->format().' HT',
-        ]));
+        $premier = $resa->first();
+        $total = Money::ofMillimes((int) $resa->sum(fn (ReservationSalle $r) => $r->montant_ht->millimes));
+        $montant = $total->isZero() ? __('salles.included') : $total->format().' HT';
+        $this->toast('success', __('salles.portal.booked'), $resa->count() > 1
+            ? __('salles.booked_period_text', [
+                'salle' => $salle->nom, 'du' => Fmt::date($premier->date), 'au' => Fmt::date($resa->last()->date),
+                'creneau' => mb_strtolower($premier->creneau->label()), 'jours' => trans_choice('salles.days', $resa->count(), ['count' => $resa->count()]), 'montant' => $montant,
+            ])
+            : __('salles.booked_text', ['salle' => $salle->nom, 'date' => Fmt::date($premier->date), 'creneau' => mb_strtolower($premier->creneau->label()), 'montant' => $montant]));
     }
 
     public function annuler(int $id, SallesReunion $service): void
     {
-        $r = ReservationSalle::query()->findOrFail($id); // scope du portail : les siennes seulement
-        if (! auth()->user()?->can('annuler', $r)) {
+        $r = ReservationSalle::query()->with('jours')->findOrFail($id); // scope du portail : les siennes seulement
+        $jours = $r->estPeriode() ? $r->jours : collect([$r]);
+        if (! $jours->contains(fn (ReservationSalle $j) => auth()->user()?->can('annuler', $j))) {
             $this->toast('error', __('salles.errors.title'), __('salles.errors.too_late', ['heures' => config('citywork.salles.delai_annulation_heures')]));
 
             return;
         }
-        $service->annuler($r);
-        $this->toast('success', __('salles.cancelled'));
+        $n = $service->annulerPeriode($r, parLeClient: true);
+        $this->toast('success', __('salles.cancelled'), $r->estPeriode() ? trans_choice('salles.cancelled_days', $n, ['count' => $n]) : '');
     }
 
     public function render(SallesReunion $service): View
@@ -119,18 +170,35 @@ class PortalSalles extends Component
         $client = $this->client();
         $jour = $this->jour();
         $salles = Salle::query()->actives()->get();
-        $offres = $salles->map(fn (Salle $s) => [
-            'salle' => $s,
-            'creneaux' => collect($service->creneauxLibres($s, $jour))->map(fn (Creneau $c) => ['creneau' => $c] + $service->tarif($s, $client, $jour, $c))->all(),
-        ]);
+        if ($this->periode) {
+            $creneau = Creneau::tryFrom($this->creneauPeriode) ?? Creneau::Journee;
+            $jours = $service->joursPeriode($jour, $this->fin(), $this->weekEnd);
+            // Une offre par salle : libre sur toute la période ou non, et son tarif total.
+            $offres = $salles->map(fn (Salle $s) => [
+                'salle' => $s,
+                'libre' => $jours !== [] && $service->conflitsPeriode($s->id, $jours, $creneau) === [],
+                'creneaux' => $jours === [] ? [] : [['creneau' => $creneau] + $service->tarifPeriode($s, $client, $jours, $creneau)],
+            ]);
+        } else {
+            $jours = [$jour];
+            $offres = $salles->map(fn (Salle $s) => [
+                'salle' => $s,
+                'libre' => true,
+                'creneaux' => collect($service->creneauxLibres($s, $jour))->map(fn (Creneau $c) => ['creneau' => $c] + $service->tarif($s, $client, $jour, $c))->all(),
+            ]);
+        }
 
         return view('livewire.portal.portal-salles', [
             'jour' => $jour,
+            'fin' => $this->fin(),
+            'nbJours' => count($jours),
             'offres' => $offres,
             'forfait' => $service->forfait($client, $jour),
             'choix' => $this->salleChoisie && $this->creneauChoisi ? $offres->firstWhere('salle.id', $this->salleChoisie) : null,
+            // Une entrée par réservation : un jour, ou une période (jours à venir regroupés).
             'mesReservations' => ReservationSalle::query()->with(['salle:id,nom', 'facture:id,numero'])->confirmees()
-                ->whereDate('date', '>=', CarbonImmutable::today()->toDateString())->orderBy('date')->get(),
+                ->whereDate('date', '>=', CarbonImmutable::today()->toDateString())->orderBy('date')->get()
+                ->groupBy(fn (ReservationSalle $r) => $r->groupe ?? 'id-'.$r->id)->values(),
             'min' => CarbonImmutable::today()->toDateString(),
             'max' => CarbonImmutable::today()->addDays((int) config('citywork.salles.horizon_jours'))->toDateString(),
         ])->layout('components.layouts.portal');

@@ -6,7 +6,7 @@
             {{ __('contrats.period', ['du' => \App\Support\Fmt::date($c->date_debut), 'au' => \App\Support\Fmt::date($c->date_fin)]) }}
         </p>
         <p class="mt-3 text-sm text-ink-muted dark:text-slate-300">{{ __('signatures.send_text', ['jours' => config('citywork.signature.lien_jours')]) }}</p>
-        <x-ui.field class="mt-4" :label="__('signatures.send_email')" for="sig-email" :error="$errors->first('signatureEmail')" required>
+        <x-ui.field class="mt-4" :label="__('signatures.send_email')" for="sig-email" error="signatureEmail" required>
             <x-ui.input id="sig-email" type="email" wire:model="signatureEmail" maxlength="190" />
         </x-ui.field>
         @unless (\App\Models\Centre::current()->signature_representant)

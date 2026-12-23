@@ -121,7 +121,7 @@
                 <p class="mb-2 text-sm font-semibold">{{ __('comptabilite.accounts_title') }}</p>
                 <div class="grid gap-3 sm:grid-cols-2">
                     @foreach (\App\Services\Comptabilite\PlanComptable::COMPTES as $c)
-                        <x-ui.field :label="__('comptabilite.accounts.'.$c)" :for="'cpt-'.$c" :error="$errors->first('comptes.'.$c)">
+                        <x-ui.field :label="__('comptabilite.accounts.'.$c)" :for="'cpt-'.$c" :error="'comptes.'.$c">
                             <x-ui.input :id="'cpt-'.$c" wire:model="comptes.{{ $c }}" class="font-mono" maxlength="20" />
                         </x-ui.field>
                     @endforeach
@@ -131,13 +131,13 @@
                 <p class="mb-2 text-sm font-semibold">{{ __('comptabilite.journals_title') }}</p>
                 <div class="grid gap-3 sm:grid-cols-3">
                     @foreach (\App\Services\Comptabilite\PlanComptable::JOURNAUX as $j)
-                        <x-ui.field :label="__('comptabilite.journals.'.$j)" :for="'jnl-'.$j" :error="$errors->first('journaux.'.$j)">
+                        <x-ui.field :label="__('comptabilite.journals.'.$j)" :for="'jnl-'.$j" :error="'journaux.'.$j">
                             <x-ui.input :id="'jnl-'.$j" wire:model="journaux.{{ $j }}" class="font-mono uppercase" maxlength="8" />
                         </x-ui.field>
                     @endforeach
                 </div>
             </div>
-            <x-ui.field :label="__('comptabilite.collectif')" for="cpt-collectif" :hint="__('comptabilite.collectif_hint')" :error="$errors->first('collectifClients')" class="sm:w-1/2">
+            <x-ui.field :label="__('comptabilite.collectif')" for="cpt-collectif" :hint="__('comptabilite.collectif_hint')" error="collectifClients" class="sm:w-1/2">
                 <x-ui.input id="cpt-collectif" wire:model="collectifClients" class="font-mono" maxlength="20" placeholder="411000" />
             </x-ui.field>
             <label class="flex items-start gap-3 text-sm">

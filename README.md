@@ -70,10 +70,16 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 
 **Gestion → Salles de réunion** : planning de la semaine par demi-journée ; un clic sur une case libre ouvre la réservation.
 - **Réservation** pour un client, ou pour un visiteur « passager » créé à la volée avec un compte 411.
+- **Un jour ou plusieurs jours** (« Plusieurs jours » : du … au …, jusqu'à 31 jours) :
+  - le même créneau (matin, après-midi ou journée) est réservé chaque jour ;
+  - samedi et dimanche sont exclus, sauf si l'on coche « Inclure le samedi et le dimanche » ;
+  - si un seul jour est déjà pris, rien n'est réservé et le message liste les jours en conflit ;
+  - la période tient sur une seule ligne de la liste, avec **une seule facture** (une ligne par jour payant) ;
+  - on peut annuler toute la période ou un seul jour.
 - **Facturation** à la réservation, ou en lot (« Facturer les réservations passées »).
 - **Gestion des salles** (capacité, équipements, tarifs demi-journée et journée).
 
-Les formules peuvent inclure des demi-journées de salle par mois, déduites automatiquement. Les clients réservent et annulent (jusqu'à 24 h avant) depuis l'onglet **Salles** du portail. Les horaires et le délai se règlent dans `config/citywork.php` (`salles`).
+Les formules peuvent inclure des demi-journées de salle par mois, déduites automatiquement. Les clients réservent un jour ou une période, et annulent (jusqu'à 24 h avant chaque jour), depuis l'onglet **Salles** du portail. Les horaires et le délai se règlent dans `config/citywork.php` (`salles`).
 
 ## Signature électronique des contrats
 

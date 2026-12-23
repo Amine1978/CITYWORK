@@ -51,7 +51,7 @@
 
                 <div class="grid gap-4 sm:grid-cols-3">
                     @foreach (['primaire', 'secondaire', 'accent'] as $role)
-                        <x-ui.field :label="__('charte.roles.'.$role)" :for="'c-'.$role" :hint="__('charte.uses.'.$role)" :error="$errors->first($role)">
+                        <x-ui.field :label="__('charte.roles.'.$role)" :for="'c-'.$role" :hint="__('charte.uses.'.$role)" :error="$role">
                             <div class="flex items-center gap-2">
                                 <input type="color" value="{{ $couleurs[$role] }}" x-on:change="$wire.set('{{ $role }}', $event.target.value.toUpperCase())" aria-label="{{ __('charte.pick', ['role' => __('charte.roles.'.$role)]) }}" class="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-white/5">
                                 <x-ui.input :id="'c-'.$role" wire:model.blur="{{ $role }}" maxlength="7" class="font-mono uppercase" />

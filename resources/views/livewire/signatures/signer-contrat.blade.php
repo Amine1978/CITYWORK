@@ -32,10 +32,10 @@
             {{-- 1. Identité et consentement --}}
             <section class="card space-y-4 p-5" aria-labelledby="sig-1">
                 <h2 id="sig-1" class="font-semibold">{{ __('signatures.page.step1') }}</h2>
-                <x-ui.field :label="__('signatures.page.nom')" for="sig-nom" :error="$errors->first('nom')" required>
+                <x-ui.field :label="__('signatures.page.nom')" for="sig-nom" error="nom" required>
                     <x-ui.input id="sig-nom" wire:model.blur="nom" autocomplete="name" maxlength="120" />
                 </x-ui.field>
-                <x-ui.field :label="__('signatures.page.qualite')" for="sig-qualite" :error="$errors->first('qualite')">
+                <x-ui.field :label="__('signatures.page.qualite')" for="sig-qualite" error="qualite">
                     <x-ui.input id="sig-qualite" wire:model="qualite" autocomplete="organization-title" maxlength="120" />
                 </x-ui.field>
                 <label class="flex items-start gap-3 text-sm">
@@ -48,7 +48,7 @@
                     <h3 class="mb-2 text-sm font-semibold">{{ __('signatures.page.step2') }}</h3>
                     @if ($codeEnvoye)
                         <p class="mb-3 text-sm text-emerald-700 dark:text-emerald-300" role="status">{{ __('signatures.page.code_sent', ['email' => $emailMasque, 'minutes' => config('citywork.signature.code_minutes')]) }}</p>
-                        <x-ui.field :label="__('signatures.page.code')" for="sig-code" :error="$errors->first('code')" required>
+                        <x-ui.field :label="__('signatures.page.code')" for="sig-code" :error="false" required>{{-- erreur affichée sous le bouton Signer --}}
                             <x-ui.input id="sig-code" wire:model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" class="font-mono text-lg tracking-[0.4em]" />
                         </x-ui.field>
                         <x-ui.button variant="ghost" size="sm" class="mt-2" wire:click="envoyerCode" loading="envoyerCode">{{ __('signatures.page.resend_code') }}</x-ui.button>
