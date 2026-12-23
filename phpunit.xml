@@ -25,6 +25,8 @@
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_DATABASE" value="citywork_test"/>
         <env name="CITYWORK_FACTURATION_MEMOIRE" value="false"/>
+        <env name="ELFATOORA_ACTIF" value="false"/>
+        <env name="ELFATOORA_MODE" value="simulation"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

@@ -235,7 +235,7 @@ class FactureIndex extends Component
     public function factures(): LengthAwarePaginator
     {
         $query = Facture::query()
-            ->with(['client:id,raison_sociale,compte_comptable', 'lignes' => fn ($q) => $q->where('position', 1), 'devis:id,numero'])
+            ->with(['client:id,raison_sociale,compte_comptable', 'lignes' => fn ($q) => $q->where('position', 1), 'devis:id,numero', 'electronique:id,facture_id,statut,reference_ttn'])
             ->search($this->search)
             ->when(in_array($this->type, ['abonnement', 'devis', 'salle'], true), fn (Builder $q) => $q->where('type', $this->type))
             ->when(in_array($this->nature, ['memoire', 'facture'], true), fn (Builder $q) => $q->where('nature', $this->nature))

@@ -184,6 +184,13 @@ Le diagnostic contrôle :
 
 Un service gratuit de supervision (UptimeRobot ou équivalent) qui appelle `/up` toutes les 5 minutes prévient en cas de panne.
 
+### Facture électronique (El Fatoora)
+
+- L'installation ajoute `php8.3-soap` (web service TTN). Sur un serveur déjà installé : `sudo apt-get install php8.3-soap && sudo systemctl reload php8.3-fpm`.
+- Passage en test puis en production : renseigner dans `shared/.env` `ELFATOORA_MODE`, `ELFATOORA_LOGIN`, `ELFATOORA_PASSWORD` (fournis par TTN) et, si l'ANCE délivre un fichier, le certificat :
+  `install -o citywork -g citywork -m 0600 certificat.p12 /var/www/citywork/shared/storage/app/private/elfatoora/` puis `ELFATOORA_CERTIFICAT=elfatoora/certificat.p12` et `ELFATOORA_CERTIFICAT_MOT_DE_PASSE=…`. Puis `php artisan config:cache`.
+- Le worker (file `default`) envoie les pièces ; le planificateur lance `citywork:elfatoora` toutes les 5 minutes pour consulter TTN et reprendre les échecs.
+
 ## 6. Choix et limites
 
 - **Construction sur le serveur** : `npm ci && npm run build` s'exécute à chaque déploiement, puis `node_modules` est supprimé. Sur un VPS de moins de 2 Go de RAM, l'installation crée 2 Go de swap.

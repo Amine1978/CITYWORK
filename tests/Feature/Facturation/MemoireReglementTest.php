@@ -112,7 +112,7 @@ it('annule un mémoire sans avoir, seulement sans règlement, et libère le mois
 
 it('garde les mémoires hors de l’état de facturation et du journal des ventes, mais pas des encaissements', function () {
     $autre = app(FacturerAbonnements::class)->facturer(Contrat::factory()->create(['date_debut' => '2027-01-01', 'date_fin' => '2027-12-31']), CarbonImmutable::parse('2027-03-01'));
-    ($this->regler)($autre, '120');
+    ($this->regler)($autre, '10'); // le prix du contrat est aléatoire : rester sous le net
     $facture = app(EditerFacture::class)->handle($autre->fresh());
     ($this->regler)($this->memoire, '20');
 

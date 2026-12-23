@@ -722,3 +722,29 @@ Choix validés :
 - **Coché d'office** : la case est cochée pour une réservation de salle (et ne s'affiche que si elle est payante et que l'utilisateur peut facturer). Elle l'est aussi pour la création d'un contrat dès qu'un bureau est choisi, et pour le renouvellement d'un contrat avec bureau.
 - Tests : `StatutFacturationReservationTest` (2). Le test d'annulation d'une période de salle décoche la case. Captures 119 et 120.
 
+## Après la phase 6 — Facture électronique El Fatoora (23/12/2026)
+
+Sources : spécifications techniques El Fatoora (schémas TEIF 1.8.8/1.8.9, guide d'implémentation v2.0, web service v4/v5, spécifications de signature fournisseur v3.0) et politique de signature TTN fournies par l'utilisateur.
+
+Choix validés :
+- **compte TTN** : pas encore ; tout fonctionne en **mode simulation** (TTN imité), puis test et production en saisissant les accès ;
+- **certificat** : inconnu ; signature automatique si un `.p12`/`.pfx` est configuré, sinon téléchargement du XML, signature à la clé USB et import du fichier signé ;
+- **envoi** : automatique à l'émission (file d'attente) et bouton « Envoyer / Renvoyer à TTN » ;
+- **identifiant manquant** : la pièce reste « À compléter » avec un lien vers la fiche client, et part dès que le MF ou la CIN est saisi ;
+- **périmètre** : factures et avoirs seulement, jamais les mémoires de règlement.
+
+Mise en œuvre :
+- **Suivi** : table `factures_electroniques` (une ligne par facture ou avoir), enum `StatutElFatoora`, service `App\Services\ElFatoora\ElFatoora` (planifier, préparer, envoyer, consulter, importer le XML signé), job `EnvoyerElFatoora`, commande `citywork:elfatoora`. Les appels sont accrochés à `EmettreFacture` (hors mémoire), `EditerFacture` et `EmettreAvoir`, après validation de la transaction. En simulation l'envoi est synchrone, sinon il passe par la file.
+- **TEIF** : codes I-11/I-12, I-31/I-32/I-36, I-62/I-64, I-1601 (timbre, taux 0) et I-1602 (TVA), I-176/I-180/I-181/I-182 avec montant en lettres (`MontantEnLettres`). L'avoir cite la facture (I-89) et sa référence TTN (I-88). Les identifiants sont normalisés : MF sur 13 caractères (`1234567ABM000`), CIN sur 8 chiffres, carte de séjour sur 9.
+- **Schéma** : les XSD TTN sont en XSD 1.1, que libxml ne lit pas. Une copie XSD 1.0 (`resources/elfatoora/teif-1.8.9-xsd10.xsd`) retire les assertions ; elles sont reprises en PHP (`Identifiant`). L'exemple officiel est valide avec cette copie.
+- **Signature** : XAdES-B enveloppée écrite à la main (DOM + C14N exclusive + OpenSSL), Id `SigFrs`, références `r-id-frs` (document hors signatures et `RefTtnVal`) et `xades-SigFrs`. SigningCertificateV2 (SHA-1 + IssuerSerialV2 DER) et SignaturePolicyIdentifier : OID `urn:2.16.788.1.2.1.3`, empreinte SHA-256 du PDF de la politique vérifiée. La vérification (`XadesSignataire::verifier`) valide la signature de l'exemple officiel TTN et rejette un exemplaire modifié ; IssuerSerialV2 et CertDigest sont identiques à ceux de l'exemple.
+- **Simulation** : certificat RSA 2048 auto-signé généré une fois dans `storage/app/private/elfatoora/` (avec `resources/elfatoora/openssl.cnf`, nécessaire sous Windows). Une réponse de type TTN est produite : `RefTtnVal` (référence de 27 chiffres commençant par 9, date I-37, QR PNG) avant la signature.
+- **Web service** : SOAP `saveEfact` / `consultEfact`. La réponse de dépôt et le format des accusés de rejet ne sont pas documentés : leur lecture est tolérante et la réponse brute est conservée, à confirmer avec l'accès de test TTN. Le dépôt SFTP n'est pas retenu.
+- **Interface** : page « El Fatoora » (configuration, filtres par statut, actions), carte sur la fiche facture, badge TTN dans la liste des factures, QR code et mention TTN sur le PDF et le Word.
+- **À confirmer avec TTN / ANCE** :
+  - l'URL du service de test ;
+  - le format des réponses ;
+  - la délivrance du certificat en fichier `.p12` ou seulement sur clé (ID-Trust, DigiGo) ;
+  - une éventuelle homologation de la signature intégrée.
+- Le matricule du centre de démonstration (`1234567/A/M/000`) n'est pas au format TEIF : il faut saisir le vrai matricule sur 13 caractères.
+- Tests : `tests/Feature/ElFatoora` (12).

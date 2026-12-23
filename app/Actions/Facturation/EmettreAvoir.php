@@ -6,6 +6,7 @@ use App\Enums\StatutFacture;
 use App\Enums\TypeDocument;
 use App\Models\Avoir;
 use App\Models\Facture;
+use App\Services\ElFatoora\ElFatoora;
 use App\Services\Numerotation;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -53,6 +54,7 @@ class EmettreAvoir
             $facture->statut = StatutFacture::Annulee;
             $facture->libererMois();
             $facture->save();
+            app(ElFatoora::class)->planifier($avoir); // facture d'avoir électronique (TTN)
 
             return $avoir;
         });

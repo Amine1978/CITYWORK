@@ -2,6 +2,7 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\ElFatooraController;
 use App\Http\Controllers\LogoController;
 use App\Http\Controllers\SignatureController;
 use App\Livewire\Audit\AuditIndex;
@@ -18,6 +19,7 @@ use App\Livewire\Courrier\CourrierIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Devis\DevisIndex;
 use App\Livewire\Devis\DevisShow;
+use App\Livewire\Factures\ElFatooraIndex;
 use App\Livewire\Factures\FactureIndex;
 use App\Livewire\Factures\FactureShow;
 use App\Livewire\Formules\FormuleIndex;
@@ -115,6 +117,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('format', ['pdf', 'docx'])
             ->middleware('permission:'.Permission::FacturesVoir->value)
             ->name('factures.download');
+        Route::get('/facturation-electronique', ElFatooraIndex::class)
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('elfatoora.index');
+        Route::get('/facturation-electronique/{piece}/xml/{version}', [ElFatooraController::class, 'xml'])
+            ->whereIn('version', ['depose', 'ttn'])
+            ->middleware('permission:'.Permission::FacturesVoir->value)
+            ->name('elfatoora.xml');
         Route::get('/avoirs/{avoir}/telecharger/{format}', [DocumentController::class, 'avoir'])
             ->whereIn('format', ['pdf', 'docx'])
             ->middleware('permission:'.Permission::FacturesVoir->value)

@@ -149,6 +149,16 @@ class Facture extends Model
     }
 
     /**
+     * Suivi El Fatoora (TTN) de la facture.
+     *
+     * @return HasOne<FactureElectronique, $this>
+     */
+    public function electronique(): HasOne
+    {
+        return $this->hasOne(FactureElectronique::class);
+    }
+
+    /**
      * Mois d'abonnement couverts (un seul, ou plusieurs si facturé à l'avance).
      *
      * @return HasMany<FactureMois, $this>

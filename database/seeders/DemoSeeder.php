@@ -19,7 +19,7 @@ class DemoSeeder extends Seeder
         $centre = Centre::query()->updateOrCreate([], [
             'nom' => 'CITYWORK',
             'representant_legal' => 'Nadia Ben Salah',
-            'matricule_fiscal' => '1234567/A/M/000',
+            'matricule_fiscal' => '1234567/A/B/M/000',
             'adresse' => 'Immeuble Le Prestige, Rue du Lac Malaren, Les Berges du Lac, 1053 Tunis',
             'telephone' => '+216 71 000 000',
             'email' => 'contact@citywork.tn',

@@ -6,6 +6,7 @@ use App\Enums\NatureFacture;
 use App\Enums\StatutFacture;
 use App\Enums\TypeDocument;
 use App\Models\Facture;
+use App\Services\ElFatoora\ElFatoora;
 use App\Services\Numerotation;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -44,6 +45,7 @@ class EditerFacture
             $f->client_snapshot = EmettreFacture::coordonneesClient($f->client);
             $f->centre_snapshot = EmettreFacture::coordonneesCentre();
             $f->save();
+            app(ElFatoora::class)->planifier($f); // facture électronique (TTN)
 
             return $f;
         });

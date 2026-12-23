@@ -60,7 +60,7 @@ apt-get install -yq --no-install-recommends \
     nginx mysql-server redis-server supervisor \
     "php${PHP_V}-fpm" "php${PHP_V}-cli" "php${PHP_V}-mysql" "php${PHP_V}-mbstring" "php${PHP_V}-xml" \
     "php${PHP_V}-curl" "php${PHP_V}-zip" "php${PHP_V}-gd" "php${PHP_V}-intl" "php${PHP_V}-bcmath" \
-    "php${PHP_V}-redis" "php${PHP_V}-opcache" \
+    "php${PHP_V}-redis" "php${PHP_V}-opcache" "php${PHP_V}-soap" \
     ufw fail2ban unattended-upgrades certbot python3-certbot-nginx
 
 etape "Node.js 22 (compilation des feuilles de style et scripts)"

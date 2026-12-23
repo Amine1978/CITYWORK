@@ -10,6 +10,7 @@ use App\Actions\Facturation\SupprimerReglement;
 use App\Enums\ModeleFacture;
 use App\Enums\StatutFacture;
 use App\Livewire\Concerns\Toasts;
+use App\Livewire\Concerns\WithElFatoora;
 use App\Livewire\Forms\ReglementForm;
 use App\Models\Avoir;
 use App\Models\Facture;
@@ -20,6 +21,7 @@ use DomainException;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Aperçu d'une pièce (trois modèles), règlements, annulation (avoir pour une facture,
@@ -27,7 +29,7 @@ use Livewire\Component;
  */
 class FactureShow extends Component
 {
-    use Toasts;
+    use Toasts, WithElFatoora, WithFileUploads;
 
     public Facture $facture;
 
@@ -221,6 +223,8 @@ class FactureShow extends Component
             'canEditer' => auth()->user()->can('editer', $this->facture),
             'cancelBlocked' => auth()->user()->can('create', Facture::class) && $this->facture->statut->estOuverte() && ! $this->facture->montant_regle->isZero(),
             'echeanceLabel' => Fmt::date($this->facture->echeance),
+            'electroniques' => collect([$this->facture->electronique()->first(), $this->facture->avoir?->electronique()->first()])->filter()->values(),
+            'canTtn' => auth()->user()->can('create', Facture::class),
         ])->title($this->facture->numero);
     }
 

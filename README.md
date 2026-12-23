@@ -79,6 +79,20 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Facture électronique (El Fatoora, TTN)
+
+Page **Facturation → El Fatoora** ; carte « Facture électronique » sur chaque fiche facture.
+
+- **Périmètre** : chaque facture (FA-…) et chaque avoir (AV-…) émis est transmis automatiquement à TTN, jamais un mémoire de règlement (il l'est une fois la facture éditée).
+- **XML TEIF 1.8.9** construit à partir des coordonnées figées sur la pièce (`app/Services/ElFatoora/TeifBuilder.php`), contrôlé par le schéma TTN (`resources/elfatoora/`).
+- **Signature XAdES** (politique TTN OID 2.16.788.1.2.1.3, RSA-SHA256) :
+  - automatique si un certificat `.p12`/`.pfx` est configuré (`ELFATOORA_CERTIFICAT`, `ELFATOORA_CERTIFICAT_MOT_DE_PASSE`) ;
+  - sinon la pièce passe « À signer » : télécharger le XML, le signer avec la clé USB (outil TTN), puis **Importer le XML signé** (signature et numéro contrôlés).
+- **Statuts** : À compléter (matricule du centre ou identifiant du client invalide, avec lien vers la fiche), À signer, En attente, Envoyée, Validée (référence TTN et QR code), Rejetée, Erreur (nouvel essai automatique). Bouton **Envoyer / Renvoyer à TTN** après correction.
+- **Modes** (`ELFATOORA_MODE`) : `simulation` (par défaut ; TTN imité, certificat auto-signé, références commençant par 9, rien n'est transmis), `test`, `production` (web service SOAP `saveEfact` / `consultEfact`, extension PHP `soap` requise).
+- **Suivi** : `php artisan citywork:elfatoora` (planifiée toutes les 5 minutes) consulte TTN et reprend les envois ; en simulation, la validation est immédiate.
+- **Documents** : une pièce validée porte, sur le PDF et le Word, le QR code et la mention « Copie de la facture électronique enregistrée chez TTN sous la référence : … ».
+
 ## Mémoire de règlement avant la facture
 
 Réglé dans **Fiche du centre → Modèle de facture → Mémoire de règlement avant la facture** (activé par défaut ; `CITYWORK_FACTURATION_MEMOIRE=false` change la valeur par défaut).

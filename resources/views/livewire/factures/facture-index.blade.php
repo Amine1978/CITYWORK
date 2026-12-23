@@ -89,6 +89,9 @@
                     <span class="flex items-center gap-1.5">
                         <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>
                         @if ($f->estMemoire())<x-ui.badge color="info">{{ __('factures.memoire.short') }}</x-ui.badge>@endif
+                        @if ($f->electronique)
+                            <x-ui.badge :color="$f->electronique->statut->color()" :title="__('elfatoora.title').' : '.$f->electronique->statut->label()">TTN<span class="sr-only"> : {{ $f->electronique->statut->label() }}</span></x-ui.badge>
+                        @endif
                     </span>
                     <p class="text-xs text-ink-muted dark:text-slate-400">
                         {{ match ($f->type) {

@@ -250,6 +250,22 @@ final class WordPiece
      */
     private function notes(Section $section, array $doc): void
     {
+        if (! empty($doc['ttn'])) {
+            $section->addTextBreak(1);
+            $table = $section->addTable(['cellMargin' => 0]);
+            $row = $table->addRow();
+            if ($doc['ttn']['qr']) {
+                $png = base64_decode(substr($doc['ttn']['qr'], strlen('data:image/png;base64,')));
+                $row->addCell(1700)->addImage($png, ['width' => 66, 'height' => 66]);
+            }
+            $cell = $row->addCell(self::LARGEUR - 1700);
+            $cell->addText(mb_strtoupper(__('elfatoora.title')), ['bold' => true, 'size' => 8, 'color' => self::GRIS]);
+            $cell->addText($doc['ttn']['mention'], ['size' => 9]);
+            if ($doc['ttn']['simulation']) {
+                $this->texteGris($cell, __('elfatoora.pdf.simulation'), 8);
+            }
+        }
+
         $section->addTextBreak(1);
         $table = $section->addTable(['width' => self::LARGEUR, 'cellMargin' => 0]);
         $cell = $table->addRow()->addCell(self::LARGEUR, ['borderTopSize' => 4, 'borderTopColor' => self::FILET]);

@@ -50,18 +50,18 @@ class ReferentielsSeeder extends Seeder
         $t = CarbonImmutable::today();
         $clients = [
             // [raison sociale, contact, MF/CIN, adresse, tél, e-mail, formule, début, fin, bureau, prix négocié]
-            ['Atlas Conseil SARL', 'Sami Ben Ali', '1456789/B/M/000', '12 rue du Lac Léman, 1053 Tunis', '+216 71 960 111', 'contact@atlas-conseil.tn', 'dom', $t->subMonths(7)->startOfMonth(), null, null, null],
-            ['Studio Médina', 'Leila Trabelsi', '1567890/C/P/000', '5 rue des Teinturiers, 1008 Tunis', '+216 98 410 222', 'leila@studiomedina.tn', 'cow', $t->subMonths(3)->startOfMonth(), null, null, null],
-            ['Nova Digital SUARL', 'Karim Jaziri', '1678901/D/M/000', 'Les Berges du Lac, 1053 Tunis', '+216 55 300 333', 'karim@novadigital.tn', 'bur', $t->subMonths(11)->startOfMonth(), $t->addDays(12), 'Bureau 1', null],
-            ['Sahel Import', 'Hela Mansour', '1789012/E/M/000', 'Avenue de la République, 4000 Sousse', '+216 73 220 444', 'hela.mansour@sahelimport.tn', 'dom', $t->subMonths(13)->startOfMonth(), $t->subDays(9), null, null],
-            ['Carthage Legal', 'Me Youssef Gharbi', '1890123/F/P/000', '3 rue de Carthage, 2016 Carthage', '+216 71 730 555', 'cabinet@carthagelegal.tn', 'duo', $t->subMonths(5)->startOfMonth(), null, 'Bureau 2', '1500'],
-            ['Djerba Tech', 'Amine Ferchichi', '1901234/G/M/000', 'Zone touristique, 4180 Djerba', '+216 22 640 666', 'amine@djerbatech.io', 'bur', $t->subMonths(2)->startOfMonth(), null, 'Bureau 3', null],
+            ['Atlas Conseil SARL', 'Sami Ben Ali', '1456789/B/A/M/000', '12 rue du Lac Léman, 1053 Tunis', '+216 71 960 111', 'contact@atlas-conseil.tn', 'dom', $t->subMonths(7)->startOfMonth(), null, null, null],
+            ['Studio Médina', 'Leila Trabelsi', '1567890/C/A/P/000', '5 rue des Teinturiers, 1008 Tunis', '+216 98 410 222', 'leila@studiomedina.tn', 'cow', $t->subMonths(3)->startOfMonth(), null, null, null],
+            ['Nova Digital SUARL', 'Karim Jaziri', '1678901/D/A/M/000', 'Les Berges du Lac, 1053 Tunis', '+216 55 300 333', 'karim@novadigital.tn', 'bur', $t->subMonths(11)->startOfMonth(), $t->addDays(12), 'Bureau 1', null],
+            ['Sahel Import', 'Hela Mansour', '1789012/E/A/M/000', 'Avenue de la République, 4000 Sousse', '+216 73 220 444', 'hela.mansour@sahelimport.tn', 'dom', $t->subMonths(13)->startOfMonth(), $t->subDays(9), null, null],
+            ['Carthage Legal', 'Me Youssef Gharbi', '1890123/F/A/P/000', '3 rue de Carthage, 2016 Carthage', '+216 71 730 555', 'cabinet@carthagelegal.tn', 'duo', $t->subMonths(5)->startOfMonth(), null, 'Bureau 2', '1500'],
+            ['Djerba Tech', 'Amine Ferchichi', '1901234/G/A/M/000', 'Zone touristique, 4180 Djerba', '+216 22 640 666', 'amine@djerbatech.io', 'bur', $t->subMonths(2)->startOfMonth(), null, 'Bureau 3', null],
             ['Medina Design', 'Ines Bouazizi', '09876543', '18 rue de Marseille, 1000 Tunis', '+216 50 777 777', 'ines@medinadesign.tn', 'cow', $t->subMonths(1)->startOfMonth(), null, null, null],
-            ['Tunis Data Lab', 'Mehdi Karray', '2012345/H/M/000', 'Technopôle El Ghazala, 2088 Ariana', '+216 70 888 888', 'hello@tunisdatalab.tn', 'bur', $t->subMonths(4)->startOfMonth(), null, 'Bureau 4', null],
-            ['Olivea Export', 'Rania Chaabane', '2123456/J/M/000', 'Route de Gabès km 4, 3000 Sfax', '+216 74 999 999', 'export@olivea.tn', 'domp', $t->subMonths(9)->startOfMonth(), $t->addDays(25), null, null],
-            ['Kairouan Textile', 'Fethi Saidi', '2234567/K/M/000', 'Zone industrielle, 3100 Kairouan', '+216 77 100 100', 'direction@kairouantextile.tn', 'dom', $t->subMonths(6)->startOfMonth(), null, null, null],
-            ['Lac Ventures', 'Sonia Hammami', '2345678/L/M/000', 'Immeuble Lac Center, 1053 Tunis', '+216 71 200 200', 'sonia@lacventures.vc', 'duo', $t->addDays(10), null, 'Bureau 5', null],
-            ['Hammamet Events', 'Walid Bouslama', '2456789/M/P/000', 'Avenue Habib Bourguiba, 8050 Hammamet', '+216 72 300 300', null, 'dom', $t->subMonths(2)->startOfMonth(), null, null, null],
+            ['Tunis Data Lab', 'Mehdi Karray', '2012345/H/A/M/000', 'Technopôle El Ghazala, 2088 Ariana', '+216 70 888 888', 'hello@tunisdatalab.tn', 'bur', $t->subMonths(4)->startOfMonth(), null, 'Bureau 4', null],
+            ['Olivea Export', 'Rania Chaabane', '2123456/J/A/M/000', 'Route de Gabès km 4, 3000 Sfax', '+216 74 999 999', 'export@olivea.tn', 'domp', $t->subMonths(9)->startOfMonth(), $t->addDays(25), null, null],
+            ['Kairouan Textile', 'Fethi Saidi', '2234567/K/A/M/000', 'Zone industrielle, 3100 Kairouan', '+216 77 100 100', 'direction@kairouantextile.tn', 'dom', $t->subMonths(6)->startOfMonth(), null, null, null],
+            ['Lac Ventures', 'Sonia Hammami', '2345678/L/A/M/000', 'Immeuble Lac Center, 1053 Tunis', '+216 71 200 200', 'sonia@lacventures.vc', 'duo', $t->addDays(10), null, 'Bureau 5', null],
+            ['Hammamet Events', 'Walid Bouslama', '2456789/M/A/P/000', 'Avenue Habib Bourguiba, 8050 Hammamet', '+216 72 300 300', null, 'dom', $t->subMonths(2)->startOfMonth(), null, null, null],
         ];
 
         $crees = [];

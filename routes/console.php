@@ -12,6 +12,13 @@ Schedule::command('citywork:relances')
     ->withoutOverlapping()
     ->onOneServer();
 
+// El Fatoora (TTN) : consultation des pièces déposées et reprise des envois.
+Schedule::command('citywork:elfatoora')
+    ->cron('*/'.max(1, (int) config('citywork.elfatoora.consultation_minutes', 5)).' * * * *')
+    ->when(fn () => (bool) config('citywork.elfatoora.actif'))
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Témoin de fonctionnement du planificateur (lu par citywork:diagnostic).
 Schedule::call(fn () => Cache::forever(Diagnostic::CLE_PLANIFICATEUR, time()))
     ->name('citywork:temoin-planificateur')

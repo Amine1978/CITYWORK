@@ -1,0 +1,12 @@
+# Configuration OpenSSL minimale pour générer le certificat de simulation El Fatoora
+# (Windows n'en fournit pas par défaut).
+[ req ]
+distinguished_name = req_distinguished_name
+x509_extensions = v3_signature
+
+[ req_distinguished_name ]
+
+[ v3_signature ]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature, nonRepudiation
+subjectKeyIdentifier = hash

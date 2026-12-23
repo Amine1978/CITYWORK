@@ -17,6 +17,33 @@ return [
         'memoire' => (bool) env('CITYWORK_FACTURATION_MEMOIRE', true),
     ],
 
+    /*
+     * Facture électronique El Fatoora (Tunisie TradeNet). Mode « simulation » : tout le circuit
+     * (XML TEIF, signature XAdES avec un certificat de simulation, envoi, validation, QR code) sans
+     * compte TTN ; « test » et « production » utilisent le web service SOAP de TTN.
+     */
+    'elfatoora' => [
+        'actif' => (bool) env('ELFATOORA_ACTIF', true),
+        'mode' => env('ELFATOORA_MODE', 'simulation'), // simulation | test | production
+        'version' => '1.8.9',
+        'wsdl' => env('ELFATOORA_WSDL', 'https://elfatoora.tn/ElfatouraServices/EfactService?wsdl'),
+        'endpoint' => env('ELFATOORA_ENDPOINT'), // si le WSDL annonce une autre adresse
+        'login' => env('ELFATOORA_LOGIN'),
+        'password' => env('ELFATOORA_PASSWORD'),
+        // Certificat de signature (.p12 / .pfx, ANCE). Sans certificat : signature hors application (clé USB) puis import.
+        'certificat' => env('ELFATOORA_CERTIFICAT'),
+        'certificat_mot_de_passe' => env('ELFATOORA_CERTIFICAT_MOT_DE_PASSE'),
+        'role_signataire' => env('ELFATOORA_ROLE_SIGNATAIRE', 'Fournisseur'),
+        'politique' => [
+            'oid' => 'urn:2.16.788.1.2.1.3',
+            'description' => 'Politique de Signature Electronique de Tunisie TradeNet',
+            'empreinte' => 'ZKLu5TojntPu+bUfZyjaEDvkYsAh7eyyV+Hf8nUSQEE=', // SHA-256 du PDF de la politique (en vigueur au 30/06/2025)
+            'uri' => 'https://www.tradenet.com.tn/Politique_Signature_Electronique_Tunisie_TradeNet.pdf',
+        ],
+        'consultation_minutes' => (int) env('ELFATOORA_CONSULTATION_MINUTES', 5),
+        'tentatives_max' => (int) env('ELFATOORA_TENTATIVES_MAX', 5),
+    ],
+
     // Validité des devis (jours).
     'devis_validite_jours' => 30,
 

@@ -135,6 +135,8 @@
                 @endif
             </x-ui.card>
 
+            @include('livewire.factures.partials.elfatoora-carte')
+
             <p class="flex gap-2 px-1 text-xs text-ink-muted dark:text-slate-400">
                 <x-heroicon-m-lock-closed class="size-4 shrink-0" aria-hidden="true" />
                 <span>{{ $cancelBlocked ? __('factures.cancel_blocked_paid') : __($f->estMemoire() ? 'factures.memoire.immutable_note' : 'factures.immutable_note') }}</span>
@@ -218,6 +220,10 @@
                 <x-ui.button variant="danger" icon="trash" wire:click="deletePayment" loading="deletePayment">{{ __('factures.payment.delete') }}</x-ui.button>
             </x-slot:footer>
         </x-ui.modal>
+    @endif
+
+    @if ($canTtn)
+        @include('livewire.factures.partials.elfatoora-import')
     @endif
 
     {{-- Édition de la facture d'un mémoire --}}

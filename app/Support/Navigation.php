@@ -36,6 +36,7 @@ final class Navigation
             'facturation' => [
                 ['factures.index', 'document-currency-euro', Permission::FacturesVoir, 'factures.*'],
                 ['devis.index', 'clipboard-document-list', Permission::FacturesVoir, 'devis.*'],
+                ['elfatoora.index', 'shield-check', Permission::FacturesVoir, 'elfatoora.*'],
                 ['relances.index', 'bell-alert', Permission::RelancesGerer, 'relances.*'],
             ],
             'tresorerie' => [

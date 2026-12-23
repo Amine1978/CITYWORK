@@ -9,6 +9,7 @@ use App\Enums\TypeFacture;
 use App\Models\Centre;
 use App\Models\Client;
 use App\Models\Facture;
+use App\Services\ElFatoora\ElFatoora;
 use App\Services\Numerotation;
 use App\Support\Money;
 use App\Support\Totaux;
@@ -65,6 +66,10 @@ class EmettreFacture
                     'prix_unitaire' => $l['prix_unitaire'],
                     'montant' => $l['prix_unitaire']->times($l['quantite']),
                 ]);
+            }
+
+            if (! $memoire) {
+                app(ElFatoora::class)->planifier($facture); // facture électronique (TTN)
             }
 
             return $facture;

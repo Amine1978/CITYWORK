@@ -40,6 +40,13 @@
     .doc-small th { padding: 6px 10px; font-size: 11px; font-weight: 600; text-align: left; border-bottom: 1px solid #c9d2d6; }
     .doc-small td { padding: 6px 10px; border-bottom: 1px solid #eef1f2; }
     .doc-small tr.strong td { font-weight: 700; border-bottom: 0; }
+    .doc-ttn { margin-top: 22px; border-collapse: collapse; font-size: 11px; color: #2c3a40; page-break-inside: avoid; }
+    .doc-ttn td { vertical-align: middle; padding: 0; }
+    .doc-ttn .doc-ttn-qr { padding-right: 12px; width: 92px; }
+    .doc-ttn img { display: block; width: 88px; height: 88px; }
+    .doc-ttn p { margin: 0 0 2px; }
+    .doc-ttn .doc-ttn-label { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 9.5px; color: #5b6b72; }
+    .doc-ttn .doc-ttn-sim { color: #b45309; }
     .doc-notes { margin-top: 28px; padding-top: 12px; border-top: 1px solid #e3e8ea; font-size: 11px; color: #5b6b72; }
     .doc-notes p { margin: 0 0 3px; }
     .doc-sign { margin-top: 30px; margin-left: auto; width: 46%; height: 90px; padding: 10px 12px; border: 1px dashed #9aa8ae; border-radius: 8px; font-size: 11px; color: #5b6b72; }
@@ -164,6 +171,19 @@
 
     @if ($doc['signature'])
         <div class="doc-sign">{{ $doc['signature'] }}</div>
+    @endif
+
+    @if (! empty($doc['ttn']))
+        <table class="doc-ttn" role="presentation"><tr>
+            @if ($doc['ttn']['qr'])
+                <td class="doc-ttn-qr"><img src="{{ $doc['ttn']['qr'] }}" alt="{{ __('elfatoora.pdf.qr_alt') }}" width="88" height="88"></td>
+            @endif
+            <td>
+                <p class="doc-ttn-label">{{ __('elfatoora.title') }}</p>
+                <p>{{ $doc['ttn']['mention'] }}</p>
+                @if ($doc['ttn']['simulation'])<p class="doc-ttn-sim">{{ __('elfatoora.pdf.simulation') }}</p>@endif
+            </td>
+        </tr></table>
     @endif
 
     <div class="doc-notes">

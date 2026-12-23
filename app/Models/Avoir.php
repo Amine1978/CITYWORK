@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -56,6 +57,16 @@ class Avoir extends Model
     public function facture(): BelongsTo
     {
         return $this->belongsTo(Facture::class);
+    }
+
+    /**
+     * Suivi El Fatoora (TTN) de l'avoir.
+     *
+     * @return HasOne<FactureElectronique, $this>
+     */
+    public function electronique(): HasOne
+    {
+        return $this->hasOne(FactureElectronique::class);
     }
 
     public function ttc(): Money

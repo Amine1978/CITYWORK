@@ -3,12 +3,14 @@
 namespace App\Support;
 
 use App\Enums\ModeleFacture;
+use App\Enums\StatutElFatoora;
 use App\Enums\StatutFacture;
 use App\Models\Avoir;
 use App\Models\Centre;
 use App\Models\Devis;
 use App\Models\DevisLigne;
 use App\Models\Facture;
+use App\Models\FactureElectronique;
 use App\Models\FactureLigne;
 use App\Models\Reglement;
 
@@ -17,7 +19,7 @@ use App\Models\Reglement;
  * resources/views/documents/piece.blade.php, utilisé par l'aperçu, l'impression et,
  * en phase 4, le PDF et le Word.
  *
- * @phpstan-type Doc array{kind: string, title: string, modele: string, stamp: array{label: string, tone: string}|null, emetteur: array{nom: string, lignes: list<string>}, destinataire: array{label: string, nom: string, lignes: list<string>}, meta: list<array{0: string, 1: string}>, lignes: list<array{designation: string, quantite: string, pu: string, montant: string}>, totaux: list<array{0: string, 1: string, 2: bool}>, reglements: list<array{0: string, 1: string, 2: string, 3: string}>, reste: string|null, notes: list<string>, signature: string|null}
+ * @phpstan-type Doc array{kind: string, title: string, modele: string, stamp: array{label: string, tone: string}|null, emetteur: array{nom: string, lignes: list<string>}, destinataire: array{label: string, nom: string, lignes: list<string>}, meta: list<array{0: string, 1: string}>, lignes: list<array{designation: string, quantite: string, pu: string, montant: string}>, totaux: list<array{0: string, 1: string, 2: bool}>, reglements: list<array{0: string, 1: string, 2: string, 3: string}>, reste: string|null, notes: list<string>, signature: string|null, ttn?: array{reference: string, qr: string|null, mention: string, simulation: bool}|null}
  */
 final class Documents
 {
@@ -26,7 +28,7 @@ final class Documents
      */
     public static function facture(Facture $facture, ?ModeleFacture $modele = null): array
     {
-        $facture->loadMissing(['lignes', 'reglements', 'devis:id,numero', 'avoir']);
+        $facture->loadMissing(['lignes', 'reglements', 'devis:id,numero', 'avoir', 'electronique']);
         $c = $facture->client_snapshot;
 
         $meta = [
@@ -76,6 +78,7 @@ final class Documents
             'reste' => $facture->reglements->isNotEmpty() ? $facture->reste()->format() : null,
             'notes' => $notes,
             'signature' => null,
+            'ttn' => self::ttn($facture->electronique),
         ];
     }
 
@@ -139,6 +142,26 @@ final class Documents
             'reste' => null,
             'notes' => [__('factures.doc.currency_note')],
             'signature' => null,
+            'ttn' => self::ttn($avoir->electronique),
+        ];
+    }
+
+    /**
+     * Mention El Fatoora d'une pièce validée par TTN : référence et cachet visible (QR code).
+     *
+     * @return array{reference: string, qr: string|null, mention: string, simulation: bool}|null
+     */
+    private static function ttn(?FactureElectronique $e): ?array
+    {
+        if (! $e || $e->statut !== StatutElFatoora::Validee || ! $e->reference_ttn) {
+            return null;
+        }
+
+        return [
+            'reference' => $e->reference_ttn,
+            'qr' => $e->qrDataUri(),
+            'mention' => __('elfatoora.pdf.copie', ['reference' => $e->reference_ttn]),
+            'simulation' => $e->mode === 'simulation',
         ];
     }
 
