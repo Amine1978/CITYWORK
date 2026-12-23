@@ -343,7 +343,7 @@ class SalleIndex extends Component
 
             return;
         }
-        $this->toast('success', __('salles.invoiced', ['numero' => $facture->numero]), $facture->net->format());
+        $this->toast('success', __('salles.invoiced', ['titre' => $facture->titre()]), $facture->net->format());
     }
 
     public function facturerTout(SallesReunion $service): void

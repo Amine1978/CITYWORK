@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Factures;
 
+use App\Actions\Facturation\AnnulerMemoire;
+use App\Actions\Facturation\EditerFacture;
 use App\Actions\Facturation\EmettreAvoir;
 use App\Actions\Facturation\EnregistrerReglement;
 use App\Actions\Facturation\SupprimerReglement;
@@ -20,7 +22,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Aperçu d'une facture (trois modèles), règlements et annulation par avoir.
+ * Aperçu d'une pièce (trois modèles), règlements, annulation (avoir pour une facture,
+ * sans avoir pour un mémoire) et édition de la facture d'un mémoire de règlement.
  */
 class FactureShow extends Component
 {
@@ -45,6 +48,8 @@ class FactureShow extends Component
     public bool $showDeletePaymentModal = false;
 
     public bool $showCancelModal = false;
+
+    public bool $showEditerModal = false;
 
     public string $motif = '';
 
@@ -126,7 +131,33 @@ class FactureShow extends Component
         $this->toast('success', __('factures.payment.deleted'));
     }
 
-    // --- Avoir --------------------------------------------------------------
+    // --- Édition de la facture d'un mémoire ---------------------------------
+
+    public function confirmEditer(): void
+    {
+        $this->authorize('editer', $this->facture);
+        $this->showEditerModal = true;
+    }
+
+    public function editer(EditerFacture $action): void
+    {
+        $this->authorize('editer', $this->facture);
+        $memoire = $this->facture->numero;
+        try {
+            $facture = $action->handle($this->facture);
+        } catch (DomainException $e) {
+            $this->showEditerModal = false;
+            $this->toast('error', $e->getMessage());
+
+            return;
+        }
+
+        $this->showEditerModal = false;
+        $this->recharger();
+        $this->toast('success', __('factures.memoire.edited', ['numero' => $facture->numero]), __('factures.memoire.edited_text', ['memoire' => $memoire]));
+    }
+
+    // --- Annulation ---------------------------------------------------------
 
     public function confirmCancel(): void
     {
@@ -136,10 +167,26 @@ class FactureShow extends Component
         $this->showCancelModal = true;
     }
 
-    public function cancel(EmettreAvoir $action): void
+    public function cancel(EmettreAvoir $action, AnnulerMemoire $annulerMemoire): void
     {
         $this->authorize('cancel', $this->facture);
         $this->validate(['motif' => ['required', 'string', 'min:3', 'max:255']], [], ['motif' => __('factures.fields.motif')]);
+
+        if ($this->facture->estMemoire()) {
+            try {
+                $annulerMemoire->handle($this->facture, trim($this->motif));
+            } catch (DomainException $e) {
+                $this->showCancelModal = false;
+                $this->toast('error', $e->getMessage());
+
+                return;
+            }
+            $this->showCancelModal = false;
+            $this->recharger();
+            $this->toast('success', __('factures.memoire.cancelled', ['numero' => $this->facture->numero]));
+
+            return;
+        }
 
         try {
             $avoir = $action->handle($this->facture, trim($this->motif));
@@ -171,6 +218,7 @@ class FactureShow extends Component
             'canPay' => auth()->user()->can('pay', $this->facture),
             'canManagePayments' => auth()->user()->can('managePayments', $this->facture),
             'canCancel' => auth()->user()->can('cancel', $this->facture),
+            'canEditer' => auth()->user()->can('editer', $this->facture),
             'cancelBlocked' => auth()->user()->can('create', Facture::class) && $this->facture->statut->estOuverte() && ! $this->facture->montant_regle->isZero(),
             'echeanceLabel' => Fmt::date($this->facture->echeance),
         ])->title($this->facture->numero);

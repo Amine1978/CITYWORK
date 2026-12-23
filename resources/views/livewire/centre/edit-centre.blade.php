@@ -107,6 +107,13 @@
                         </label>
                     @endforeach
                 </fieldset>
+                <label class="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                    <input type="checkbox" wire:model="form.facturation_memoire" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                    <span>
+                        <span class="block font-semibold text-ink dark:text-white">{{ __('factures.memoire.setting') }}</span>
+                        <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('factures.memoire.setting_hint') }}</span>
+                    </span>
+                </label>
             </x-ui.card>
 
             {{-- Trésorerie --}}

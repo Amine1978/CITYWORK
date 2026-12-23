@@ -10,12 +10,16 @@
 
         <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
-                <h1 class="font-display text-2xl font-bold text-ink sm:text-3xl dark:text-white">{{ __('factures.invoice_n', ['numero' => $f->numero]) }}</h1>
+                <h1 class="font-display text-2xl font-bold text-ink sm:text-3xl dark:text-white">{{ $f->titre() }}</h1>
                 <div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-muted dark:text-slate-400">
                     <x-ui.badge :color="$f->statutColor()" dot>{{ $f->statutLabel() }}</x-ui.badge>
                     <a href="{{ route('clients.show', $f->client_id) }}" wire:navigate class="font-medium text-ink hover:text-primary-700 dark:text-slate-200 dark:hover:text-primary-300">{{ $f->client->raison_sociale }}</a>
                     <span aria-hidden="true">·</span>
-                    <span>{{ __('factures.issued_on', ['date' => \App\Support\Fmt::date($f->date)]) }}</span>
+                    <span>{{ __($f->estMemoire() ? 'factures.memoire.issued_on' : 'factures.issued_on', ['date' => \App\Support\Fmt::date($f->date)]) }}</span>
+                    @if ($f->vientDUnMemoire())
+                        <span aria-hidden="true">·</span>
+                        <span>{{ __('factures.memoire.from', ['numero' => $f->memoire_numero, 'date' => \App\Support\Fmt::date($f->memoire_date)]) }}</span>
+                    @endif
                     @if ($f->devis)
                         <span aria-hidden="true">·</span>
                         <a href="{{ route('devis.show', $f->devis_id) }}" wire:navigate class="hover:text-primary-700 dark:hover:text-primary-300">{{ __('factures.from_quote', ['numero' => $f->devis->numero]) }}</a>
@@ -26,8 +30,11 @@
                 @if ($canPay)
                     <x-ui.button icon="banknotes" wire:click="openPayment">{{ __('factures.add_payment') }}</x-ui.button>
                 @endif
+                @if ($canEditer)
+                    <x-ui.button variant="{{ $canPay ? 'secondary' : 'primary' }}" icon="document-check" wire:click="confirmEditer">{{ __('factures.memoire.edit') }}</x-ui.button>
+                @endif
                 @if ($canCancel)
-                    <x-ui.button variant="secondary" icon="receipt-refund" wire:click="confirmCancel">{{ __('factures.cancel') }}</x-ui.button>
+                    <x-ui.button variant="secondary" :icon="$f->estMemoire() ? 'x-circle' : 'receipt-refund'" wire:click="confirmCancel">{{ $f->estMemoire() ? __('factures.memoire.cancel') : __('factures.cancel') }}</x-ui.button>
                 @endif
             </div>
         </header>
@@ -70,6 +77,16 @@
                 @if ($f->statut !== \App\Enums\StatutFacture::Annulee)
                     <p class="mt-3 flex items-center gap-1.5 text-xs text-ink-muted dark:text-slate-400">
                         <x-heroicon-m-calendar class="size-4" aria-hidden="true" />{{ __('factures.due_on', ['date' => $echeanceLabel]) }}
+                    </p>
+                @endif
+                @if ($f->estMemoire() && $f->statut !== \App\Enums\StatutFacture::Annulee && $f->montant_regle->isZero())
+                    <p class="mt-3 flex items-start gap-1.5 text-xs text-ink-muted dark:text-slate-400">
+                        <x-heroicon-m-information-circle class="size-4 shrink-0" aria-hidden="true" />{{ __('factures.memoire.edit_hint') }}
+                    </p>
+                @endif
+                @if ($f->estMemoire() && $f->motif_annulation)
+                    <p class="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-xs text-ink-muted dark:bg-white/5 dark:text-slate-300">
+                        {{ __('factures.memoire.cancelled_note', ['date' => \App\Support\Fmt::date($f->updated_at), 'motif' => $f->motif_annulation]) }}
                     </p>
                 @endif
                 @if ($f->avoir)
@@ -120,7 +137,7 @@
 
             <p class="flex gap-2 px-1 text-xs text-ink-muted dark:text-slate-400">
                 <x-heroicon-m-lock-closed class="size-4 shrink-0" aria-hidden="true" />
-                <span>{{ $cancelBlocked ? __('factures.cancel_blocked_paid') : __('factures.immutable_note') }}</span>
+                <span>{{ $cancelBlocked ? __('factures.cancel_blocked_paid') : __($f->estMemoire() ? 'factures.memoire.immutable_note' : 'factures.immutable_note') }}</span>
             </p>
         </aside>
     </div>
@@ -203,15 +220,25 @@
         </x-ui.modal>
     @endif
 
-    {{-- Annulation par avoir --}}
+    {{-- Édition de la facture d'un mémoire --}}
+    @if ($canEditer)
+        <x-ui.modal wire:model="showEditerModal" :title="__('factures.memoire.edit_title')" :description="__('factures.memoire.edit_text', ['memoire' => $f->numero, 'date' => \App\Support\Fmt::date(today())])" icon="document-check" width="max-w-lg">
+            <x-slot:footer>
+                <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
+                <x-ui.button icon="document-check" wire:click="editer" loading="editer">{{ __('factures.memoire.edit') }}</x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
+    @endif
+
+    {{-- Annulation : par avoir pour une facture, sans avoir pour un mémoire --}}
     @if ($canCancel)
-        <x-ui.modal wire:model="showCancelModal" :title="__('factures.cancel_title', ['numero' => $f->numero])" :description="__('factures.cancel_text', ['montant' => $f->net->format()])" icon="receipt-refund" tone="warning" width="max-w-lg">
+        <x-ui.modal wire:model="showCancelModal" :title="$f->estMemoire() ? __('factures.memoire.cancel_title') : __('factures.cancel_title', ['numero' => $f->numero])" :description="$f->estMemoire() ? __('factures.memoire.cancel_text') : __('factures.cancel_text', ['montant' => $f->net->format()])" :icon="$f->estMemoire() ? 'x-circle' : 'receipt-refund'" tone="warning" width="max-w-lg">
             <x-ui.field :label="__('factures.cancel_motif')" for="avoir-motif" error="motif" :hint="__('factures.cancel_motif_hint')" required>
                 <x-ui.input id="avoir-motif" wire:model="motif" maxlength="255" wire:keydown.enter="cancel" />
             </x-ui.field>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
-                <x-ui.button variant="danger" icon="receipt-refund" wire:click="cancel" loading="cancel">{{ __('factures.cancel_confirm') }}</x-ui.button>
+                <x-ui.button variant="danger" :icon="$f->estMemoire() ? 'x-circle' : 'receipt-refund'" wire:click="cancel" loading="cancel">{{ $f->estMemoire() ? __('factures.memoire.cancel') : __('factures.cancel_confirm') }}</x-ui.button>
             </x-slot:footer>
         </x-ui.modal>
     @endif

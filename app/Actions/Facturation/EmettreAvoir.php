@@ -25,6 +25,10 @@ class EmettreAvoir
         return DB::transaction(function () use ($facture, $motif) {
             $facture = Facture::query()->whereKey($facture->id)->lockForUpdate()->firstOrFail();
 
+            if ($facture->estMemoire()) {
+                // Un mémoire n'est pas une facture : il s'annule sans avoir (AnnulerMemoire).
+                throw new DomainException(__('factures.memoire.errors.no_credit_note'));
+            }
             if ($facture->statut === StatutFacture::Annulee) {
                 throw new DomainException(__('factures.errors.already_cancelled'));
             }

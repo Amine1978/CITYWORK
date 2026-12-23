@@ -60,7 +60,7 @@
                             @foreach ($aRegler as $f)
                                 <li wire:key="ar-{{ $f->id }}" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                                     <div class="min-w-0">
-                                        <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>
+                                        <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>@if ($f->estMemoire()) <x-ui.badge color="info">{{ __('factures.memoire.short') }}</x-ui.badge>@endif
                                         <span class="text-ink dark:text-slate-200"> · {{ $f->client->raison_sociale }}</span>
                                         <p class="text-xs text-ink-muted dark:text-slate-400">{{ __('factures.due_on', ['date' => \App\Support\Fmt::date($f->echeance)]) }}</p>
                                     </div>

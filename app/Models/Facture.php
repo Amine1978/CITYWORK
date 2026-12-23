@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\MoneyCast;
 use App\Enums\ModeleFacture;
+use App\Enums\NatureFacture;
 use App\Enums\StatutFacture;
 use App\Enums\TypeFacture;
 use App\Exceptions\FactureImmuable;
@@ -20,11 +21,17 @@ use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- * Facture émise. Immuable : seuls le suivi des règlements (montant réglé, statut) et
- * l'annulation par avoir la font évoluer.
+ * Pièce de vente émise : mémoire de règlement (MR-…) ou facture (FA-…). Immuable : seuls
+ * le suivi des règlements (montant réglé, statut) et l'annulation la font évoluer, plus,
+ * pour un mémoire, son édition en facture (numéro FA, date du jour, coordonnées à jour),
+ * qui garde le numéro et la date du mémoire.
  *
  * @property int $id
- * @property string $numero
+ * @property string $numero Numéro en cours : MR-… tant que c'est un mémoire, puis FA-….
+ * @property NatureFacture $nature
+ * @property string|null $memoire_numero
+ * @property CarbonImmutable|null $memoire_date
+ * @property string|null $motif_annulation Annulation d'un mémoire (sans avoir).
  * @property TypeFacture $type
  * @property int $client_id
  * @property int|null $contrat_id
@@ -54,16 +61,20 @@ class Facture extends Model
     use LogsActivity, RestreintAuPortail;
 
     /** Colonnes qui peuvent encore changer après l'émission. */
-    public const SUIVI = ['statut', 'montant_regle', 'mois_actif', 'updated_at'];
+    public const SUIVI = ['statut', 'montant_regle', 'mois_actif', 'motif_annulation', 'updated_at'];
+
+    /** Colonnes que l'édition d'un mémoire en facture peut changer. */
+    public const EDITION = ['numero', 'nature', 'date', 'echeance', 'client_snapshot', 'centre_snapshot'];
 
     protected $fillable = [
-        'numero', 'type', 'client_id', 'contrat_id', 'devis_id', 'date', 'echeance',
+        'numero', 'nature', 'memoire_numero', 'memoire_date', 'motif_annulation', 'type', 'client_id', 'contrat_id', 'devis_id', 'date', 'echeance',
         'periode_du', 'periode_au', 'mois', 'mois_actif', 'taux_tva', 'total_ht', 'tva',
         'timbre', 'net', 'montant_regle', 'statut', 'modele', 'client_snapshot',
         'centre_snapshot', 'cree_par',
     ];
 
     protected $attributes = [
+        'nature' => 'facture',
         'statut' => 'a_payer',
         'montant_regle' => 0,
     ];
@@ -72,6 +83,8 @@ class Facture extends Model
     {
         return [
             'type' => TypeFacture::class,
+            'nature' => NatureFacture::class,
+            'memoire_date' => 'immutable_date',
             'statut' => StatutFacture::class,
             'modele' => ModeleFacture::class,
             'date' => 'immutable_date',
@@ -92,7 +105,10 @@ class Facture extends Model
     protected static function booted(): void
     {
         static::updating(function (self $facture) {
-            if (array_diff(array_keys($facture->getDirty()), self::SUIVI) !== []) {
+            $permises = $facture->getOriginal('nature') === NatureFacture::Memoire && $facture->nature === NatureFacture::Facture
+                ? [...self::SUIVI, ...self::EDITION]
+                : self::SUIVI;
+            if (array_diff(array_keys($facture->getDirty()), $permises) !== []) {
                 throw FactureImmuable::pour($facture->numero);
             }
         });
@@ -155,6 +171,37 @@ class Facture extends Model
         return $this->hasMany(Relance::class)->latest('id');
     }
 
+    public function estMemoire(): bool
+    {
+        return $this->nature === NatureFacture::Memoire;
+    }
+
+    /**
+     * Facture éditée à partir d'un mémoire de règlement.
+     */
+    public function vientDUnMemoire(): bool
+    {
+        return ! $this->estMemoire() && $this->memoire_numero !== null;
+    }
+
+    /**
+     * Titre de la pièce : « Mémoire de règlement N° MR-… » ou « Facture N° FA-… ».
+     */
+    public function titre(): string
+    {
+        return $this->estMemoire()
+            ? __('factures.memoire_n', ['numero' => $this->numero])
+            : __('factures.invoice_n', ['numero' => $this->numero]);
+    }
+
+    /**
+     * Désignation dans une phrase : « le mémoire de règlement MR-… » ou « la facture FA-… ».
+     */
+    public function designation(): string
+    {
+        return __('factures.designation.'.$this->nature->value, ['numero' => $this->numero]);
+    }
+
     public function ttc(): Money
     {
         return $this->total_ht->plus($this->tva);
@@ -185,6 +232,9 @@ class Facture extends Model
         }
         if ($this->statut === StatutFacture::Partiel) {
             return __('factures.partial_rest', ['reste' => $this->reste()->format()]);
+        }
+        if ($this->estMemoire() && in_array($this->statut, [StatutFacture::Payee, StatutFacture::Annulee], true)) {
+            return __('factures.memoire.statuts.'.$this->statut->value); // accord au masculin
         }
 
         return $this->statut->label();
@@ -217,6 +267,24 @@ class Facture extends Model
     }
 
     /**
+     * Factures proprement dites (hors mémoires de règlement) : chiffre d'affaires, TVA.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeFactures(Builder $query): void
+    {
+        $query->where('nature', NatureFacture::Facture->value);
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeMemoires(Builder $query): void
+    {
+        $query->where('nature', NatureFacture::Memoire->value);
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     public function scopeOuvertes(Builder $query): void
@@ -244,13 +312,14 @@ class Facture extends Model
         }
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
         $query->where(fn (Builder $w) => $w->where('numero', 'like', $like)
+            ->orWhere('memoire_numero', 'like', $like)
             ->orWhereHas('client', fn (Builder $c) => $c->search($term)));
     }
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('factures')
-            ->logOnly(['numero', 'client_id', 'net', 'statut'])
+            ->logOnly(['numero', 'nature', 'client_id', 'net', 'statut', 'motif_annulation'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }

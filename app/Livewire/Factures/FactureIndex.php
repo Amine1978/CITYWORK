@@ -46,6 +46,10 @@ class FactureIndex extends Component
     #[Url(except: '')]
     public string $type = '';
 
+    /** memoire, facture ou vide (toutes les pièces). */
+    #[Url(except: '')]
+    public string $nature = '';
+
     #[Url(except: '')]
     public string $du = '';
 
@@ -78,7 +82,7 @@ class FactureIndex extends Component
 
     public function updating(string $property): void
     {
-        if (in_array($property, ['search', 'statut', 'type', 'du', 'au'], true)) {
+        if (in_array($property, ['search', 'statut', 'nature', 'type', 'du', 'au'], true)) {
             $this->resetPage();
         }
     }
@@ -191,7 +195,7 @@ class FactureIndex extends Component
         if ($n === 0) {
             $this->toast('info', __('factures.billed_none', ['mois' => $label]));
         } else {
-            $this->toast('success', trans_choice('factures.billed_ok', $n, ['count' => $n, 'mois' => $label]),
+            $this->toast('success', trans_choice($resultat['creees']->first()?->estMemoire() ? 'factures.memoire.billed_ok' : 'factures.billed_ok', $n, ['count' => $n, 'mois' => $label]),
                 $resultat['ignorees'] ? trans_choice('factures.billed_skipped', $resultat['ignorees'], ['count' => $resultat['ignorees']]) : '');
         }
     }
@@ -234,6 +238,7 @@ class FactureIndex extends Component
             ->with(['client:id,raison_sociale,compte_comptable', 'lignes' => fn ($q) => $q->where('position', 1), 'devis:id,numero'])
             ->search($this->search)
             ->when(in_array($this->type, ['abonnement', 'devis', 'salle'], true), fn (Builder $q) => $q->where('type', $this->type))
+            ->when(in_array($this->nature, ['memoire', 'facture'], true), fn (Builder $q) => $q->where('nature', $this->nature))
             ->when($this->validDate($this->du), fn (Builder $q) => $q->whereDate('date', '>=', $this->du))
             ->when($this->validDate($this->au), fn (Builder $q) => $q->whereDate('date', '<=', $this->au));
 
@@ -256,7 +261,7 @@ class FactureIndex extends Component
 
     public function resetFilters(): void
     {
-        $this->reset('search', 'statut', 'type', 'du', 'au');
+        $this->reset('search', 'statut', 'nature', 'type', 'du', 'au');
         $this->resetPage();
     }
 

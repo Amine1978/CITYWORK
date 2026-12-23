@@ -38,7 +38,8 @@ final class Ecritures
         $periode = [$du->toDateString(), $au->toDateString()];
         $ecritures = collect();
 
-        Facture::query()->whereBetween('date', $periode)->with('client:id,compte_comptable,raison_sociale')
+        // Journal des ventes : factures seulement (un mémoire de règlement ne s'écrit pas).
+        Facture::query()->factures()->whereBetween('date', $periode)->with('client:id,compte_comptable,raison_sociale')
             ->orderBy('date')->orderBy('numero')
             ->each(function (Facture $f) use ($ecritures, $r) {
                 [$compte, $tiers] = $this->client($f);

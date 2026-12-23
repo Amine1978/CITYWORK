@@ -28,6 +28,9 @@ class CentreForm extends Form
 
     public string $modele_facture = 'classique';
 
+    /** Mémoire de règlement avant la facture. */
+    public bool $facturation_memoire = true;
+
     public int|string $cheque_retard_jours = 10;
 
     /** @var list<array{cle: string, valeur: string}> */
@@ -49,6 +52,7 @@ class CentreForm extends Form
                 'email' => (string) $centre->email,
                 'horaires' => (string) $centre->horaires,
                 'modele_facture' => $centre->modele_facture,
+                'facturation_memoire' => $centre->facturationParMemoire(),
                 'cheque_retard_jours' => $centre->cheque_retard_jours,
                 'infos' => $centre->infos ?? [],
                 'filiales' => $centre->filiales->map(fn ($f) => [
@@ -80,6 +84,7 @@ class CentreForm extends Form
             'email' => ['nullable', 'email', 'max:120'],
             'horaires' => ['nullable', 'string', 'max:160'],
             'modele_facture' => ['required', Rule::in(config('citywork.modeles_facture'))],
+            'facturation_memoire' => ['boolean'],
             'cheque_retard_jours' => ['required', 'integer', 'min:1', 'max:90'],
             'infos' => ['array', 'max:30'],
             'infos.*.cle' => ['required_with:infos.*.valeur', 'nullable', 'string', 'max:60'],
@@ -142,6 +147,7 @@ class CentreForm extends Form
                 'email' => $blank($data['email']),
                 'horaires' => $blank($data['horaires']),
                 'modele_facture' => $data['modele_facture'],
+                'facturation_memoire' => (bool) $data['facturation_memoire'],
                 'cheque_retard_jours' => (int) $data['cheque_retard_jours'],
                 'infos' => self::cleanInfos($data['infos'] ?? []),
             ]);

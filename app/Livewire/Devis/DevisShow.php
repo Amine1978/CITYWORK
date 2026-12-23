@@ -46,7 +46,7 @@ class DevisShow extends Component
             return;
         }
 
-        session()->flash('toast', ['type' => 'success', 'title' => __('devis.converted', ['facture' => $facture->numero, 'numero' => $this->devis->numero])]);
+        session()->flash('toast', ['type' => 'success', 'title' => __($facture->estMemoire() ? 'devis.converted_memoire' : 'devis.converted', ['facture' => $facture->numero, 'numero' => $this->devis->numero])]);
         $this->redirectRoute('factures.show', $facture);
     }
 

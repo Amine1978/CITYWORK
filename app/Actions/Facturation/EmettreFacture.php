@@ -3,6 +3,7 @@
 namespace App\Actions\Facturation;
 
 use App\Enums\ModeleFacture;
+use App\Enums\NatureFacture;
 use App\Enums\TypeDocument;
 use App\Enums\TypeFacture;
 use App\Models\Centre;
@@ -15,9 +16,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Émet une facture numérotée : lignes, totaux (TVA sur le total HT, timbre), échéance
- * à J+15 et copie des coordonnées du client et du centre. Le numéro est pris dans la
- * même transaction que la facture : un échec ne laisse aucun trou.
+ * Émet une pièce de vente numérotée : lignes, totaux (TVA sur le total HT, timbre),
+ * échéance à J+15 et copie des coordonnées du client et du centre. Le numéro est pris
+ * dans la même transaction que la pièce : un échec ne laisse aucun trou.
+ *
+ * Selon le réglage du centre, la pièce est un mémoire de règlement (MR-…), édité plus
+ * tard en facture (EditerFacture), ou directement une facture (FA-…).
  */
 class EmettreFacture
 {
@@ -26,15 +30,22 @@ class EmettreFacture
     /**
      * @param  list<array{designation: string, quantite: int, unite?: string|null, prix_unitaire: Money}>  $lignes
      * @param  array<string, mixed>  $attributs  contrat_id, devis_id, periode_du, periode_au, mois, mois_actif.
+     * @param  bool|null  $memoire  mémoire de règlement ; null : réglage du centre.
      */
-    public function handle(Client $client, TypeFacture $type, array $lignes, array $attributs = []): Facture
+    public function handle(Client $client, TypeFacture $type, array $lignes, array $attributs = [], ?bool $memoire = null): Facture
     {
-        return DB::transaction(function () use ($client, $type, $lignes, $attributs) {
+        $memoire ??= Centre::current()->facturationParMemoire();
+
+        return DB::transaction(function () use ($client, $type, $lignes, $attributs, $memoire) {
             $date = CarbonImmutable::today();
             $totaux = Totaux::calculer(array_map(fn (array $l) => $l['prix_unitaire']->times($l['quantite']), $lignes));
+            $numero = $this->numerotation->suivant($memoire ? TypeDocument::Memoire : TypeDocument::Facture, $date);
 
             $facture = Facture::query()->create([
-                'numero' => $this->numerotation->suivant(TypeDocument::Facture, $date),
+                'numero' => $numero,
+                'nature' => $memoire ? NatureFacture::Memoire : NatureFacture::Facture,
+                'memoire_numero' => $memoire ? $numero : null,
+                'memoire_date' => $memoire ? $date : null,
                 'type' => $type,
                 'client_id' => $client->id,
                 'date' => $date,

@@ -65,7 +65,7 @@
                             @foreach ($ouvertes as $f)
                                 <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                                     <div class="min-w-0">
-                                        <p class="font-mono text-sm font-semibold">{{ $f->numero }}</p>
+                                        <p class="font-mono text-sm font-semibold">{{ $f->numero }}</p>@if ($f->estMemoire()) <x-ui.badge color="info">{{ __('factures.memoire.short') }}</x-ui.badge>@endif
                                         <p class="text-xs text-ink-muted dark:text-slate-400">{{ __('portal.due', ['date' => \App\Support\Fmt::date($f->echeance)]) }}</p>
                                     </div>
                                     <div class="flex items-center gap-3">

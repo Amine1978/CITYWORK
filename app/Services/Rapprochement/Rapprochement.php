@@ -176,8 +176,12 @@ final class Rapprochement
                     return null;
                 }
                 $raisons = [];
-                if (str_contains($libelle, $f->numero) || str_contains($compact, (string) preg_replace('/[^A-Z0-9]/', '', $f->numero))) {
-                    $raisons[] = 'numero';
+                // Numéro de la pièce, ou du mémoire dont elle est issue (virement libellé MR-…).
+                foreach (array_filter([$f->numero, $f->memoire_numero]) as $numero) {
+                    if (str_contains($libelle, $numero) || str_contains($compact, (string) preg_replace('/[^A-Z0-9]/', '', $numero))) {
+                        $raisons[] = 'numero';
+                        break;
+                    }
                 }
                 if ($client !== null) {
                     $raisons[] = 'compte';

@@ -141,7 +141,7 @@
                                     @foreach ($this->factures as $f)
                                         <tr wire:key="cf-{{ $f->id }}" class="hover:bg-slate-50/70 dark:hover:bg-white/2">
                                             <td class="px-5 py-3 whitespace-nowrap">
-                                                <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>
+                                                <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>@if ($f->estMemoire()) <x-ui.badge color="info">{{ __('factures.memoire.short') }}</x-ui.badge>@endif
                                                 <p class="text-xs text-ink-muted dark:text-slate-400">@date($f->date)</p>
                                             </td>
                                             <td class="px-3 py-3 text-ink-muted dark:text-slate-400">{{ $f->devis ? __('factures.from_quote', ['numero' => $f->devis->numero]) : __('factures.subscription_month', ['mois' => $f->mois]) }}</td>

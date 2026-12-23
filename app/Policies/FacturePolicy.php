@@ -41,12 +41,21 @@ class FacturePolicy
         return $user->can(Permission::ReglementsGerer->value) && $facture->statut !== StatutFacture::Annulee;
     }
 
-    /** Annuler par un avoir : facture ouverte, sans règlement. */
+    /** Annuler (par un avoir, ou sans avoir pour un mémoire) : pièce ouverte, sans règlement. */
     public function cancel(User $user, Facture $facture): bool
     {
         return $user->can(Permission::FacturesGerer->value)
             && $facture->statut->estOuverte()
             && $facture->montant_regle->isZero();
+    }
+
+    /** Éditer la facture d'un mémoire de règlement : dès son premier règlement. */
+    public function editer(User $user, Facture $facture): bool
+    {
+        return $user->can(Permission::FacturesGerer->value)
+            && $facture->estMemoire()
+            && $facture->statut !== StatutFacture::Annulee
+            && ! $facture->montant_regle->isZero();
     }
 
     /** Une facture émise ne se modifie ni ne se supprime. */

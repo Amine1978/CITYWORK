@@ -29,7 +29,8 @@ final class EtatFacturation
     {
         $today ??= CarbonImmutable::today();
 
-        return Facture::query()
+        // Factures seulement : un mémoire de règlement n'est pas une pièce de chiffre d'affaires.
+        return Facture::query()->factures()
             ->with(['reglements:id,facture_id,date,mode', 'avoir:id,facture_id,numero'])
             ->whereBetween('date', [$du->toDateString(), $au->toDateString()])
             ->orderBy('date')->orderBy('numero')

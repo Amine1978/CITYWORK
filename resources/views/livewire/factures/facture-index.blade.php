@@ -42,6 +42,14 @@
                     @endforeach
                 </x-ui.select>
             </div>
+            <div class="w-full sm:w-48">
+                <x-ui.select wire:model.live="nature" :aria-label="__('factures.filters.all_natures')">
+                    <option value="">{{ __('factures.filters.all_natures') }}</option>
+                    @foreach (\App\Enums\NatureFacture::cases() as $n)
+                        <option value="{{ $n->value }}">{{ $n->label() }}</option>
+                    @endforeach
+                </x-ui.select>
+            </div>
             <div class="w-full sm:w-44">
                 <x-ui.select wire:model.live="type" :aria-label="__('factures.filters.all_types')">
                     <option value="">{{ __('factures.filters.all_types') }}</option>
@@ -55,7 +63,7 @@
                 <span class="text-sm text-ink-muted dark:text-slate-400" aria-hidden="true">→</span>
                 <x-ui.input type="date" wire:model.live="au" class="sm:w-40" :aria-label="__('factures.filters.to')" />
             </div>
-            @if ($search !== '' || $statut !== '' || $type !== '' || $du !== '' || $au !== '')
+            @if ($search !== '' || $statut !== '' || $nature !== '' || $type !== '' || $du !== '' || $au !== '')
                 <x-ui.button variant="ghost" size="sm" icon="x-mark" wire:click="resetFilters">{{ __('ui.reset') }}</x-ui.button>
             @endif
             <div wire:loading.delay class="ml-auto text-xs text-ink-muted dark:text-slate-400">{{ __('ui.loading') }}</div>
@@ -78,8 +86,17 @@
                 'opacity-60' => $f->statut === \App\Enums\StatutFacture::Annulee,
             ])>
                 <x-ui.td class="whitespace-nowrap">
-                    <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>
-                    <p class="text-xs text-ink-muted dark:text-slate-400">{{ $f->type === \App\Enums\TypeFacture::Devis ? __('factures.from_quote', ['numero' => $f->devis?->numero]) : __('factures.subscription_month', ['mois' => $f->mois]) }}</p>
+                    <span class="flex items-center gap-1.5">
+                        <a href="{{ route('factures.show', $f) }}" wire:navigate class="font-mono text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ $f->numero }}</a>
+                        @if ($f->estMemoire())<x-ui.badge color="info">{{ __('factures.memoire.short') }}</x-ui.badge>@endif
+                    </span>
+                    <p class="text-xs text-ink-muted dark:text-slate-400">
+                        {{ match ($f->type) {
+                            \App\Enums\TypeFacture::Devis => __('factures.from_quote', ['numero' => $f->devis?->numero]),
+                            \App\Enums\TypeFacture::Abonnement => __('factures.subscription_month', ['mois' => $f->mois]),
+                            default => $f->type->label(),
+                        } }}@if ($f->vientDUnMemoire()) · {{ $f->memoire_numero }}@endif
+                    </p>
                 </x-ui.td>
                 <x-ui.td class="hidden whitespace-nowrap tabular lg:table-cell">@date($f->date)</x-ui.td>
                 <x-ui.td class="min-w-44">
@@ -94,7 +111,7 @@
                     @if ($f->statut->estOuverte())@money($f->reste())@else<span class="text-ink-muted dark:text-slate-500">—</span>@endif
                 </x-ui.td>
                 <x-ui.td class="whitespace-nowrap">
-                    <x-ui.badge :color="$f->statutColor()" dot>{{ $f->estEnRetard() ? $f->statutLabel() : $f->statut->label() }}</x-ui.badge>
+                    <x-ui.badge :color="$f->statutColor()" dot>{{ $f->estEnRetard() || $f->estMemoire() ? $f->statutLabel() : $f->statut->label() }}</x-ui.badge>
                     @if ($f->statut->estOuverte())
                         <p class="mt-1 text-xs text-ink-muted dark:text-slate-400">{{ __('factures.due_on', ['date' => \App\Support\Fmt::date($f->echeance)]) }}</p>
                     @endif

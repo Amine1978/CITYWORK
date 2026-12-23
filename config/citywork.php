@@ -12,6 +12,11 @@ return [
     // Échéance des factures (jours après la date d'émission).
     'echeance_jours' => 15,
 
+    // Mémoire de règlement (MR-…) avant la facture, par défaut ; réglable dans la fiche du centre.
+    'facturation' => [
+        'memoire' => (bool) env('CITYWORK_FACTURATION_MEMOIRE', true),
+    ],
+
     // Validité des devis (jours).
     'devis_validite_jours' => 30,
 

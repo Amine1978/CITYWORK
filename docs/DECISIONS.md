@@ -675,3 +675,21 @@ Choix validés :
   - Le composant `x-ui.field` attend le nom du champ en erreur, mais 8 écrans lui passaient le message : les erreurs de ces formulaires ne s'affichaient pas, par exemple « déjà réservée par … » dans le tiroir des salles. C'est corrigé partout.
 - Tests : `tests/Feature/Salles/ReservationPeriodeTest.php` (8). Captures 107 à 110.
 
+## Après la phase 6 — Mémoire de règlement avant la facture (23/12/2026)
+
+Choix validés :
+- toutes les pièces passent par le mémoire, avec un réglage pour revenir à la facture directe ;
+- la facture est éditée par un bouton, dès le premier règlement ;
+- la facture est datée du jour de son édition ;
+- le mémoire suit le circuit d'une facture (relances, rapprochement, portail, impayés) ;
+- l'état de facturation et l'export comptable ne retiennent que les factures.
+
+- **Une seule ligne `factures`, deux natures.** La colonne `nature` vaut `memoire` ou `facture`. `memoire_numero` et `memoire_date` gardent la référence du mémoire. Les règlements, les relances, le rapprochement, le portail, les statistiques et l'unicité « un abonnement par client et par mois » (`mois_actif`) restent donc valables sans duplication. `numero` porte le numéro en cours : MR-… puis FA-….
+- **Numérotation** : la séquence `memoire` (préfixe MR) est distincte. La facture reçoit son numéro FA à l'édition, dans la même transaction, ce qui garde la suite FA sans trou ni doublon. Un mémoire annulé ne consomme aucun numéro FA.
+- **Immuabilité** : un mémoire est immuable comme une facture. Seule la transition mémoire → facture (`EditerFacture`) peut changer le numéro, la nature, la date, l'échéance et les coordonnées figées (`Facture::EDITION`). L'échéance reste celle du mémoire, ou devient la date de la facture si elle est déjà passée.
+- **Annulation** : un mémoire sans règlement s'annule sans avoir (`AnnulerMemoire`), avec un motif conservé sur la pièce. `EmettreAvoir` refuse un mémoire.
+- **Réglage** : `centre.facturation_memoire` (null : `config('citywork.facturation.memoire')`, vrai par défaut). `EmettreFacture` le lit, et tous les émetteurs (abonnements, devis, salles) passent par elle. Les tests existants tournent en facturation directe (`phpunit.xml`), et le mode mémoire a ses propres tests.
+- **Textes** : titre « Mémoire de règlement N° … », « Adressé à », tampons et statuts au masculin (« Réglé », « Annulé »), relances avec un texte propre au mémoire, badge « Mémoire » dans les listes, filtre « Mémoires et factures ». Le rapprochement reconnaît le numéro MR même après l'édition de la facture.
+- **Tableau de bord** : « Facturé du mois » et les compteurs de la liste comptent toutes les pièces émises (mémoires compris), comme indicateur d'activité. Le chiffre d'affaires comptable reste celui de l'état de facturation.
+- Tests : `tests/Feature/Facturation/MemoireReglementTest.php` (7). Captures 111 à 115.
+

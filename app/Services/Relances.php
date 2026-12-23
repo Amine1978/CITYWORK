@@ -79,11 +79,13 @@ final class Relances
             'telephone' => $centre->telephone ?: $centre->email,
         ];
 
+        $textes = $facture->estMemoire() ? 'relances.niveaux_memoire' : 'relances.niveaux';
+
         return [
             'niveau' => $niveau,
             'destinataire' => $client->email,
-            'objet' => __('relances.niveaux.'.$niveau->value.'.objet', $valeurs),
-            'message' => __('relances.niveaux.'.$niveau->value.'.message', $valeurs),
+            'objet' => __($textes.'.'.$niveau->value.'.objet', $valeurs),
+            'message' => __($textes.'.'.$niveau->value.'.message', $valeurs),
         ];
     }
 

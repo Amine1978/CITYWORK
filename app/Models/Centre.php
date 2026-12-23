@@ -17,6 +17,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property array<string, string>|null $charte primaire, secondaire, accent (hex)
  * @property array<string, mixed>|null $comptabilite comptes, journaux, comptes_attente
  * @property string|null $signature_representant chemin de l'image (disque privé)
+ * @property bool|null $facturation_memoire mémoire de règlement avant la facture (null : réglage par défaut)
  */
 class Centre extends Model
 {
@@ -26,7 +27,7 @@ class Centre extends Model
 
     protected $fillable = [
         'nom', 'representant_legal', 'matricule_fiscal', 'adresse', 'telephone', 'email',
-        'horaires', 'modele_facture', 'cheque_retard_jours', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite', 'signature_representant',
+        'horaires', 'modele_facture', 'facturation_memoire', 'cheque_retard_jours', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite', 'signature_representant',
     ];
 
     protected $attributes = [
@@ -41,7 +42,16 @@ class Centre extends Model
             'charte' => 'array',
             'comptabilite' => 'array',
             'cheque_retard_jours' => 'integer',
+            'facturation_memoire' => 'boolean',
         ];
+    }
+
+    /**
+     * Les pièces de vente commencent-elles par un mémoire de règlement ?
+     */
+    public function facturationParMemoire(): bool
+    {
+        return $this->facturation_memoire ?? (bool) config('citywork.facturation.memoire');
     }
 
     protected static function booted(): void

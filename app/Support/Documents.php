@@ -33,17 +33,26 @@ final class Documents
             [__('factures.doc.date'), Fmt::date($facture->date)],
             [__('factures.doc.echeance'), Fmt::date($facture->echeance)],
         ];
+        if ($facture->vientDUnMemoire() && $facture->memoire_date !== null) {
+            $meta[] = [__('factures.doc.memoire_ref'), __('factures.doc.memoire_ref_value', ['numero' => $facture->memoire_numero, 'date' => Fmt::date($facture->memoire_date)])];
+        }
         if ($facture->devis) {
             $meta[] = [__('factures.doc.quote_ref'), $facture->devis->numero];
         }
 
+        $memoire = $facture->estMemoire();
         $stamp = match (true) {
-            $facture->statut === StatutFacture::Annulee => ['label' => __('factures.doc.cancelled_stamp'), 'tone' => 'danger'],
-            $facture->statut === StatutFacture::Payee => ['label' => __('factures.doc.paid_stamp'), 'tone' => 'success'],
+            $facture->statut === StatutFacture::Annulee => ['label' => __($memoire ? 'factures.doc.memoire_cancelled_stamp' : 'factures.doc.cancelled_stamp'), 'tone' => 'danger'],
+            $facture->statut === StatutFacture::Payee => ['label' => __($memoire ? 'factures.doc.memoire_paid_stamp' : 'factures.doc.paid_stamp'), 'tone' => 'success'],
             default => null,
         };
 
         $notes = [__('factures.doc.currency_note')];
+        if ($memoire) {
+            $notes[] = $facture->statut === StatutFacture::Annulee && $facture->motif_annulation
+                ? __('factures.doc.memoire_cancelled', ['motif' => $facture->motif_annulation])
+                : __('factures.doc.memoire_note');
+        }
         if ($facture->statut->estOuverte()) {
             $notes[] = __('factures.doc.payment_terms', ['date' => Fmt::date($facture->echeance)]);
         }
@@ -53,11 +62,11 @@ final class Documents
 
         return [
             'kind' => 'facture',
-            'title' => __('factures.invoice_n', ['numero' => $facture->numero]),
+            'title' => $facture->titre(),
             'modele' => ($modele ?? $facture->modele)->value,
             'stamp' => $stamp,
             'emetteur' => self::emetteur($facture->centre_snapshot),
-            'destinataire' => self::destinataire(__('factures.doc.billed_to'), $c),
+            'destinataire' => self::destinataire(__($memoire ? 'factures.memoire.addressed_to' : 'factures.doc.billed_to'), $c),
             'meta' => $meta,
             'lignes' => $facture->lignes->map(fn (FactureLigne $l) => self::ligne($l->designation, $l->quantite, $l->unite, $l->prix_unitaire, $l->montant))->values()->all(),
             'totaux' => self::totaux($facture->total_ht, $facture->taux_tva, $facture->tva, $facture->timbre, $facture->net),

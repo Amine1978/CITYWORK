@@ -16,7 +16,7 @@ return [
     'kpi' => [
         'rest' => 'Reste à payer',
         'rest_ok' => 'Vous êtes à jour de vos règlements.',
-        'rest_open' => '{1} 1 facture à régler|[2,*] :count factures à régler',
+        'rest_open' => '{1} 1 pièce à régler|[2,*] :count pièces à régler',
         'rest_late' => '{1} dont 1 en retard|[2,*] dont :count en retard',
         'mail' => 'Courrier à retirer',
         'mail_hint' => '{0} Rien ne vous attend à l’accueil.|{1} 1 pli vous attend à l’accueil.|[2,*] :count plis vous attendent à l’accueil.',
@@ -47,9 +47,10 @@ return [
     'pay_hint' => 'Règlement par virement, chèque, espèces ou traite à l’accueil du centre. Merci d’indiquer le numéro de facture.',
     'factures' => [
         'title' => 'Mes factures',
-        'description' => 'Téléchargez vos factures et suivez vos règlements.',
+        'description' => 'Téléchargez vos mémoires de règlement et vos factures, et suivez vos règlements. La facture d’un mémoire est établie à réception du règlement.',
+        'from_memoire' => 'Mémoire :numero',
         'filters' => ['toutes' => 'Toutes', 'ouvertes' => 'À régler'],
-        'columns' => ['facture' => 'Facture', 'periode' => 'Période', 'net' => 'Net à payer', 'reste' => 'Reste', 'statut' => 'Statut'],
+        'columns' => ['facture' => 'Pièce', 'periode' => 'Période', 'net' => 'Net à payer', 'reste' => 'Reste', 'statut' => 'Statut'],
         'payments' => 'Règlements',
         'no_payment' => 'Aucun règlement pour cette facture.',
         'show_payments' => 'Voir les règlements',

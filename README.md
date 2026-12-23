@@ -66,6 +66,19 @@ cp .env.example .env    # puis DB_HOST=mysql, REDIS_HOST=redis, MAIL_HOST=mailpi
 
 Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL.
 
+## Mémoire de règlement avant la facture
+
+Réglé dans **Fiche du centre → Modèle de facture → Mémoire de règlement avant la facture** (activé par défaut ; `CITYWORK_FACTURATION_MEMOIRE=false` change la valeur par défaut).
+
+- **Émission** : abonnements, salles et devis convertis donnent d'abord un **mémoire de règlement** numéroté `MR-AAAA-NNNN`. Il a la même présentation que la facture (trois modèles, PDF, Word) et la mention « Ce mémoire de règlement n'est pas une facture ».
+- **Circuit** : le mémoire reçoit les règlements et suit le même circuit qu'une facture impayée : relances (texte adapté), rapprochement bancaire, portail client et impayés du tableau de bord.
+- **Édition de la facture** : dès le premier règlement, **Éditer la facture** produit la facture `FA-AAAA-NNNN`.
+  - Elle est datée du jour et cite le mémoire (numéro et date).
+  - Elle reprend les lignes, les totaux et les règlements du mémoire.
+  - Elle est ensuite immuable, comme toute facture.
+- **Annulation** : un mémoire sans règlement s'annule sans avoir, avec un motif. Le mois d'abonnement redevient alors facturable.
+- **Comptabilité** : l'état de facturation et le journal des ventes (export comptable) ne retiennent que les factures. Les encaissements restent exportés, y compris ceux reçus sur un mémoire.
+
 ## Salles de réunion
 
 **Gestion → Salles de réunion** : planning de la semaine par demi-journée ; un clic sur une case libre ouvre la réservation.

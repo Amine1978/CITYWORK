@@ -24,7 +24,8 @@
         @forelse ($this->factures as $f)
             <tr wire:key="pf-{{ $f->id }}">
                 <x-ui.td class="whitespace-nowrap">
-                    <p class="font-mono text-sm font-semibold">{{ $f->numero }}</p>
+                    <p class="flex items-center gap-1.5"><span class="font-mono text-sm font-semibold">{{ $f->numero }}</span>@if ($f->estMemoire())<x-ui.badge color="info">{{ __('factures.memoire.short') }}</x-ui.badge>@endif</p>
+                    @if ($f->vientDUnMemoire())<p class="text-xs text-ink-muted dark:text-slate-400">{{ __('portal.factures.from_memoire', ['numero' => $f->memoire_numero]) }}</p>@endif
                     <p class="text-xs text-ink-muted dark:text-slate-400">@date($f->date)</p>
                     <p class="text-xs text-ink-muted dark:text-slate-400">{{ __('portal.due', ['date' => \App\Support\Fmt::date($f->echeance)]) }}</p>
                 </x-ui.td>

@@ -20,6 +20,21 @@ return [
             'message' => "Bonjour :contact,\n\nMalgré nos relances, la facture :numero du :date, échue depuis le :echeance, reste impayée. Le montant restant dû s’élève à :reste.\n\nSans règlement de cette somme avant le :delai, nous serons contraints de suspendre nos services, y compris la domiciliation de la société :client, conformément aux conditions du contrat.\n\nNous restons à votre disposition au :telephone pour convenir d’une solution.\n\nCordialement,\n:centre",
         ],
     ],
+    // Même texte pour un mémoire de règlement (accords au masculin, pas de facture jointe).
+    'niveaux_memoire' => [
+        1 => [
+            'objet' => 'Rappel de paiement – mémoire de règlement :numero',
+            'message' => "Bonjour :contact,\n\nSauf erreur de notre part, le mémoire de règlement :numero du :date, arrivé à échéance le :echeance, n’est pas encore réglé. Le montant restant dû s’élève à :reste.\n\nNous vous remercions de bien vouloir procéder à son règlement : la facture vous sera adressée à réception. Si celui-ci a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nVous trouverez le mémoire en pièce jointe. Pour toute question, nous restons joignables au :telephone.\n\nCordialement,\n:centre",
+        ],
+        2 => [
+            'objet' => 'Deuxième rappel – mémoire de règlement :numero',
+            'message' => "Bonjour :contact,\n\nMalgré notre précédent rappel, le mémoire de règlement :numero du :date, échu depuis le :echeance (:jours jours de retard), reste impayé. Le montant restant dû s’élève à :reste.\n\nNous vous prions de bien vouloir régler cette somme sous 8 jours, soit avant le :delai.\n\nVous trouverez le mémoire en pièce jointe. Si le règlement a été effectué entre-temps, merci de ne pas tenir compte de ce message.\n\nCordialement,\n:centre",
+        ],
+        3 => [
+            'objet' => 'Dernier avis avant suspension des services – mémoire de règlement :numero',
+            'message' => "Bonjour :contact,\n\nMalgré nos relances, le mémoire de règlement :numero du :date, échu depuis le :echeance, reste impayé. Le montant restant dû s’élève à :reste.\n\nSans règlement de cette somme avant le :delai, nous serons contraints de suspendre nos services, y compris la domiciliation de la société :client, conformément aux conditions du contrat.\n\nNous restons à votre disposition au :telephone pour convenir d’une solution.\n\nCordialement,\n:centre",
+        ],
+    ],
     'statuts' => [
         'en_file' => 'En cours d’envoi',
         'envoyee' => 'Envoyée',

@@ -77,7 +77,7 @@
                 @php $niveau = $relances->niveau($f); $jours = $f->joursDeRetard(); @endphp
                 <tr wire:key="retard-{{ $f->id }}" class="transition-colors duration-150 hover:bg-slate-50/70 dark:hover:bg-white/2">
                     <x-ui.td class="min-w-52">
-                        <a href="{{ route('factures.show', $f) }}" class="font-mono text-sm font-semibold hover:text-primary-700 dark:hover:text-primary-300">{{ $f->numero }}</a>
+                        <a href="{{ route('factures.show', $f) }}" class="font-mono text-sm font-semibold hover:text-primary-700 dark:hover:text-primary-300">{{ $f->numero }}</a>@if ($f->estMemoire()) <x-ui.badge color="info">{{ __('factures.memoire.short') }}</x-ui.badge>@endif
                         <p class="text-xs text-ink-muted dark:text-slate-400">{{ $f->client->raison_sociale }} · {{ $f->client->compte_comptable }}</p>
                         @if (blank($f->client->email))
                             <x-ui.badge color="neutral" class="mt-1">{{ __('relances.no_email') }}</x-ui.badge>
