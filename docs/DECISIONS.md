@@ -769,3 +769,13 @@ Mise en œuvre :
 - **Portail** : avis en cours seulement (pas les annulés), scope `RestreintAuPortail` et `AvisEcheancePolicy`.
 - **Rapprochement** : un numéro AE cité dans le libellé donne les points « numéro » (+5) à la pièce du même client et du même mois.
 - Tests : `tests/Feature/Avis/AvisEcheanceTest.php` (10).
+
+## Après la phase 6 — Droits par utilisateur (24/12/2026)
+
+- **Choix** : « rôle + ajustements » (le rôle reste le point de départ, la grille ajoute ou retire des droits pour un utilisateur) et « par action sensible ».
+- **Modèle** : droits ajoutés = permissions directes Spatie ; droits retirés = `users.permissions_retirees` (JSON). Spatie ne sait pas retirer à un utilisateur un droit de son rôle : `User::hasPermissionTo` est surchargé, ce qui couvre la Gate (`can`, policies, `@can`), le middleware `permission:` et la navigation.
+- **Nouveaux droits** (11) : `clients.supprimer`, `contrats.signature`, `salles.gerer`, `factures.annuler`, `devis.gerer`, `avis.gerer`, `elfatoora.envoyer`, `reglements.supprimer`, `comptabilite.exporter`, `charte.gerer`, `modeles.gerer`. Chaque rôle garde **exactement les accès d'avant** : l'admin reçoit tout ; le comptable reçoit `reglements.supprimer` et `comptabilite.exporter`, qu'il avait déjà via `reglements.gerer` et `exports.voir`. La migration `2026_12_24_000300` relance `RolesAndPermissionsSeeder` (idempotent) : rien à faire au déploiement.
+- **Changement de rôle** : les ajustements sont effacés (on repart des droits du nouveau rôle), pour éviter des droits hérités incohérents.
+- **Garde-fous** : pas de retrait de son propre droit « Gérer les utilisateurs » ; il reste toujours un autre compte actif qui l'a (règle aussi appliquée à la désactivation et au changement de rôle, à la place de « dernier administrateur »).
+- **Audit** : « Droits ajustés » (rôle, ajoutés, retirés) et « Droits du rôle rétablis » dans le journal `utilisateurs`.
+

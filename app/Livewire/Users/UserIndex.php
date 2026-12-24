@@ -3,11 +3,14 @@
 namespace App\Livewire\Users;
 
 use App\Actions\Users\InviteUser;
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Livewire\Concerns\WithSorting;
 use App\Livewire\Forms\UserForm;
 use App\Models\User;
 use App\Policies\UserPolicy;
+use App\Services\DroitsUtilisateurs;
+use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +43,14 @@ class UserIndex extends Component
 
     public bool $showToggleModal = false;
 
+    /** Droits : utilisateur ouvert dans la grille et droits cochés. */
+    public ?int $droitsUserId = null;
+
+    /** @var list<string> */
+    public array $droitsCoches = [];
+
+    public bool $showDroitsDrawer = false;
+
     /** @var list<string> */
     protected array $sortable = ['name', 'email', 'last_login_at', 'created_at'];
 
@@ -63,7 +74,7 @@ class UserIndex extends Component
     public function users(): LengthAwarePaginator
     {
         return User::query()
-            ->with('roles')
+            ->with(['roles', 'permissions'])
             ->when($this->search !== '', function ($q) {
                 $term = '%'.Str::lower($this->search).'%';
                 $q->where(fn ($w) => $w->whereRaw('LOWER(name) LIKE ?', [$term])->orWhereRaw('LOWER(email) LIKE ?', [$term]));
@@ -91,7 +102,7 @@ class UserIndex extends Component
         $this->showDrawer = true;
     }
 
-    public function save(InviteUser $invite): void
+    public function save(InviteUser $invite, DroitsUtilisateurs $droits): void
     {
         $data = $this->form->validate();
         $role = Role::from($data['role']);
@@ -104,17 +115,19 @@ class UserIndex extends Component
             $user = User::query()->findOrFail($this->form->userId);
             $this->authorize('update', $user);
 
-            if ($user->hasRoleEnum(Role::Admin) && $role !== Role::Admin && $user->is_active && UserPolicy::activeAdminCount() <= 1) {
+            if ($role !== Role::Admin && $user->is_active && $user->can(Permission::UtilisateursGerer->value) && UserPolicy::autresGestionnairesActifs($user) === 0) {
                 $this->addError('form.role', __('users.errors.last_admin_role'));
 
                 return;
             }
 
-            DB::transaction(function () use ($user, $data, $role) {
+            DB::transaction(function () use ($user, $data, $role, $droits) {
                 $oldRole = $user->primaryRole();
                 $user->update(['name' => trim($data['name']), 'email' => Str::lower(trim($data['email']))]);
                 $user->syncRoles([$role->value]);
                 if ($oldRole !== $role) {
+                    // Nouveau rôle : on repart de ses droits, sans les ajustements précédents.
+                    $droits->retablir($user, auth()->user());
                     activity('utilisateurs')->performedOn($user)->causedBy(auth()->user())
                         ->withProperties(['ancien' => $oldRole?->value, 'nouveau' => $role->value])
                         ->log('Rôle modifié');
@@ -125,6 +138,51 @@ class UserIndex extends Component
 
         $this->showDrawer = false;
         unset($this->users);
+    }
+
+    // --- Droits de l'utilisateur ---------------------------------------------
+
+    public function ouvrirDroits(int $id, DroitsUtilisateurs $droits): void
+    {
+        $user = User::query()->findOrFail($id);
+        $this->authorize('update', $user);
+        if (! $user->isStaff()) {
+            return;
+        }
+        $this->droitsUserId = $user->id;
+        $this->droitsCoches = $droits->effectifs($user);
+        $this->resetErrorBag('droits');
+        $this->showDroitsDrawer = true;
+    }
+
+    public function enregistrerDroits(DroitsUtilisateurs $droits): void
+    {
+        $user = User::query()->findOrFail((int) $this->droitsUserId);
+        $this->authorize('update', $user);
+        try {
+            $droits->appliquer($user, array_map('strval', $this->droitsCoches), auth()->user());
+        } catch (DomainException $e) {
+            $this->addError('droits', $e->getMessage());
+
+            return;
+        }
+        $this->showDroitsDrawer = false;
+        unset($this->users);
+        $this->toast('success', __('droits.saved', ['name' => $user->name]));
+    }
+
+    /** Recoche les droits du rôle (enregistrement à confirmer). */
+    public function droitsDuRole(DroitsUtilisateurs $droits): void
+    {
+        $user = User::query()->findOrFail((int) $this->droitsUserId);
+        $this->authorize('update', $user);
+        $this->droitsCoches = $droits->duRole($user);
+    }
+
+    #[Computed]
+    public function droitsUser(): ?User
+    {
+        return $this->droitsUserId ? User::query()->with('roles', 'permissions')->find($this->droitsUserId) : null;
     }
 
     public function resendInvitation(int $id, InviteUser $invite): void
@@ -175,6 +233,18 @@ class UserIndex extends Component
 
     public function render(): View
     {
-        return view('livewire.users.user-index', ['roles' => Role::cases()]);
+        $droits = app(DroitsUtilisateurs::class);
+        $user = $this->droitsUser();
+        $ecarts = [];
+        foreach ($this->users()->items() as $u) {
+            $ecarts[$u->id] = $droits->ecarts($u);
+        }
+
+        return view('livewire.users.user-index', [
+            'roles' => Role::cases(),
+            'grille' => DroitsUtilisateurs::grille(),
+            'droitsRole' => $user ? $droits->duRole($user) : [],
+            'ecarts' => $ecarts,
+        ]);
     }
 }

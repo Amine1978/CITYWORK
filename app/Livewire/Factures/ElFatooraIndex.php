@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Factures;
 
+use App\Enums\Permission;
 use App\Enums\StatutElFatoora;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Concerns\WithElFatoora;
@@ -53,7 +54,7 @@ class ElFatooraIndex extends Component
 
     public function traiter(): void
     {
-        $this->authorize('create', Facture::class);
+        $this->authorize(Permission::ElFatooraEnvoyer->value);
         Artisan::call('citywork:elfatoora');
         unset($this->pieces);
         $this->toast('success', trim(Artisan::output()));
@@ -86,7 +87,7 @@ class ElFatooraIndex extends Component
         return view('livewire.factures.elfatoora-index', [
             'compteurs' => $compteurs,
             'config' => $this->configuration($elfatoora),
-            'canTtn' => auth()->user()->can('create', Facture::class),
+            'canTtn' => auth()->user()->can(Permission::ElFatooraEnvoyer->value),
         ])->title(__('elfatoora.title'));
     }
 

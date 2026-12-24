@@ -24,16 +24,16 @@ class AvisEcheancePolicy
 
     public function create(User $user): bool
     {
-        return $user->can(Permission::FacturesGerer->value);
+        return $user->can(Permission::AvisGerer->value);
     }
 
     public function send(User $user, AvisEcheance $avis): bool
     {
-        return $user->can(Permission::FacturesGerer->value) && ! $avis->estAnnule();
+        return $user->can(Permission::AvisGerer->value) && ! $avis->estAnnule();
     }
 
     public function cancel(User $user, AvisEcheance $avis): bool
     {
-        return $user->can(Permission::FacturesGerer->value) && ! $avis->estAnnule();
+        return $user->can(Permission::AvisGerer->value) && ! $avis->estAnnule();
     }
 }

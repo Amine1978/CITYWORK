@@ -79,6 +79,16 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Droits des utilisateurs
+
+Page **Administration → Utilisateurs**, action **Droits** sur chaque membre du personnel.
+
+- **Rôle + ajustements** : chaque utilisateur reçoit les droits de son rôle (Administrateur, Accueil, Comptable) ; la grille permet d'en **ajouter** ou d'en **retirer** pour lui seul, sans toucher aux autres membres du rôle. Les écarts sont signalés (« Ajouté », « Retiré », badge « Droits ajustés (+n / −n) » dans la liste) et tracés dans le journal d'audit.
+- **33 droits** regroupés par rubrique (pilotage ; clients, contrats et formules ; bureaux, salles et courrier ; facturation ; trésorerie et comptabilité ; administration), dont des droits séparés pour les actions sensibles : supprimer un client, signature électronique, gérer les salles, annuler une facture (avoir), gérer les devis, les avis d'échéance, envoyer à El Fatoora, supprimer un règlement, export comptable, logo et charte, modèles de documents.
+- **Revenir aux droits du rôle** efface les ajustements ; un **changement de rôle** aussi.
+- **Garde-fous** : on ne retire pas son propre droit de gérer les utilisateurs, et il reste toujours un compte actif qui le possède (ni retrait ni désactivation du dernier). Les comptes du portail client n'ont pas de grille.
+- **Technique** : droits ajoutés = permissions directes Spatie ; droits retirés = colonne `users.permissions_retirees`, appliquée par `User::hasPermissionTo` (policies, middleware `permission:`, `@can`, menus). `app/Services/DroitsUtilisateurs.php`.
+
 ## Avis d'échéance
 
 Page **Facturation → Avis d'échéance** ; page « Avis d'échéance » dans le portail client.

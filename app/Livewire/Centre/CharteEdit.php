@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Centre;
 
+use App\Enums\Permission;
 use App\Models\Centre;
 use App\Services\Marque;
 use App\Support\Charte\Charte;
@@ -37,7 +38,7 @@ class CharteEdit extends Component
 
     public function mount(): void
     {
-        $this->authorize('update', Centre::current());
+        $this->authorize(Permission::CharteGerer->value);
         $this->remplir(Charte::couleurs());
     }
 
@@ -54,7 +55,7 @@ class CharteEdit extends Component
 
     public function supprimerLogo(Marque $marque, string $variante): void
     {
-        $this->authorize('update', Centre::current());
+        $this->authorize(Permission::CharteGerer->value);
         $marque->supprimer($variante);
         activity('parametres')->log($variante === 'logo' ? 'Logo supprimé' : 'Logo pour fond sombre supprimé');
         $this->dispatch('toast', type: 'success', title: __('charte.logo_removed'));
@@ -80,7 +81,7 @@ class CharteEdit extends Component
 
     public function appliquer(): void
     {
-        $this->authorize('update', Centre::current());
+        $this->authorize(Permission::CharteGerer->value);
         $this->validate([
             'primaire' => ['required', 'regex:/^#?[0-9a-fA-F]{6}$/'],
             'secondaire' => ['required', 'regex:/^#?[0-9a-fA-F]{6}$/'],
@@ -123,7 +124,7 @@ class CharteEdit extends Component
 
     private function televerser(Marque $marque, string $propriete, string $variante): void
     {
-        $this->authorize('update', Centre::current());
+        $this->authorize(Permission::CharteGerer->value);
         $this->validate([$propriete => ['required', 'file', 'max:1024', 'mimetypes:image/png,image/jpeg,image/webp,image/svg+xml,text/xml,application/xml,text/plain']], [], [$propriete => __('charte.logo')]);
 
         /** @var TemporaryUploadedFile $fichier */

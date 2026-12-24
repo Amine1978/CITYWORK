@@ -24,16 +24,16 @@ class SallePolicy
 
     public function create(User $user): bool
     {
-        return $user->can(Permission::ParametresGerer->value);
+        return $user->can(Permission::SallesGerer->value);
     }
 
     public function update(User $user, Salle $model): bool
     {
-        return $user->can(Permission::ParametresGerer->value);
+        return $user->can(Permission::SallesGerer->value);
     }
 
     public function delete(User $user, Salle $model): bool
     {
-        return $user->can(Permission::ParametresGerer->value) && ! $model->reservations()->exists();
+        return $user->can(Permission::SallesGerer->value) && ! $model->reservations()->exists();
     }
 }

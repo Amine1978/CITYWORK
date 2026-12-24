@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Enums\Permission;
 use App\Enums\StatutElFatoora;
-use App\Models\Facture;
 use App\Models\FactureElectronique;
 use App\Services\ElFatoora\ElFatoora;
 use DomainException;
@@ -25,7 +25,7 @@ trait WithElFatoora
 
     private function pieceElectronique(int $id): FactureElectronique
     {
-        $this->authorize('create', Facture::class);
+        $this->authorize(Permission::ElFatooraEnvoyer->value);
 
         return FactureElectronique::query()->with(['facture', 'avoir'])->findOrFail($id);
     }

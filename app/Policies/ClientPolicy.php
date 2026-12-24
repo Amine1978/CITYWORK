@@ -30,6 +30,6 @@ class ClientPolicy
 
     public function delete(User $user, Client $model): bool
     {
-        return $user->can(Permission::ClientsGerer->value);
+        return $user->can(Permission::ClientsSupprimer->value);
     }
 }

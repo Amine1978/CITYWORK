@@ -50,7 +50,15 @@
                 </x-ui.td>
                 <x-ui.td>
                     @php $role = $user->primaryRole(); @endphp
-                    <x-ui.badge :color="match ($role) { \App\Enums\Role::Admin => 'info', \App\Enums\Role::Comptable => 'primary', default => 'neutral' }">{{ $user->roleLabel() }}</x-ui.badge>
+<div class="flex flex-wrap items-center gap-1.5">
+                                        <x-ui.badge :color="match ($role) { \App\Enums\Role::Admin => 'info', \App\Enums\Role::Comptable => 'primary', default => 'neutral' }">{{ $user->roleLabel() }}</x-ui.badge>
+                    @php $e = $ecarts[$user->id] ?? ['ajoutes' => 0, 'retires' => 0]; @endphp
+                    @if ($e['ajoutes'] + $e['retires'] > 0)
+                        <button type="button" wire:click="ouvrirDroits({{ $user->id }})" class="rounded-full" title="{{ __('droits.adjusted_title', ['plus' => $e['ajoutes'], 'moins' => $e['retires']]) }}">
+                            <x-ui.badge color="warning" icon="adjustments-horizontal">{{ __('droits.adjusted', ['plus' => $e['ajoutes'], 'moins' => $e['retires']]) }}</x-ui.badge>
+                        </button>
+                    @endif
+                    </div>
                 </x-ui.td>
                 <x-ui.td>
                     @if (! $user->is_active)
@@ -70,6 +78,9 @@
                             <x-ui.button variant="ghost" size="icon" icon="ellipsis-horizontal" :aria-label="__('ui.actions').' — '.$user->name" />
                         </x-slot:trigger>
                         <x-ui.dropdown-item icon="pencil-square" wire:click="edit({{ $user->id }})">{{ __('ui.edit') }}</x-ui.dropdown-item>
+                        @if ($user->isStaff())
+                            <x-ui.dropdown-item icon="shield-check" wire:click="ouvrirDroits({{ $user->id }})">{{ __('droits.open') }}</x-ui.dropdown-item>
+                        @endif
                         @if (! $user->email_verified_at && $user->is_active)
                             <x-ui.dropdown-item icon="paper-airplane" wire:click="resendInvitation({{ $user->id }})">{{ __('users.resend') }}</x-ui.dropdown-item>
                         @endif
@@ -110,6 +121,7 @@
                         </span>
                     </label>
                 @endforeach
+                @if ($form->userId)<p class="text-xs text-ink-muted dark:text-slate-400">{{ __('droits.role_change_hint') }}</p>@endif
                 @error('form.role')<p class="text-xs font-medium text-red-700 dark:text-red-300" role="alert">{{ $message }}</p>@enderror
             </fieldset>
         </form>
@@ -118,6 +130,49 @@
             <x-ui.button type="submit" form="user-form" :icon="$form->userId ? 'check' : 'paper-airplane'" loading="save">
                 {{ $form->userId ? __('ui.save') : __('users.send_invitation') }}
             </x-ui.button>
+        </x-slot:footer>
+    </x-ui.drawer>
+
+    {{-- Tiroir : droits de l'utilisateur (rôle + ajustements) --}}
+    <x-ui.drawer wire:model="showDroitsDrawer" width="max-w-2xl" :title="__('droits.title', ['name' => $this->droitsUser?->name])" :description="__('droits.description', ['role' => $this->droitsUser?->roleLabel()])">
+        @if ($this->droitsUser)
+            <form id="droits-form" wire:submit="enregistrerDroits" class="space-y-6">
+                <div class="flex flex-wrap items-center gap-3 text-xs text-ink-muted dark:text-slate-400">
+                    <span class="inline-flex items-center gap-1.5"><x-ui.badge color="primary">{{ __('droits.legend.added') }}</x-ui.badge>{{ __('droits.legend.added_text') }}</span>
+                    <span class="inline-flex items-center gap-1.5"><x-ui.badge color="warning">{{ __('droits.legend.removed') }}</x-ui.badge>{{ __('droits.legend.removed_text') }}</span>
+                </div>
+                @error('droits')<p class="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-400/10 dark:text-red-300" role="alert">{{ $message }}</p>@enderror
+
+                @foreach ($grille as $rubrique => $permissions)
+                    <fieldset class="rounded-2xl border border-slate-200 p-4 dark:border-white/10" wire:key="rub-{{ $rubrique }}">
+                        <legend class="px-1 text-sm font-semibold text-ink dark:text-white">{{ __('droits.rubriques.'.$rubrique) }}</legend>
+                        <div class="mt-1 grid gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+                            @foreach ($permissions as $p)
+                                @php
+                                    $duRole = in_array($p->value, $droitsRole, true);
+                                    $coche = in_array($p->value, $droitsCoches, true);
+                                @endphp
+                                <label class="flex min-w-0 cursor-pointer items-start gap-3 rounded-xl p-2 transition duration-150 hover:bg-slate-50 dark:hover:bg-white/4" wire:key="perm-{{ $p->value }}">
+                                    <input type="checkbox" value="{{ $p->value }}" wire:model.live="droitsCoches" class="mt-0.5 size-4 shrink-0 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                    <span class="min-w-0">
+                                        <span class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink dark:text-slate-100">
+                                            {{ $p->label() }}
+                                            @if ($coche && ! $duRole)<x-ui.badge color="primary">{{ __('droits.legend.added') }}</x-ui.badge>@endif
+                                            @if (! $coche && $duRole)<x-ui.badge color="warning">{{ __('droits.legend.removed') }}</x-ui.badge>@endif
+                                        </span>
+                                        <span class="block text-xs text-ink-muted dark:text-slate-400">{{ $p->description() }}</span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                @endforeach
+            </form>
+        @endif
+        <x-slot:footer>
+            <x-ui.button variant="ghost" icon="arrow-uturn-left" wire:click="droitsDuRole" class="mr-auto">{{ __('droits.reset') }}</x-ui.button>
+            <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
+            <x-ui.button type="submit" form="droits-form" icon="check" loading="enregistrerDroits">{{ __('ui.save') }}</x-ui.button>
         </x-slot:footer>
     </x-ui.drawer>
 

@@ -45,7 +45,7 @@ class ContratPolicy
      */
     public function signer(User $user, Contrat $contrat): bool
     {
-        return ! $user->estCompteClient() && $user->can(Permission::ContratsGerer->value);
+        return ! $user->estCompteClient() && $user->can(Permission::ContratsSigner->value);
     }
 
     /**

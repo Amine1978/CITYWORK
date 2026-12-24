@@ -12,11 +12,11 @@ class ModeleActePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->can(Permission::ParametresGerer->value);
+        return $user->can(Permission::ModelesGerer->value);
     }
 
     public function update(User $user): bool
     {
-        return $user->can(Permission::ParametresGerer->value);
+        return $user->can(Permission::ModelesGerer->value);
     }
 }

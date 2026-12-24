@@ -153,7 +153,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('contrats.download');
 
         Route::get('/tresorerie/export-comptable', ExportComptable::class)
-            ->middleware('permission:'.Permission::ExportsVoir->value)
+            ->middleware('permission:'.Permission::ComptabiliteExporter->value)
             ->name('comptabilite.export');
 
         Route::get('/relances', RelanceIndex::class)
@@ -175,11 +175,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('rapprochement.show');
 
         Route::get('/parametres/charte', CharteEdit::class)
-            ->middleware('permission:'.Permission::ParametresGerer->value)
+            ->middleware('permission:'.Permission::CharteGerer->value)
             ->name('charte.edit');
 
         Route::get('/parametres/modeles-documents', ModelesDocuments::class)
-            ->middleware('permission:'.Permission::ParametresGerer->value)
+            ->middleware('permission:'.Permission::ModelesGerer->value)
             ->name('modeles.edit');
 
         Route::get('/parametres/centre', EditCentre::class)

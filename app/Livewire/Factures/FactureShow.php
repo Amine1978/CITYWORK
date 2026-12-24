@@ -8,6 +8,7 @@ use App\Actions\Facturation\EmettreAvoir;
 use App\Actions\Facturation\EnregistrerReglement;
 use App\Actions\Facturation\SupprimerReglement;
 use App\Enums\ModeleFacture;
+use App\Enums\Permission;
 use App\Enums\StatutFacture;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Concerns\WithElFatoora;
@@ -224,7 +225,7 @@ class FactureShow extends Component
             'cancelBlocked' => auth()->user()->can('create', Facture::class) && $this->facture->statut->estOuverte() && ! $this->facture->montant_regle->isZero(),
             'echeanceLabel' => Fmt::date($this->facture->echeance),
             'electroniques' => collect([$this->facture->electronique()->first(), $this->facture->avoir?->electronique()->first()])->filter()->values(),
-            'canTtn' => auth()->user()->can('create', Facture::class),
+            'canTtn' => auth()->user()->can(Permission::ElFatooraEnvoyer->value),
         ])->title($this->facture->numero);
     }
 

@@ -57,7 +57,7 @@ class ExportComptable extends Component
 
     public function mount(PlanComptable $plan): void
     {
-        $this->authorize(Permission::ExportsVoir->value);
+        $this->authorize(Permission::ComptabiliteExporter->value);
         $mois = CarbonImmutable::today()->subMonthNoOverflow();
         $this->du = $this->dateValide($this->du) ?? $mois->startOfMonth()->toDateString();
         $this->au = $this->dateValide($this->au) ?? $mois->endOfMonth()->toDateString();
@@ -98,7 +98,7 @@ class ExportComptable extends Component
 
     public function telecharger(string $format): BinaryFileResponse|StreamedResponse
     {
-        $this->authorize(Permission::ExportsVoir->value);
+        $this->authorize(Permission::ComptabiliteExporter->value);
         [$du, $au] = $this->bornes();
         $export = new EcrituresExport($du, $au);
         activity('exports')->withProperties(['du' => $du->toDateString(), 'au' => $au->toDateString(), 'format' => $format, 'lignes' => $this->ecritures->count()])

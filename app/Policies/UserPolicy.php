@@ -32,7 +32,18 @@ class UserPolicy
             return false;
         }
 
-        return ! ($model->hasRoleEnum(Role::Admin) && self::activeAdminCount() <= 1);
+        // Il doit rester un autre compte actif capable de gérer les utilisateurs.
+        return ! $model->can(Permission::UtilisateursGerer->value) || self::autresGestionnairesActifs($model) > 0;
+    }
+
+    /**
+     * Comptes actifs, autres que $sauf, qui gardent le droit de gérer les utilisateurs
+     * (droits du rôle et ajustements compris).
+     */
+    public static function autresGestionnairesActifs(User $sauf): int
+    {
+        return User::query()->active()->whereKeyNot($sauf->id)->with(['roles', 'permissions'])->get()
+            ->filter(fn (User $u) => $u->can(Permission::UtilisateursGerer->value))->count();
     }
 
     public static function activeAdminCount(): int

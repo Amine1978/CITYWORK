@@ -25,16 +25,16 @@ class DevisPolicy
 
     public function create(User $user): bool
     {
-        return $user->can(Permission::FacturesGerer->value);
+        return $user->can(Permission::DevisGerer->value);
     }
 
     public function convert(User $user, Devis $devis): bool
     {
-        return $user->can(Permission::FacturesGerer->value) && $devis->estConvertible();
+        return $user->can(Permission::DevisGerer->value) && $devis->estConvertible();
     }
 
     public function delete(User $user, Devis $devis): bool
     {
-        return $user->can(Permission::FacturesGerer->value) && $devis->statut === StatutDevis::EnAttente;
+        return $user->can(Permission::DevisGerer->value) && $devis->statut === StatutDevis::EnAttente;
     }
 }

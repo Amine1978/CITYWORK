@@ -16,14 +16,22 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Permission\Contracts\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'is_active', 'client_id'])]
+/**
+ * @property list<string>|null $permissions_retirees droits du rôle retirés à cet utilisateur
+ */
+#[Fillable(['name', 'email', 'password', 'is_active', 'client_id', 'permissions_retirees'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, LogsActivity, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, LogsActivity, Notifiable, TwoFactorAuthenticatable;
+
+    use HasRoles {
+        hasPermissionTo as protected hasPermissionToSpatie;
+    }
 
     /**
      * @var array<string, mixed>
@@ -43,7 +51,28 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'permissions_retirees' => 'array',
         ];
+    }
+
+    /**
+     * Droit retiré à cet utilisateur (ajustement par rapport à son rôle) : refusé partout
+     * (policies, middleware « permission: », @can), même si le rôle l'accorde.
+     *
+     * @param  string|int|\BackedEnum|Permission  $permission
+     */
+    public function hasPermissionTo($permission, ?string $guardName = null): bool
+    {
+        $nom = match (true) {
+            $permission instanceof \BackedEnum => (string) $permission->value,
+            $permission instanceof Permission => $permission->name,
+            default => is_string($permission) ? $permission : null,
+        };
+        if ($nom !== null && in_array($nom, $this->permissions_retirees ?? [], true)) {
+            return false;
+        }
+
+        return $this->hasPermissionToSpatie($permission, $guardName);
     }
 
     public function getActivitylogOptions(): LogOptions

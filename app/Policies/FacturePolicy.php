@@ -38,13 +38,13 @@ class FacturePolicy
     /** Supprimer un règlement de cette facture. */
     public function managePayments(User $user, Facture $facture): bool
     {
-        return $user->can(Permission::ReglementsGerer->value) && $facture->statut !== StatutFacture::Annulee;
+        return $user->can(Permission::ReglementsSupprimer->value) && $facture->statut !== StatutFacture::Annulee;
     }
 
     /** Annuler (par un avoir, ou sans avoir pour un mémoire) : pièce ouverte, sans règlement. */
     public function cancel(User $user, Facture $facture): bool
     {
-        return $user->can(Permission::FacturesGerer->value)
+        return $user->can(Permission::FacturesAnnuler->value)
             && $facture->statut->estOuverte()
             && $facture->montant_regle->isZero();
     }

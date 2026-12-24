@@ -66,9 +66,11 @@ enum Role: string
                 Permission::CourrierVoir,
                 Permission::FacturesVoir,
                 Permission::ReglementsGerer,
+                Permission::ReglementsSupprimer,
                 Permission::RapprochementGerer,
                 Permission::JournauxVoir,
                 Permission::ExportsVoir,
+                Permission::ComptabiliteExporter,
             ],
             self::Client => [Permission::PortailAcces],
         };
