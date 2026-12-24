@@ -22,6 +22,12 @@
                     @if ($this->courriersARemettre)
                         <x-ui.badge color="warning" icon="envelope">{{ trans_choice('courrier.waiting', $this->courriersARemettre, ['count' => $this->courriersARemettre]) }}</x-ui.badge>
                     @endif
+                    @can('viewAny', \App\Models\Consommation::class)
+                        @php $servicesEnAttente = \App\Models\Consommation::query()->aFacturer()->where('client_id', $client->id)->count(); @endphp
+                        <a href="{{ route('services.index', ['client' => $client->id]) }}" wire:navigate>
+                            <x-ui.badge :color="$servicesEnAttente ? 'warning' : 'neutral'" icon="shopping-bag">{{ $servicesEnAttente ? trans_choice('services.client_badge', $servicesEnAttente, ['count' => $servicesEnAttente]) : __('services.client_link') }}</x-ui.badge>
+                        </a>
+                    @endcan
                 </div>
             </div>
         </div>

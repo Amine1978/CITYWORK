@@ -128,6 +128,36 @@
                 </div>
             </x-ui.card>
 
+            {{-- Annulation des réservations --}}
+            <x-ui.card :title="__('annulations.rules_title')" :description="__('annulations.rules_text')">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-ui.field :label="__('centre.fields.annulation_salle_heures')" for="form.annulation_salle_heures" :hint="__('centre.hints.annulation_salle_heures')">
+                        <x-ui.input id="form.annulation_salle_heures" type="number" min="0" max="720" wire:model="form.annulation_salle_heures" suffix="h" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.annulation_salle_taux')" for="form.annulation_salle_taux" :hint="__('centre.hints.annulation_salle_taux')">
+                        <x-ui.input id="form.annulation_salle_taux" type="number" min="0" max="100" wire:model="form.annulation_salle_taux" suffix="%" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.annulation_bureau_jours')" for="form.annulation_bureau_jours" :hint="__('centre.hints.annulation_bureau_jours')">
+                        <x-ui.input id="form.annulation_bureau_jours" type="number" min="0" max="365" wire:model="form.annulation_bureau_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.annulation_bureau_taux')" for="form.annulation_bureau_taux" :hint="__('centre.hints.annulation_bureau_taux')">
+                        <x-ui.input id="form.annulation_bureau_taux" type="number" min="0" max="100" wire:model="form.annulation_bureau_taux" suffix="%" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+
+            {{-- Retenue à la source --}}
+            <x-ui.card :title="__('centre.retenues_title')" :description="__('centre.retenues_text')">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-ui.field :label="__('centre.fields.retenues_ttc')" for="form.retenues_ttc" error="form.retenues_ttc" :hint="__('centre.hints.retenues')">
+                        <x-ui.input id="form.retenues_ttc" wire:model="form.retenues_ttc" suffix="%" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.retenues_tva')" for="form.retenues_tva" error="form.retenues_tva" :hint="__('centre.hints.retenues')">
+                        <x-ui.input id="form.retenues_tva" wire:model="form.retenues_tva" suffix="%" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+
             {{-- Trésorerie --}}
             <x-ui.card :title="__('centre.tresorerie')">
                 <x-ui.field :label="__('centre.fields.cheque_retard_jours')" for="form.cheque_retard_jours" :hint="__('centre.hints.cheque_retard_jours')">

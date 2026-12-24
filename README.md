@@ -79,12 +79,46 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Services (impression, photocopies, nettoyage, pause café…)
+
+Page **Facturation → Services** (onglets Consommations et Catalogue) ; badge « Services à facturer » sur la fiche client.
+
+- **Catalogue** : nom, unité (page, heure, personne, forfait…), prix unitaire HT. Un service consommé ne se supprime pas : on le désactive.
+- **Consommations** : l'accueil enregistre au fil de l'eau client, service, date, quantité (prix du catalogue proposé, modifiable). Libellé, unité et prix sont figés à la saisie. Une consommation non facturée se modifie ou se supprime ; une consommation facturée est figée.
+- **Facturation** : les consommations en attente (datées au plus tard du jour) sont **ajoutées à la prochaine pièce d'abonnement** du client, une ligne par service (« Impression couleur A4 – du 02/03/2027 au 12/03/2027 », quantités additionnées) ; **Facturer maintenant** émet une pièce avec les seules consommations (type « Services »). TVA 19 % et timbre comme toute pièce ; mémoire de règlement d'abord si le réglage du centre l'active.
+- **Annulation** : si la pièce est annulée (avoir ou annulation du mémoire), ses consommations redeviennent à facturer.
+- **Droits** : « Consulter les services » (admin, accueil, comptable), « Saisir les consommations » (admin, accueil), « Gérer le catalogue » (admin) ; facturer reste réservé au droit « Facturer ».
+
+## Période de location et prorata
+
+Chaque ligne d'abonnement (facture, mémoire de règlement, avis d'échéance) indique la période de location du mois : `Bureau privé – 2027-01 – Période : du 01/01/2027 au 31/01/2027`. Un mois incomplet (contrat qui commence ou finit en cours de mois) est facturé au prorata des jours réels du mois, avec la mention « (prorata 17/31 jours) ». Un renouvellement en cours de mois donne une seule pièce avec une ligne par contrat (ancien prix puis nouveau prix), chacune au prorata.
+
+## Retenue à la source
+
+Mode de règlement « Retenue à la source », à côté d'Espèces, Chèque, Virement, Carte, Traite et Autre.
+
+- **Saisie** (Régler une facture) : choix d'un taux proposé (par défaut 1 ; 1,5 ; 3 ; 10 ; 15 % du TTC hors timbre, et 25 % de la TVA, réglables dans la Fiche du centre) ou « Montant libre » ; le montant est calculé au millime et reste modifiable, plafonné au reste à payer. N° du certificat de retenue facultatif.
+- **Certificats** (Trésorerie → Retenues à la source) : retenues sans certificat, bouton « Certificat reçu » (n° et date) ; une retenue saisie avec son n° de certificat est considérée comme reçue. Indicateur sur le tableau de bord.
+- **Comptabilité** : journal OD, débit du compte « État, retenues à la source » (4353, réglable sur la page Export comptable), crédit du compte client. Mode à part dans le journal de caisse ; jamais proposé au rapprochement bancaire ni dans les chèques et traites.
+
+## Annulation des réservations (avec ou sans frais)
+
+Salles : « Annuler » dans la liste des réservations ; bureaux : « Annuler » sur une réservation à venir (« Libérer » reste pour une réservation commencée) ; portail : « Mes réservations » (salles) et « Mes réservations de bureau à venir » (accueil du portail).
+
+- **Règle** (Fiche du centre → Annulation des réservations) : gratuite si le préavis est respecté, sinon frais en % du montant HT de référence. Par défaut : salle 24 h, 50 % du montant de la réservation ; bureau 7 jours, 100 % d'un mois du prix du contrat.
+- **Accueil** : la fenêtre affiche le montant de référence, la règle et les frais proposés ; « Avec frais » (montant modifiable) ou « Sans frais (offerts) ».
+- **Portail** : le client voit les frais qui s'appliqueraient et confirme ; la règle s'applique sans modification. Annulation possible jusqu'au début (salle) ou la veille du début (bureau).
+- **Facturation des frais** : une consommation « Frais d'annulation – … » (page Services), ajoutée à la prochaine pièce d'abonnement ou facturée seule.
+- **Déjà facturée** : la pièce est annulée (avoir, ou annulation du mémoire) si elle n'a aucun règlement ; sinon l'annulation est refusée (remboursement à traiter à part). Côté accueil, il faut alors le droit « Annuler une facture ».
+- **Bureau d'un contrat** : le contrat, pas encore commencé, est annulé avec sa réservation (statut « Annulé ») et n'est plus jamais facturé. Un contrat commencé se résilie à part.
+- **Historique** : table `annulations` (règle appliquée, frais, pièces annulées, par le client ou l'accueil) et journal d'audit.
+
 ## Droits des utilisateurs
 
 Page **Administration → Utilisateurs**, action **Droits** sur chaque membre du personnel.
 
 - **Rôle + ajustements** : chaque utilisateur reçoit les droits de son rôle (Administrateur, Accueil, Comptable) ; la grille permet d'en **ajouter** ou d'en **retirer** pour lui seul, sans toucher aux autres membres du rôle. Les écarts sont signalés (« Ajouté », « Retiré », badge « Droits ajustés (+n / −n) » dans la liste) et tracés dans le journal d'audit.
-- **33 droits** regroupés par rubrique (pilotage ; clients, contrats et formules ; bureaux, salles et courrier ; facturation ; trésorerie et comptabilité ; administration), dont des droits séparés pour les actions sensibles : supprimer un client, signature électronique, gérer les salles, annuler une facture (avoir), gérer les devis, les avis d'échéance, envoyer à El Fatoora, supprimer un règlement, export comptable, logo et charte, modèles de documents.
+- **36 droits** regroupés par rubrique (pilotage ; clients, contrats et formules ; bureaux, salles et courrier ; facturation ; trésorerie et comptabilité ; administration), dont des droits séparés pour les actions sensibles : supprimer un client, signature électronique, gérer les salles, annuler une facture (avoir), gérer les devis, les avis d'échéance, envoyer à El Fatoora, supprimer un règlement, export comptable, logo et charte, modèles de documents.
 - **Revenir aux droits du rôle** efface les ajustements ; un **changement de rôle** aussi.
 - **Garde-fous** : on ne retire pas son propre droit de gérer les utilisateurs, et il reste toujours un compte actif qui le possède (ni retrait ni désactivation du dernier). Les comptes du portail client n'ont pas de grille.
 - **Technique** : droits ajoutés = permissions directes Spatie ; droits retirés = colonne `users.permissions_retirees`, appliquée par `User::hasPermissionTo` (policies, middleware `permission:`, `@can`, menus). `app/Services/DroitsUtilisateurs.php`.

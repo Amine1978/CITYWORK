@@ -40,11 +40,13 @@ return [
         'caisse' => 'Caisse',
         'cheques' => 'Chèques à encaisser',
         'effets' => 'Effets à recevoir (traites)',
+        'retenues' => 'État, retenues à la source',
     ],
     'journals' => [
         'ventes' => 'Ventes',
         'banque' => 'Banque',
         'caisse' => 'Caisse',
+        'od' => 'Opérations diverses',
     ],
     'client_account' => 'Client',
     'waiting' => 'Comptes d’attente pour les chèques et les traites',

@@ -10,6 +10,9 @@ use App\Livewire\Concerns\Toasts;
 use App\Models\Client;
 use App\Models\ReservationSalle;
 use App\Models\Salle;
+use App\Rules\MoneyAmount;
+use App\Services\Annulation\DevisAnnulation;
+use App\Services\Annulations;
 use App\Services\ComptesClients;
 use App\Services\SallesReunion;
 use App\Support\Fmt;
@@ -34,6 +37,8 @@ use Livewire\WithPagination;
  *
  * @property-read Collection<int, Salle> $salles
  * @property-read Collection<int, Client> $clients
+ * @property-read ReservationSalle|null $aAnnuler
+ * @property-read DevisAnnulation|null $devisAnnulation
  */
 #[Title('Salles de réunion')]
 class SalleIndex extends Component
@@ -97,6 +102,11 @@ class SalleIndex extends Component
 
     /** Période : « periode » (tous les jours non facturés) ou l'id d'un seul jour. */
     public string $annulerQuoi = 'periode';
+
+    /** Annulation : frais retenus (sinon offerts) et leur montant HT. */
+    public bool $avecFrais = false;
+
+    public string $fraisMontant = '';
 
     public function mount(): void
     {
@@ -312,7 +322,24 @@ class SalleIndex extends Component
     {
         $this->annulerId = $id;
         $this->annulerQuoi = 'periode';
+        unset($this->aAnnuler, $this->devisAnnulation);
+        $this->proposerFrais();
         $this->showAnnuler = true;
+    }
+
+    public function updatedAnnulerQuoi(): void
+    {
+        unset($this->devisAnnulation);
+        $this->proposerFrais();
+    }
+
+    /** Frais proposés par la règle (préavis), modifiables par l'accueil. */
+    private function proposerFrais(): void
+    {
+        $devis = $this->devisAnnulation;
+        $this->avecFrais = $devis !== null && ! $devis->frais->isZero();
+        $this->fraisMontant = $devis !== null ? $devis->frais->toInput() : '';
+        $this->resetErrorBag('fraisMontant');
     }
 
     #[Computed]
@@ -321,33 +348,61 @@ class SalleIndex extends Component
         return $this->annulerId ? ReservationSalle::query()->with(['salle', 'client', 'jours'])->find($this->annulerId) : null;
     }
 
-    public function annuler(SallesReunion $service): void
+    /**
+     * Jours visés par l'annulation : toute la période (jours encore annulables) ou un seul jour.
+     *
+     * @return \Illuminate\Support\Collection<int, ReservationSalle>
+     */
+    private function joursAAnnuler(ReservationSalle $r): \Illuminate\Support\Collection
+    {
+        if (! $r->estPeriode()) {
+            return collect([$r]);
+        }
+        if ($this->annulerQuoi === 'periode') {
+            return $r->jours->filter(fn (ReservationSalle $j) => auth()->user()?->can('annuler', $j))->values()->toBase();
+        }
+
+        return $r->jours->where('id', (int) $this->annulerQuoi)->values()->toBase();
+    }
+
+    #[Computed]
+    public function devisAnnulation(): ?DevisAnnulation
+    {
+        $r = $this->aAnnuler;
+
+        return $r ? app(Annulations::class)->devisSalle($this->joursAAnnuler($r)) : null;
+    }
+
+    public function annuler(Annulations $annulations): void
     {
         $r = ReservationSalle::query()->with('jours')->findOrFail((int) $this->annulerId);
-        if ($r->estPeriode() && $this->annulerQuoi === 'periode') {
-            $annulable = $r->jours->first(fn (ReservationSalle $j) => auth()->user()?->can('annuler', $j));
-            $this->authorize('annuler', $annulable ?? $r);
-            try {
-                $n = $service->annulerPeriode($r);
-            } catch (DomainException $e) {
-                $this->toast('error', __('salles.errors.title'), $e->getMessage());
+        $jours = $this->joursAAnnuler($r);
+        abort_if($jours->isEmpty(), 404);
+        $jours->each(fn (ReservationSalle $j) => $this->authorize('annuler', $j));
 
-                return;
-            }
-            $this->showAnnuler = false;
-            unset($this->aAnnuler);
-            $this->toast('success', __('salles.cancelled'), trans_choice('salles.cancelled_days', $n, ['count' => $n]));
+        $devis = $annulations->devisSalle($jours);
+        if ($devis->pieces->isNotEmpty() && ! auth()->user()->can(Permission::FacturesAnnuler->value)) {
+            $this->toast('error', __('salles.errors.title'), __('annulations.need_cancel_right'));
+
+            return;
+        }
+        $frais = Money::zero();
+        if ($this->avecFrais) {
+            $this->validate(['fraisMontant' => ['required', new MoneyAmount(0, 100_000_000)]], [], ['fraisMontant' => __('annulations.fees_amount')]);
+            $frais = Money::parse($this->fraisMontant);
+        }
+
+        try {
+            $annulation = $annulations->annulerSalle($jours, $frais);
+        } catch (DomainException $e) {
+            $this->toast('error', __('salles.errors.title'), $e->getMessage());
 
             return;
         }
 
-        $jour = $r->estPeriode() ? $r->jours->firstWhere('id', (int) $this->annulerQuoi) : $r;
-        abort_if($jour === null, 404);
-        $this->authorize('annuler', $jour);
-        $service->annuler($jour);
         $this->showAnnuler = false;
-        unset($this->aAnnuler);
-        $this->toast('success', __('salles.cancelled'));
+        unset($this->aAnnuler, $this->devisAnnulation);
+        $this->toast('success', __('annulations.done'), $annulation->resume());
     }
 
     public function facturer(int $id, SallesReunion $service): void

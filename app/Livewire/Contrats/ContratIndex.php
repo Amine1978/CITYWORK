@@ -79,7 +79,7 @@ class ContratIndex extends Component
             'a_renouveler' => $query->where('statut', $actif)->whereDate('date_fin', '>=', $today)->whereDate('date_fin', '<=', $alerte),
             'expires' => $query->where('statut', $actif)->whereDate('date_fin', '<', $today),
             'a_venir' => $query->where('statut', $actif)->whereDate('date_debut', '>', $today),
-            'historique' => $query->where('statut', StatutContrat::Renouvele->value),
+            'historique' => $query->whereIn('statut', [StatutContrat::Renouvele->value, StatutContrat::Annule->value]),
             default => $query,
         };
     }

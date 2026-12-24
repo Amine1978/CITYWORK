@@ -141,6 +141,19 @@ final class Tresorerie
     }
 
     /**
+     * Retenues à la source dont le certificat n'est pas encore reçu.
+     *
+     * @return array{nombre: int, montant: Money}
+     */
+    public function certificatsARecevoir(): array
+    {
+        $r = Reglement::query()->certificatsARecevoir()->toBase()
+            ->selectRaw('count(*) as nombre, coalesce(sum(montant), 0) as montant')->first();
+
+        return ['nombre' => (int) ($r->nombre ?? 0), 'montant' => Money::ofMillimes((int) ($r->montant ?? 0))];
+    }
+
+    /**
      * Marque un chèque ou une traite comme encaissé (rapproché) à la date donnée.
      */
     public function marquerEncaisse(Reglement $reglement, CarbonInterface $le): void

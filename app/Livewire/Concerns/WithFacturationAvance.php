@@ -3,6 +3,7 @@
 namespace App\Livewire\Concerns;
 
 use App\Actions\Facturation\FacturerAbonnements;
+use App\Enums\StatutContrat;
 use App\Exceptions\MoisDejaFactures;
 use App\Models\Contrat;
 use App\Models\Facture;
@@ -85,6 +86,7 @@ trait WithFacturationAvance
         }
 
         return Contrat::query()->with('formule:id,nom')->where('client_id', $contrat->client_id)
+            ->where('statut', '!=', StatutContrat::Annule->value)
             ->where(fn ($q) => $q->whereDate('date_fin', '>=', today()->startOfMonth()->toDateString())->orWhere('id', $contrat->id))
             ->orderBy('date_debut')->get();
     }
@@ -108,10 +110,15 @@ trait WithFacturationAvance
             return null;
         }
         $mois = FacturerAbonnements::moisEntre($this->moisDate($this->avanceDu), $this->moisDate($this->avanceAu));
-        $prix = $this->avanceContrat->prixMensuelEffectif();
-        $totaux = Totaux::calculer(array_fill(0, count($mois), $prix));
+        $prix = [];
+        foreach ($mois as $m) {
+            foreach (FacturerAbonnements::lignesDuMois($this->avanceContrat, $m) as $l) {
+                $prix[] = $l['prix_unitaire'];
+            }
+        }
+        $totaux = Totaux::calculer($prix);
 
-        return ['mois' => $mois, 'totaux' => $totaux, 'ht' => $prix->times(count($mois))];
+        return ['mois' => $mois, 'totaux' => $totaux, 'ht' => $totaux->ht];
     }
 
     public function facturerAvance(FacturerAbonnements $action): void

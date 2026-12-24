@@ -56,6 +56,23 @@
                     @endif
                 </x-ui.card>
 
+                {{-- Réservations de bureau à venir (annulables) --}}
+                @if ($bureauxAVenir->isNotEmpty())
+                    <x-ui.card :title="__('portal.bureaux_title')">
+                        <ul class="divide-y divide-slate-100 dark:divide-white/5">
+                            @foreach ($bureauxAVenir as $o)
+                                <li class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" wire:key="pb-{{ $o->id }}">
+                                    <div class="text-sm">
+                                        <p class="font-semibold">{{ $o->bureau->intitule }}</p>
+                                        <p class="text-ink-muted tabular dark:text-slate-400">@date($o->du) – @date($o->au)</p>
+                                    </div>
+                                    <x-ui.button variant="ghost" size="sm" icon="x-circle" wire:click="demanderAnnulationBureau({{ $o->id }})">{{ __('ui.cancel') }}</x-ui.button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </x-ui.card>
+                @endif
+
                 {{-- Factures à régler --}}
                 <x-ui.card :title="__('portal.open_invoices')" :description="$ouvertes->isNotEmpty() ? __('portal.pay_hint') : null" :padding="false">
                     @if ($ouvertes->isEmpty())
@@ -128,4 +145,17 @@
             </div>
         </div>
     @endif
+
+    <x-ui.modal wire:model="showAnnulerBureau" :title="__('annulations.portal_confirm_title')" icon="x-circle" tone="danger">
+        @if ($devis = $this->devisAnnulationBureau())
+            <p class="text-sm font-semibold text-ink dark:text-white">{{ $devis->libelle ?: '' }}</p>
+            @include('livewire.partials.annulation-frais', ['devis' => $devis, 'type' => 'bureau', 'modifiable' => false, 'avertissement' => __('portal.bureau_cancel_contract')])
+        @endif
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.back') }}</x-ui.button>
+            @if ($this->devisAnnulationBureau()?->possible())
+                <x-ui.button variant="danger" icon="x-circle" wire:click="annulerBureau" loading="annulerBureau">{{ __('annulations.confirm') }}</x-ui.button>
+            @endif
+        </x-slot:footer>
+    </x-ui.modal>
 </div>

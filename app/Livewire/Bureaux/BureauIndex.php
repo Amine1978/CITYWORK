@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Bureaux;
 
+use App\Enums\Permission;
 use App\Exceptions\BureauIndisponible;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Forms\ReservationForm;
@@ -10,9 +11,14 @@ use App\Models\Client;
 use App\Models\Facture;
 use App\Models\FactureMois;
 use App\Models\Occupation;
+use App\Rules\MoneyAmount;
+use App\Services\Annulation\DevisAnnulation;
+use App\Services\Annulations;
 use App\Services\Reservations;
 use App\Support\Fmt;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
+use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +34,8 @@ use Livewire\WithPagination;
  * @property-read Collection<int, Bureau> $bureaux
  * @property-read array{total: int, occupes: int, vides: int, taux: int} $stats
  * @property-read LengthAwarePaginator<int, Occupation> $reservations
+ * @property-read Occupation|null $annulationBureau
+ * @property-read DevisAnnulation|null $devisAnnulationBureau
  */
 #[Title('Bureaux')]
 class BureauIndex extends Component
@@ -69,6 +77,15 @@ class BureauIndex extends Component
     public ?int $liberatingId = null;
 
     public bool $showLiberateModal = false;
+
+    /** Annulation d'une réservation à venir, avec ou sans frais. */
+    public ?int $annulerBureauId = null;
+
+    public bool $showAnnulerBureau = false;
+
+    public bool $avecFrais = false;
+
+    public string $fraisMontant = '';
 
     public function mount(): void
     {
@@ -295,6 +312,62 @@ class BureauIndex extends Component
         $this->liberatingId = null;
         $this->rafraichir();
         $this->toast('success', __('bureaux.released'), $resultat ? __('bureaux.released_ended', ['date' => Fmt::date($resultat->au)]) : __('bureaux.released_deleted'));
+    }
+
+    // --- Annulation (réservation à venir) ------------------------------------
+
+    public function confirmAnnulerBureau(int $id): void
+    {
+        $this->authorize('create', Bureau::class);
+        $this->annulerBureauId = $id;
+        unset($this->annulationBureau, $this->devisAnnulationBureau);
+        $devis = $this->devisAnnulationBureau;
+        $this->avecFrais = $devis !== null && ! $devis->frais->isZero();
+        $this->fraisMontant = $devis !== null ? $devis->frais->toInput() : '';
+        $this->resetErrorBag('fraisMontant');
+        $this->showAnnulerBureau = true;
+    }
+
+    #[Computed]
+    public function annulationBureau(): ?Occupation
+    {
+        return $this->annulerBureauId ? Occupation::query()->with(['client:id,raison_sociale', 'bureau:id,intitule', 'contrat.formule'])->find($this->annulerBureauId) : null;
+    }
+
+    #[Computed]
+    public function devisAnnulationBureau(): ?DevisAnnulation
+    {
+        $o = $this->annulationBureau;
+
+        return $o ? app(Annulations::class)->devisBureau($o) : null;
+    }
+
+    public function annulerBureau(Annulations $annulations): void
+    {
+        $this->authorize('create', Bureau::class);
+        $o = Occupation::query()->findOrFail((int) $this->annulerBureauId);
+        $devis = $annulations->devisBureau($o);
+        if ($devis->pieces->isNotEmpty() && ! auth()->user()->can(Permission::FacturesAnnuler->value)) {
+            $this->toast('error', __('annulations.title'), __('annulations.need_cancel_right'));
+
+            return;
+        }
+        $frais = Money::zero();
+        if ($this->avecFrais) {
+            $this->validate(['fraisMontant' => ['required', new MoneyAmount(0, 100_000_000)]], [], ['fraisMontant' => __('annulations.fees_amount')]);
+            $frais = Money::parse($this->fraisMontant);
+        }
+        try {
+            $annulation = $annulations->annulerBureau($o, $frais);
+        } catch (DomainException $e) {
+            $this->toast('error', __('annulations.title'), $e->getMessage());
+
+            return;
+        }
+        $this->showAnnulerBureau = false;
+        $this->annulerBureauId = null;
+        $this->rafraichir();
+        $this->toast('success', __('annulations.done'), $annulation->resume());
     }
 
     // --- Gestion des bureaux ------------------------------------------------

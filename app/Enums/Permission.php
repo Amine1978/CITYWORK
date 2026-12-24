@@ -39,6 +39,9 @@ enum Permission: string
     case FacturesAnnuler = 'factures.annuler';
     case DevisGerer = 'devis.gerer';
     case AvisGerer = 'avis.gerer';
+    case ServicesVoir = 'services.voir';
+    case ConsommationsSaisir = 'consommations.saisir';
+    case ServicesGerer = 'services.gerer';
     case ElFatooraEnvoyer = 'elfatoora.envoyer';
     case RelancesGerer = 'relances.gerer';
 
@@ -62,7 +65,8 @@ enum Permission: string
             self::BureauxVoir, self::BureauxGerer, self::SallesGerer,
             self::CourrierVoir, self::CourrierGerer => 'espaces',
             self::FacturesVoir, self::FacturesGerer, self::FacturesAnnuler, self::DevisGerer,
-            self::AvisGerer, self::ElFatooraEnvoyer, self::RelancesGerer => 'facturation',
+            self::AvisGerer, self::ElFatooraEnvoyer, self::RelancesGerer,
+            self::ServicesVoir, self::ConsommationsSaisir, self::ServicesGerer => 'facturation',
             self::ReglementsGerer, self::ReglementsSupprimer, self::RapprochementGerer,
             self::JournauxVoir, self::ExportsVoir, self::ComptabiliteExporter => 'tresorerie',
             self::ParametresGerer, self::CharteGerer, self::ModelesGerer,

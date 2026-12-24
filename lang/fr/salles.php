@@ -150,7 +150,7 @@ return [
     // Portail
     'portal' => [
         'title' => 'Salles de réunion',
-        'intro' => 'Réservez une salle à la demi-journée ou à la journée, pour un jour ou plusieurs jours de suite. Annulation en ligne jusqu’à :heures h avant.',
+        'intro' => 'Réservez une salle à la demi-journée ou à la journée, pour un jour ou plusieurs jours de suite. Annulation en ligne gratuite jusqu’à :heures h avant, puis avec frais jusqu’au début.',
         'choose_period' => 'Choisir une période',
         'period_full' => 'Pas libre sur toute la période.',
         'period_cancel_hint' => 'Annule les jours qui commencent dans plus de :heures h.',
@@ -162,7 +162,8 @@ return [
         'none' => 'Vous n’avez aucune réservation à venir.',
         'confirm' => 'Confirmer la réservation',
         'booked' => 'Réservation confirmée',
-        'cancel_until' => 'Annulable jusqu’au :date à :heure',
+        'cancel_until' => 'Annulation gratuite jusqu’au :date à :heure',
+        'cancel_with_fees' => 'Annulable avec frais jusqu’au début du créneau',
         'full' => 'Complète ce jour-là.',
         'not_cancellable' => 'Pour annuler, contactez l’accueil.',
     ],

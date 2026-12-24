@@ -10,4 +10,7 @@ enum StatutContrat: string
 {
     case Actif = 'actif';
     case Renouvele = 'renouvele';
+
+    /** Contrat annulé avant son début (annulation de la réservation) : jamais facturé. */
+    case Annule = 'annule';
 }

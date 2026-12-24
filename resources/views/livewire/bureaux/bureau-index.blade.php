@@ -219,7 +219,9 @@
                         @endif
                     </x-ui.td>
                     <x-ui.td align="right">
-                        @if ($canManage && $o->au->greaterThanOrEqualTo($today))
+                        @if ($canManage && $o->du->greaterThan($today))
+                            <x-ui.button variant="ghost" size="sm" icon="x-circle" wire:click="confirmAnnulerBureau({{ $o->id }})">{{ __('annulations.title') }}</x-ui.button>
+                        @elseif ($canManage && $o->au->greaterThanOrEqualTo($today))
                             <x-ui.button variant="ghost" size="sm" icon="lock-open" wire:click="confirmLiberer({{ $o->id }})">{{ __('bureaux.release') }}</x-ui.button>
                         @endif
                     </x-ui.td>
@@ -298,6 +300,20 @@
                 <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.close') }}</x-ui.button>
             </x-slot:footer>
         </x-ui.drawer>
+
+        {{-- Annuler une réservation à venir --}}
+        <x-ui.modal wire:model="showAnnulerBureau" :title="__('annulations.title')" icon="x-circle" tone="danger">
+            @if ($o = $this->annulationBureau)
+                <p class="text-sm text-ink-muted dark:text-slate-300">{{ __('annulations.label_bureau', ['bureau' => $o->bureau->intitule, 'du' => \App\Support\Fmt::date($o->du), 'au' => \App\Support\Fmt::date($o->au)]) }} — <span class="font-semibold text-ink dark:text-white">{{ $o->client->raison_sociale }}</span></p>
+                @if ($devis = $this->devisAnnulationBureau)
+                    @include('livewire.partials.annulation-frais', ['devis' => $devis, 'type' => 'bureau', 'modifiable' => true, 'avertissement' => $o->contrat ? __('annulations.contract_warning', ['formule' => $o->contrat->formule->nom]) : null])
+                @endif
+            @endif
+            <x-slot:footer>
+                <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.back') }}</x-ui.button>
+                <x-ui.button variant="danger" icon="x-circle" wire:click="annulerBureau" loading="annulerBureau" :disabled="! ($this->devisAnnulationBureau?->possible() ?? false)">{{ __('annulations.confirm') }}</x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
 
         {{-- Libérer --}}
         <x-ui.modal wire:model="showLiberateModal" :title="__('bureaux.release_title')" icon="lock-open">

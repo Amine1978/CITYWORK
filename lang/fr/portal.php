@@ -88,4 +88,6 @@ return [
         'suspended' => 'Accès au portail suspendu',
         'reactivated' => 'Accès au portail réactivé',
     ],
+    'bureaux_title' => 'Mes réservations de bureau à venir',
+    'bureau_cancel_contract' => 'Si cette réservation est celle de votre contrat, le contrat (pas encore commencé) est annulé avec elle.',
 ];

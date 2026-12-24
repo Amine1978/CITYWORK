@@ -9,6 +9,7 @@ use App\Exceptions\SalleIndisponible;
 use App\Livewire\Portal\PortalSalles;
 use App\Livewire\Salles\SalleIndex;
 use App\Models\Client;
+use App\Models\Consommation;
 use App\Models\Contrat;
 use App\Models\Facture;
 use App\Models\Formule;
@@ -180,17 +181,30 @@ it('portail : le client réserve, voit le tarif après forfait et n’accède qu
         ->and(fn () => Livewire::test(PortalSalles::class)->call('annuler', $autre->id))->toThrow(ModelNotFoundException::class);
 });
 
-it('portail : annulation possible jusqu’à 24 h avant le début', function () {
-    $this->actingAs(userWithRole(Role::Client, ['client_id' => $this->atlas->id]));
-    $proche = $this->service->reserver($this->carthage, $this->atlas, $this->jeudi, Creneau::Matin);          // jeudi 8 h : dans 22 h
-    $loin = $this->service->reserver($this->carthage, $this->atlas, $this->jeudi, Creneau::ApresMidi);        // jeudi 14 h : dans 28 h
+it('portail : annulation sans frais jusqu’à 24 h avant, avec frais ensuite, jamais après le début', function () {
+    $this->actingAs(userWithRole(Role::Client, ['client_id' => $this->nova->id]));
+    $proche = $this->service->reserver($this->carthage, $this->nova, $this->jeudi, Creneau::Matin);          // jeudi 8 h : dans 22 h
+    $loin = $this->service->reserver($this->carthage, $this->nova, $this->jeudi, Creneau::ApresMidi);        // jeudi 14 h : dans 28 h
 
     Livewire::test(PortalSalles::class)
+        ->call('demanderAnnulation', $proche->id)
+        ->assertSee('Des frais d’annulation de')->assertSee('35,000')
         ->call('annuler', $proche->id)
+        ->call('demanderAnnulation', $loin->id)
+        ->assertSee('Annulation sans frais')
         ->call('annuler', $loin->id);
 
-    expect($proche->fresh()->estAnnulee())->toBeFalse()
-        ->and($loin->fresh()->estAnnulee())->toBeTrue();
+    expect($proche->fresh()->estAnnulee())->toBeTrue()
+        ->and($loin->fresh()->estAnnulee())->toBeTrue()
+        ->and(Consommation::query()->where('client_id', $this->nova->id)->sole()->prix_unitaire->millimes)->toBe(35_000);
+
+    // Créneau commencé : plus annulable par le client.
+    $this->travelTo(CarbonImmutable::parse('2027-03-11 09:00'));
+    $commence = ReservationSalle::query()->withoutGlobalScopes()->create([
+        'salle_id' => $this->medina->id, 'client_id' => $this->nova->id, 'date' => '2027-03-11', 'creneau' => 'matin',
+        'prix_ht' => 45_000, 'montant_ht' => 45_000,
+    ]);
+    expect(auth()->user()->can('annuler', $commence))->toBeFalse();
 });
 
 it('supprime les réservations de salle avec un client sans facture', function () {

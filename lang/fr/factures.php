@@ -50,6 +50,7 @@ return [
         'abonnement' => 'Abonnement',
         'devis' => 'Issue d’un devis',
         'salle' => 'Salle de réunion',
+        'services' => 'Services',
     ],
     'statuts' => [
         'a_payer' => 'À payer',
@@ -65,6 +66,7 @@ return [
         'virement' => 'Virement bancaire',
         'carte' => 'Carte bancaire',
         'traite' => 'Traite',
+        'retenue' => 'Retenue à la source',
         'autre' => 'Autre',
     ],
     'modeles' => [
@@ -126,6 +128,7 @@ return [
     'bill_client_done' => ':client est déjà facturé pour :mois (:numero). Pour les mois suivants, utilisez « Facturer à l’avance ».',
     'bill_client_none' => ':client n’a pas de contrat couvrant :mois.',
     'line_subscription' => ':formule – :mois – Période : du :du au :au',
+    'line_prorata' => '(prorata :jours/:total jours)',
 
     // Fiche facture.
     'issued_on' => 'Émise le :date',
@@ -278,5 +281,18 @@ return [
         'already_cancelled' => 'Cette facture est déjà annulée.',
         'cancel_paid' => 'Cette facture a des règlements : supprimez-les avant de l’annuler.',
         'date_future' => 'La date du règlement ne peut pas être dans le futur.',
+    ],
+    'retenue' => [
+        'rate' => 'Taux de la retenue',
+        'rate_ttc' => ':taux % du TTC',
+        'rate_tva' => ':taux % de la TVA',
+        'free' => 'Montant libre',
+        'base_hint' => 'Calculée sur :base (:montant), arrondie au millime ; le montant reste modifiable.',
+        'base_ttc' => 'le TTC hors timbre',
+        'base_tva' => 'la TVA',
+        'certificat' => 'N° du certificat de retenue',
+        'certificat_hint' => 'Facultatif : il peut être ajouté à la réception du certificat.',
+        'certificat_recu' => 'Certificat reçu',
+        'certificat_a_recevoir' => 'Certificat à recevoir',
     ],
 ];

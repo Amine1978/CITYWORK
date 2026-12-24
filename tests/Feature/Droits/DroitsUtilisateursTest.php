@@ -139,7 +139,7 @@ it('affiche la grille des droits et enregistre depuis la page Utilisateurs', fun
         ->call('enregistrerDroits')
         ->assertHasNoErrors()
         ->assertSet('showDroitsDrawer', false)
-        ->assertSee(__('droits.adjusted', ['plus' => 1, 'moins' => 4]));
+        ->assertSee(__('droits.adjusted', ['plus' => 1, 'moins' => count(Role::Accueil->permissions()) - 2]));
 
     $user = $user->fresh();
     expect($user->can(Permission::FacturesVoir->value))->toBeTrue()

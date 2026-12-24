@@ -8,6 +8,7 @@ use App\Actions\Facturation\FacturerAbonnements;
 use App\Actions\Users\InviteUser;
 use App\Enums\Permission;
 use App\Enums\Role;
+use App\Enums\StatutContrat;
 use App\Enums\StatutCourrier;
 use App\Exceptions\BureauIndisponible;
 use App\Livewire\Concerns\Toasts;
@@ -80,7 +81,7 @@ class ClientShow extends Component
     #[Computed]
     public function courant(): ?Contrat
     {
-        return $this->contrats->first();
+        return $this->contrats->first(fn (Contrat $c) => $c->statut !== StatutContrat::Annule) ?? $this->contrats->first();
     }
 
     /**

@@ -136,14 +136,14 @@ class ReservationSalle extends Model
     }
 
     /**
-     * Le client peut annuler depuis le portail jusqu'à N heures avant le début.
+     * Le client peut annuler depuis le portail tant que le créneau n'a pas commencé.
      */
     public function annulableParLeClient(?CarbonImmutable $maintenant = null): bool
     {
         $maintenant ??= CarbonImmutable::now();
 
-        return ! $this->estAnnulee() && $this->facture_id === null
-            && $maintenant->lessThanOrEqualTo($this->debut()->subHours((int) config('citywork.salles.delai_annulation_heures')));
+        // Jusqu'au début du créneau ; des frais s'appliquent après le préavis (Annulations).
+        return ! $this->estAnnulee() && $maintenant->lessThan($this->debut());
     }
 
     public function getActivitylogOptions(): LogOptions

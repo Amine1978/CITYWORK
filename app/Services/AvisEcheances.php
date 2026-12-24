@@ -61,7 +61,7 @@ class AvisEcheances
         $contrat->loadMissing('formule');
         $client = Client::query()->findOrFail($contrat->client_id);
 
-        return DB::transaction(function () use ($contrat, $client, $m, $debut, $fin, $du, $au) {
+        return DB::transaction(function () use ($contrat, $client, $m, $debut) {
             if (FactureMois::query()->where('client_id', $client->id)->where('mois_actif', $m)->lockForUpdate()->exists()) {
                 throw new DomainException(__('avis.errors.billed', ['client' => $client->raison_sociale, 'mois' => Fmt::mois($m)]));
             }
@@ -70,8 +70,9 @@ class AvisEcheances
             }
 
             $date = CarbonImmutable::today();
-            $prix = $contrat->prixMensuelEffectif();
-            $totaux = Totaux::calculer([$prix]);
+            // Mêmes lignes que la future pièce : prorata, renouvellement en cours de mois.
+            $lignes = FacturerAbonnements::lignesDuMois($contrat, $m);
+            $totaux = Totaux::calculer(array_map(fn (array $l) => $l['prix_unitaire'], $lignes));
 
             return AvisEcheance::query()->create([
                 'numero' => $this->numerotation->suivant(TypeDocument::AvisEcheance, $date),
@@ -81,12 +82,10 @@ class AvisEcheances
                 'cle_active' => AvisEcheance::cle($client->id, $m),
                 'date' => $date,
                 'echeance' => self::echeance($date, $debut),
-                'periode_du' => $du->max($debut),
-                'periode_au' => $au->min($fin),
-                'designation' => __('factures.line_subscription', [
-                    'formule' => $contrat->formule->nom, 'mois' => $m,
-                    'du' => Fmt::date($contrat->date_debut), 'au' => Fmt::date($contrat->date_fin),
-                ]),
+                'periode_du' => $lignes[0]['du'],
+                'periode_au' => $lignes[count($lignes) - 1]['au'],
+                'designation' => implode("\n", array_column($lignes, 'designation')),
+                'lignes' => array_map(fn (array $l) => ['designation' => $l['designation'], 'montant' => $l['prix_unitaire']->millimes], $lignes),
                 'client_snapshot' => EmettreFacture::coordonneesClient($client),
                 'centre_snapshot' => EmettreFacture::coordonneesCentre(),
                 'cree_par' => auth()->id(),

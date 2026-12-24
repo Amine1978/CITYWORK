@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StatutContrat;
 use App\Models\Concerns\RestreintAuPortail;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -58,7 +59,9 @@ class Client extends Model
      */
     public function contratCourant(): HasOne
     {
-        return $this->hasOne(Contrat::class)->ofMany(['date_debut' => 'max', 'id' => 'max']);
+        // Un contrat annulé avant son début n'est jamais le contrat courant.
+        return $this->hasOne(Contrat::class)->ofMany(['date_debut' => 'max', 'id' => 'max'],
+            fn ($q) => $q->where('statut', '!=', StatutContrat::Annule->value));
     }
 
     /**

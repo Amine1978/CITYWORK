@@ -152,6 +152,7 @@ final class Ecritures
     {
         return match (true) {
             $mode === ModeReglement::Especes => [$r['journaux']['caisse'], $r['comptes']['caisse']],
+            $mode === ModeReglement::RetenueSource => [$r['journaux']['od'], $r['comptes']['retenues']],
             $mode === ModeReglement::Cheque && $r['comptes_attente'] => [$r['journaux']['banque'], $r['comptes']['cheques']],
             $mode === ModeReglement::Traite && $r['comptes_attente'] => [$r['journaux']['banque'], $r['comptes']['effets']],
             default => [$r['journaux']['banque'], $r['comptes']['banque']],

@@ -164,7 +164,7 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
 
 - **Une facture d'abonnement par client et par mois**, garantie par un index unique (client, `mois_actif`). Deux clics simultanés ne peuvent donc pas créer de doublon : le second est ignoré. Les factures issues d'un devis n'utilisent pas cette colonne et ne bloquent rien.
 - Contrats pris en compte : ceux dont la période recoupe le mois (y compris un contrat renouvelé ou expiré en cours de mois). Si plusieurs contrats couvrent le mois, c'est **le plus récent** qui est facturé.
-- **Pas de prorata** : le mois est facturé au prix mensuel effectif du contrat, même s'il commence ou finit en cours de mois (hypothèse à confirmer). La ligne suit le cahier des charges : `Formule – AAAA-MM – Période : du … au …`, la période étant celle du contrat.
+- **Prorata** (décision du 24/12/2026, remplace « pas de prorata ») : un mois incomplet est facturé au prorata des jours loués (voir « Période de location sur les pièces »). La ligne suit le cahier des charges : `Formule – AAAA-MM – Période : du … au …`, la période étant la période de location du mois facturé (du 1er au dernier jour, bornée par le début et la fin du contrat) — corrigé le 24/12/2026 : auparavant la durée du contrat.
 - Facturation possible de 12 mois en arrière à 1 mois en avance, avec un aperçu des clients à facturer et de ceux déjà facturés.
 
 ### Règlements
@@ -778,4 +778,44 @@ Mise en œuvre :
 - **Changement de rôle** : les ajustements sont effacés (on repart des droits du nouveau rôle), pour éviter des droits hérités incohérents.
 - **Garde-fous** : pas de retrait de son propre droit « Gérer les utilisateurs » ; il reste toujours un autre compte actif qui l'a (règle aussi appliquée à la désactivation et au changement de rôle, à la place de « dernier administrateur »).
 - **Audit** : « Droits ajustés » (rôle, ajoutés, retirés) et « Droits du rôle rétablis » dans le journal `utilisateurs`.
+
+## Après la phase 6 — Services à facturer (24/12/2026)
+
+- **Choix** : « consommations puis facture », TVA 19 % partout, saisie par l'accueil et la facturation.
+- **Tables** `services` (catalogue, prix HT en millimes, actif) et `consommations` (client, service, date, quantité entière, libellé/unité/prix figés, `facture_id` nul tant qu'elle est à facturer).
+- **Regroupement** : une ligne de facture par service et par prix, quantités additionnées, période du … au … dans le libellé (`facture_lignes.quantite` est entière : pas de quantité décimale).
+- **Rattachement** : dans la transaction de la pièce d'abonnement (`FacturerAbonnements::facturerPeriode`), les consommations du client datées au plus tard du jour sont verrouillées (`lockForUpdate`), ajoutées en lignes puis rattachées : une consommation ne peut pas être facturée deux fois. Les factures de salle et de devis n'en prennent pas.
+- **Facture « Services »** : nouveau `TypeFacture::Services` pour « Facturer maintenant » ; hors abonnement, ne bloque pas la pièce du mois.
+- **Annulation** : `Facture::libererMois()` (appelée par l'avoir et l'annulation du mémoire) libère aussi les consommations.
+- **Avis d'échéance** : ils n'annoncent que l'abonnement ; les consommations du mois s'ajoutent à la pièce.
+- **Droits** (3 nouveaux) : `services.voir` (admin, accueil, comptable), `consommations.saisir` (admin, accueil), `services.gerer` (admin). La migration relance le seeder des rôles.
+- **Démonstration** : `ServicesSeeder` (8 services : impression N&B et couleur, photocopie, numérisation, nettoyage, pause café, plateau déjeuner, envoi recommandé) et quelques consommations à facturer.
+
+## Après la phase 6 — Annulation des réservations avec ou sans frais (24/12/2026)
+
+- **Choix** : frais selon le préavis (gratuit avant, % du montant HT après), facturés comme un service, pièce déjà émise annulée si elle n'est pas réglée, annulation aussi depuis le portail avec les frais affichés.
+- **Montant de référence** : salle = montant HT des jours annulés (demi-journées incluses au forfait comptées à zéro) ; bureau = un mois du prix effectif du contrat (une réservation hors contrat n'a pas de prix : zéro, frais saisis à la main). Défauts : salle 24 h / 50 %, bureau 7 j / 100 % ; réglables (`centre.annulation`, JSON ; `CITYWORK_ANNULATION_*`). Le préavis salle remplace `salles.delai_annulation_heures` sur le portail.
+- **Portail** : le client peut désormais annuler jusqu'au début du créneau (avant : 24 h avant, sinon refus) ; les frais s'appliquent au-delà du préavis.
+- **Frais** : consommation du service système « Frais d’annulation » (désactivé, donc absent de la saisie), libellé figé « Frais d’annulation – Salle Carthage, 11/03/2027 (matin) ».
+- **Pièces** : `AnnulerMemoire` ou `EmettreAvoir` (motif « Annulation de la réservation ») dans la même transaction ; les autres jours d'une période restés réservés redeviennent « à facturer ». Pièce réglée (même partiellement) : refus. Accueil sans droit « Annuler une facture » : refus si une pièce doit être annulée.
+- **Contrats** : nouveau statut `annule` (état « Annulé »), exclu de la facturation (`aFacturer`, avis d'échéance), du forfait des salles, du contrat courant et de la facturation à l'avance ; visible dans l'historique des contrats. Seul un contrat pas encore commencé s'annule ; un contrat commencé relève de la résiliation (préavis d'un mois, hors périmètre).
+- **Bureaux** : « Annuler » (avec frais) pour une réservation à venir, « Libérer » pour une réservation commencée.
+- `SallesReunion::annulerPeriode` est remplacée par `Annulations::annulerSalle` (accueil et portail).
+
+## Après la phase 6 — Retenue à la source (24/12/2026)
+
+- **Choix** : taux proposés + montant modifiable ; n° de certificat et suivi « certificat à recevoir » ; mode à part en comptabilité, au compte État.
+- **Stockage** : un règlement de mode `retenue` (il réduit le reste à payer comme les autres), avec `rs_taux` (centièmes de %), `rs_base` (`ttc` ou `tva`), `numero` (n° du certificat) et `certificat_recu_le`. Montant libre : taux nul.
+- **Base** : TTC hors timbre (HT + TVA), ou TVA seule ; arrondi au millime demi-supérieur (`Money::percent`). Taux réglables dans `centre.retenues` (JSON, centièmes de %), défauts dans `config/citywork.php`.
+- **Certificat** : un n° saisi avec le règlement vaut réception à la date du règlement ; sinon « Certificat reçu » (n° obligatoire, date entre le règlement et aujourd'hui) depuis la page Retenues à la source (droit Règlements). Consultation : droit Journaux (admin, comptable).
+- **Comptabilité** : nouveau journal `OD` et compte `retenues` (4353) dans le plan réglable. Le journal de caisse liste la retenue dans son propre mode ; elle n'entre ni dans les effets à encaisser ni dans le rapprochement.
+- Hors périmètre : déclaration mensuelle des retenues, export dédié des certificats.
+
+## Après la phase 6 — Période de location sur les pièces (24/12/2026)
+
+- La désignation des lignes d'abonnement (facture, mémoire de règlement, avis d'échéance) indique la période de location du mois facturé, ex. `Bureau privé duo – 2027-01 – Période : du 01/01/2027 au 31/01/2027`, et non plus la durée du contrat. Premier et dernier mois bornés par le contrat (ex. du 15/01 au 31/01).
+- `periode_du` / `periode_au` de la pièce couvrent les mois facturés (état de facturation, portail, El Fatoora).
+- **Prorata** : mois incomplet (début ou fin de contrat en cours de mois) facturé prix mensuel × jours loués ÷ jours réels du mois, arrondi au millime ; mention « (prorata 17/31 jours) » dans la désignation.
+- **Renouvellement en cours de mois** : la pièce du mois (toujours une seule par client et par mois) porte une ligne par contrat, chacune au prorata et à son prix (ancien prix, puis nouveau prix majoré). Contrats annulés exclus ; un chevauchement éventuel n'est jamais facturé deux fois. L'avis d'échéance reprend les mêmes lignes (colonne `lignes`, JSON) ; l'aperçu de la facturation à l'avance aussi.
+- Les pièces déjà émises restent inchangées (immuables) ; seule une nouvelle pièce, ou un avoir suivi d'une nouvelle facture, porte la nouvelle mention.
 

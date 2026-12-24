@@ -56,6 +56,8 @@ enum Role: string
                 Permission::CourrierGerer,
                 Permission::BureauxVoir,
                 Permission::BureauxGerer,
+                Permission::ServicesVoir,
+                Permission::ConsommationsSaisir,
             ],
             self::Comptable => [
                 Permission::TableauDeBordVoir,
@@ -65,6 +67,7 @@ enum Role: string
                 Permission::BureauxVoir,
                 Permission::CourrierVoir,
                 Permission::FacturesVoir,
+                Permission::ServicesVoir,
                 Permission::ReglementsGerer,
                 Permission::ReglementsSupprimer,
                 Permission::RapprochementGerer,

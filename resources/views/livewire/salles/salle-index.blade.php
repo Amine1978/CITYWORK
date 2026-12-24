@@ -405,7 +405,7 @@
                 @php $restants = $r->jours->filter(fn ($j) => auth()->user()?->can('annuler', $j)); @endphp
                 <p class="text-sm text-ink-muted dark:text-slate-300">{{ __('salles.cancel_period_text', ['salle' => $r->salle->nom, 'client' => $r->client->raison_sociale, 'du' => \App\Support\Fmt::date($r->jours->first()->date), 'au' => \App\Support\Fmt::date($r->jours->last()->date), 'creneau' => mb_strtolower($r->creneau->label()), 'jours' => trans_choice('salles.days', $r->jours->count(), ['count' => $r->jours->count()])]) }}</p>
                 <x-ui.field :label="__('salles.cancel_which')" for="annuler-quoi" class="mt-4">
-                    <x-ui.select id="annuler-quoi" wire:model="annulerQuoi">
+                    <x-ui.select id="annuler-quoi" wire:model.live="annulerQuoi">
                         <option value="periode">{{ __('salles.cancel_all_days') }} — {{ trans_choice('salles.days', $restants->count(), ['count' => $restants->count()]) }}</option>
                         @foreach ($restants as $j)
                             <option value="{{ $j->id }}">{{ __('salles.cancel_one_day', ['date' => \App\Support\Fmt::date($j->date)]) }}</option>
@@ -415,10 +415,13 @@
             @else
                 <p class="text-sm text-ink-muted dark:text-slate-300">{{ __('salles.cancel_text', ['salle' => $r->salle->nom, 'client' => $r->client->raison_sociale, 'date' => \App\Support\Fmt::date($r->date), 'creneau' => mb_strtolower($r->creneau->label())]) }}</p>
             @endif
+            @if ($devis = $this->devisAnnulation)
+                @include('livewire.partials.annulation-frais', ['devis' => $devis, 'type' => 'salle', 'modifiable' => true, 'avertissement' => null])
+            @endif
         @endif
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.back') }}</x-ui.button>
-            <x-ui.button variant="danger" icon="x-circle" wire:click="annuler" loading="annuler">{{ __('salles.cancel_booking') }}</x-ui.button>
+            <x-ui.button variant="danger" icon="x-circle" wire:click="annuler" loading="annuler" :disabled="! ($this->devisAnnulation?->possible() ?? false)">{{ __('annulations.confirm') }}</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

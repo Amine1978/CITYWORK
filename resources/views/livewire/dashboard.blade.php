@@ -32,11 +32,16 @@
                     :href="route('factures.index', ['statut' => $facturation['retard'] ? 'retard' : 'ouvertes'])" />
             @endif
             @if ($effets)
-                <x-ui.stat :label="__('dashboard.kpi.effects')" :value="$effets['montant']->format()" icon="credit-card" :tone="$effets['retard'] > 0 ? 'danger' : 'amber'" class="sm:col-span-2"
+                <x-ui.stat :label="__('dashboard.kpi.effects')" :value="$effets['montant']->format()" icon="credit-card" :tone="$effets['retard'] > 0 ? 'danger' : 'amber'"
                     :hint="$effets['retard'] > 0
                         ? trans_choice('dashboard.kpi.effects_late', $effets['retard'], ['count' => $effets['retard'], 'nombre' => $effets['nombre'], 'montant' => $effets['montant_retard']->format()])
                         : trans_choice('dashboard.kpi.effects_hint', $effets['nombre'], ['count' => $effets['nombre']])"
                     :href="route('effets.index', $effets['retard'] > 0 ? ['etat' => 'retard'] : [])" />
+            @endif
+            @if ($retenues)
+                <x-ui.stat :label="__('dashboard.kpi.withholding')" :value="$retenues['montant']->format()" icon="receipt-percent" :tone="$retenues['nombre'] > 0 ? 'amber' : 'success'"
+                    :hint="trans_choice('tresorerie.retenues.kpi.pending_hint', $retenues['nombre'], ['count' => $retenues['nombre']])"
+                    :href="route('retenues.index')" />
             @endif
 
             @if ($graphes['facturation'])

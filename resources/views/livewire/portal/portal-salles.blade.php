@@ -1,4 +1,4 @@
-@php $delai = (int) config('citywork.salles.delai_annulation_heures'); @endphp
+@php $delai = \App\Models\Centre::current()->reglesAnnulation()['salle_heures']; @endphp
 <div>
     <x-ui.page-header :title="__('salles.portal.title')" :description="__('salles.portal.intro', ['heures' => $delai])" icon="presentation-chart-bar" />
 
@@ -148,15 +148,16 @@
                             @endif
                             <p class="text-ink-muted dark:text-slate-400">{{ $r->salle->nom }} · {{ $montant->isZero() ? __('salles.included') : $montant->format().' HT' }}</p>
                             <p class="text-xs text-ink-muted dark:text-slate-400">
-                                @if ($groupe->count() > 1 && $annulable)
-                                    {{ __('salles.portal.period_cancel_hint', ['heures' => $delai]) }}
+                                @if ($annulable)
+                                    @php $limite = $r->debut()->subHours($delai); @endphp
+                                    {{ now()->lessThanOrEqualTo($limite) ? __('salles.portal.cancel_until', ['date' => \App\Support\Fmt::date($limite), 'heure' => $limite->format('G').' h'.($limite->format('i') !== '00' ? ' '.$limite->format('i') : '')]) : __('salles.portal.cancel_with_fees') }}
                                 @else
-                                    {{ $r->annulableParLeClient() ? __('salles.portal.cancel_until', ['date' => \App\Support\Fmt::date($r->debut()->subHours($delai)), 'heure' => $r->debut()->subHours($delai)->format('G').' h'.($r->debut()->subHours($delai)->format('i') !== '00' ? ' '.$r->debut()->subHours($delai)->format('i') : '')]) : __('salles.portal.not_cancellable') }}
+                                    {{ __('salles.portal.not_cancellable') }}
                                 @endif
                             </p>
                         </div>
                         @if ($annulable)
-                            <x-ui.button variant="ghost" size="sm" icon="x-circle" wire:click="annuler({{ $r->id }})" wire:confirm="{{ __('salles.cancel_title') }}">{{ __('ui.cancel') }}</x-ui.button>
+                            <x-ui.button variant="ghost" size="sm" icon="x-circle" wire:click="demanderAnnulation({{ $r->id }})">{{ __('ui.cancel') }}</x-ui.button>
                         @endif
                     </div>
                 @empty
@@ -165,4 +166,17 @@
             </div>
         </aside>
     </div>
+
+    <x-ui.modal wire:model="showAnnuler" :title="__('annulations.portal_confirm_title')" icon="x-circle" tone="danger">
+        @if ($devis = $this->devisAnnulation())
+            <p class="text-sm font-semibold text-ink dark:text-white">{{ $devis->libelle }}</p>
+            @include('livewire.partials.annulation-frais', ['devis' => $devis, 'type' => 'salle', 'modifiable' => false, 'avertissement' => null])
+        @endif
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.back') }}</x-ui.button>
+            @if ($annulerId && ($this->devisAnnulation()?->possible() ?? false))
+                <x-ui.button variant="danger" icon="x-circle" wire:click="annuler({{ $annulerId }})" loading="annuler">{{ __('annulations.confirm') }}</x-ui.button>
+            @endif
+        </x-slot:footer>
+    </x-ui.modal>
 </div>

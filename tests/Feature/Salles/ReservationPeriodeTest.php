@@ -11,6 +11,7 @@ use App\Models\Facture;
 use App\Models\Formule;
 use App\Models\ReservationSalle;
 use App\Models\Salle;
+use App\Services\Annulations;
 use App\Services\SallesReunion;
 use Carbon\CarbonImmutable;
 use Livewire\Livewire;
@@ -102,19 +103,15 @@ it('écrit correctement la mention des demi-journées incluses sur la facture', 
         ->toEndWith('— 1 demi-journée incluse au forfait déduite')->not->toContain('{1}');
 });
 
-it('annule toute la période ou les jours encore annulables depuis le portail', function () {
-    $jours = $this->service->reserverPeriode($this->carthage, $this->atlas, ($this->d)('11'), ($this->d)('12'), Creneau::Matin);
-    // Le 11 à 8 h est à moins de 24 h : seul le 12 est annulable par le client.
-    expect($this->service->annulerPeriode($jours->first(), parLeClient: true))->toBe(1)
-        ->and($jours->first()->fresh()->estAnnulee())->toBeFalse()
-        ->and($jours->last()->fresh()->estAnnulee())->toBeTrue()
-        ->and(fn () => $this->service->annulerPeriode($jours->first(), parLeClient: true))->toThrow(DomainException::class, '24 h')
-        ->and($this->service->annulerPeriode($jours->first()))->toBe(1);
-
-    // Les jours facturés ne sont pas annulés.
-    $autre = $this->service->reserverPeriode($this->carthage, $this->nova, ($this->d)('15'), ($this->d)('17'), Creneau::Matin);
-    $this->service->facturer($autre->first());
-    expect(fn () => $this->service->annulerPeriode($autre->first()))->toThrow(DomainException::class, 'déjà facturée');
+it('annule les jours non commencés depuis le portail, avec frais après le préavis', function () {
+    $jours = $this->service->reserverPeriode($this->carthage, $this->nova, ($this->d)('11'), ($this->d)('12'), Creneau::Matin);
+    $annulations = app(Annulations::class);
+    // Le 11 à 8 h est à moins de 24 h : frais de 50 % sur les deux matinées (2 × 70 = 140 HT).
+    $devis = $annulations->devisSalle($jours, parLeClient: true);
+    expect($devis->gratuit)->toBeFalse()->and($devis->frais->millimes)->toBe(70_000);
+    $a = $annulations->annulerSalle($jours, parLeClient: true);
+    expect($a->frais->millimes)->toBe(70_000)
+        ->and($jours->every(fn ($j) => $j->fresh()->estAnnulee()))->toBeTrue();
 });
 
 it('accueil : réserve du … au …, affiche une ligne par période et annule un seul jour', function () {

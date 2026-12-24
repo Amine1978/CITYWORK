@@ -95,11 +95,13 @@ return [
             'caisse' => '54',         // Caisse
             'cheques' => '5111',      // Chèques à encaisser
             'effets' => '4131',       // Effets à recevoir (traites)
+            'retenues' => '4353',     // État, retenues à la source (subies)
         ],
         'journaux' => [
             'ventes' => 'VT',
             'banque' => 'BQ',
             'caisse' => 'CA',
+            'od' => 'OD',             // Opérations diverses (retenues à la source)
         ],
         // Chèques et traites : compte d'attente à la réception, banque à l'encaissement.
         'comptes_attente' => true,
@@ -116,6 +118,27 @@ return [
         'delai_annulation_heures' => 24,
         'horizon_jours' => 90, // réservation possible jusqu'à J+90
         'periode_max_jours' => 31, // réservation « du … au … » : 31 jours au plus
+    ],
+
+    /*
+    | Retenue à la source : taux proposés à la saisie (en %), sur le TTC hors timbre ou
+    | sur la TVA. Réglables dans la fiche du centre.
+    */
+    'retenues' => [
+        'ttc' => [1, 1.5, 3, 10, 15],
+        'tva' => [25],
+    ],
+
+    /*
+    | Annulation des réservations : gratuite si le préavis est respecté, sinon frais en %
+    | du montant HT (salle : montant de la réservation ; bureau : un mois du prix du contrat).
+    | Réglable dans la fiche du centre.
+    */
+    'annulation' => [
+        'salle_heures' => (int) env('CITYWORK_ANNULATION_SALLE_HEURES', 24), // ancien salles.delai_annulation_heures
+        'salle_taux' => (int) env('CITYWORK_ANNULATION_SALLE_TAUX', 50),
+        'bureau_jours' => (int) env('CITYWORK_ANNULATION_BUREAU_JOURS', 7),
+        'bureau_taux' => (int) env('CITYWORK_ANNULATION_BUREAU_TAUX', 100),
     ],
 
     /*

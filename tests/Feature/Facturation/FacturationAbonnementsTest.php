@@ -55,7 +55,7 @@ it('émet une facture par client au prix mensuel effectif, avec timbre et éché
         ->and($f->echeance->toDateString())->toBe('2027-03-25')
         ->and($f->mois)->toBe('2027-03')
         ->and($f->statut)->toBe(StatutFacture::APayer)
-        ->and($f->lignes()->first()->designation)->toBe('Domiciliation – 2027-03 – Période : du 01/05/2026 au 30/04/2027');
+        ->and($f->lignes()->first()->designation)->toBe('Domiciliation – 2027-03 – Période : du 01/03/2027 au 31/03/2027');
 
     expect(Facture::query()->where('total_ht', 80_000)->exists())->toBeTrue();
 });
@@ -101,7 +101,9 @@ it('ignore les contrats qui ne couvrent pas le mois et choisit le plus récent',
 
     expect($res['creees'])->toHaveCount(1)
         ->and($res['creees']->first()->contrat_id)->toBe($nouveau->id)
-        ->and($res['creees']->first()->total_ht->millimes)->toBe(89_250);
+        // Mars partagé : 85,000 × 14/31 (38,387) + 89,250 × 17/31 (48,944), une ligne par contrat.
+        ->and($res['creees']->first()->lignes)->toHaveCount(2)
+        ->and($res['creees']->first()->total_ht->millimes)->toBe(87_331);
 });
 
 it('ne compte pas les factures issues d’un devis', function () {

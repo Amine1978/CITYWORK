@@ -18,6 +18,7 @@ use App\Models\Facture;
 use App\Models\Reglement;
 use App\Support\Documents;
 use App\Support\Fmt;
+use App\Support\RetenueSource;
 use DomainException;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Url;
@@ -78,6 +79,23 @@ class FactureShow extends Component
         $this->authorize('pay', $this->facture);
         $this->reglement->pour($this->facture);
         $this->showPaymentDrawer = true;
+    }
+
+    public function updatedReglementRetenue(): void
+    {
+        $this->reglement->appliquerRetenue($this->facture);
+    }
+
+    public function updatedReglementMode(): void
+    {
+        if ($this->reglement->modeEnum()->estRetenue() && $this->reglement->retenue === '') {
+            $options = array_keys(RetenueSource::options());
+            $this->reglement->retenue = $options[0] ?? '';
+            $this->reglement->appliquerRetenue($this->facture);
+        } elseif (! $this->reglement->modeEnum()->estRetenue() && $this->reglement->retenue !== '') {
+            $this->reglement->retenue = '';
+            $this->solder();
+        }
     }
 
     public function solder(): void

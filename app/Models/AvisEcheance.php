@@ -30,6 +30,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property CarbonImmutable $periode_du
  * @property CarbonImmutable $periode_au
  * @property string $designation
+ * @property list<array{designation: string, montant: int}>|null $lignes détail en millimes (mois partagé entre deux contrats)
  * @property int $taux_tva
  * @property Money $total_ht
  * @property Money $tva
@@ -55,7 +56,7 @@ class AvisEcheance extends Model
 
     protected $fillable = [
         'numero', 'client_id', 'contrat_id', 'mois', 'cle_active', 'date', 'echeance', 'periode_du', 'periode_au',
-        'designation', 'taux_tva', 'total_ht', 'tva', 'timbre', 'net', 'client_snapshot', 'centre_snapshot',
+        'designation', 'lignes', 'taux_tva', 'total_ht', 'tva', 'timbre', 'net', 'client_snapshot', 'centre_snapshot',
         'statut', 'motif_annulation', 'envoi', 'destinataire', 'envoye_le', 'envoi_erreur', 'cree_par',
     ];
 
@@ -68,6 +69,7 @@ class AvisEcheance extends Model
             'echeance' => 'immutable_date',
             'periode_du' => 'immutable_date',
             'periode_au' => 'immutable_date',
+            'lignes' => 'array',
             'taux_tva' => 'integer',
             'total_ht' => MoneyCast::class,
             'tva' => MoneyCast::class,

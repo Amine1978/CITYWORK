@@ -55,6 +55,7 @@ return [
         'bientot_expire' => '{0} Expire aujourd’hui|{1} Expire demain|[2,*] Expire dans :count j',
         'expire' => '{1} Expiré depuis 1 j|[2,*] Expiré depuis :count j',
         'renouvele' => 'Renouvelé',
+        'annule' => 'Annulé',
     ],
     'empty_title' => 'Aucun contrat dans cette vue',
     'empty_text' => 'Changez de vue ou de filtre.',

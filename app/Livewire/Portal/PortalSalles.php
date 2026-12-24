@@ -9,12 +9,15 @@ use App\Livewire\Concerns\Toasts;
 use App\Models\Client;
 use App\Models\ReservationSalle;
 use App\Models\Salle;
+use App\Services\Annulation\DevisAnnulation;
+use App\Services\Annulations;
 use App\Services\SallesReunion;
 use App\Support\Fmt;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -152,17 +155,62 @@ class PortalSalles extends Component
             : __('salles.booked_text', ['salle' => $salle->nom, 'date' => Fmt::date($premier->date), 'creneau' => mb_strtolower($premier->creneau->label()), 'montant' => $montant]));
     }
 
-    public function annuler(int $id, SallesReunion $service): void
+    /** Annulation demandée : fenêtre avec les frais qui s'appliqueraient. */
+    public ?int $annulerId = null;
+
+    public bool $showAnnuler = false;
+
+    public function demanderAnnulation(int $id): void
+    {
+        ReservationSalle::query()->findOrFail($id); // scope du portail : les siennes seulement
+        $this->annulerId = $id;
+        $this->showAnnuler = true;
+    }
+
+    /**
+     * Jours encore annulables par le client (pas commencés) de la réservation ou de sa période.
+     *
+     * @return Collection<int, ReservationSalle>
+     */
+    private function joursAnnulables(ReservationSalle $r): Collection
+    {
+        $jours = $r->estPeriode() ? $r->jours : collect([$r]);
+
+        return $jours->filter(fn (ReservationSalle $j) => auth()->user()?->can('annuler', $j))->values()->toBase();
+    }
+
+    public function devisAnnulation(): ?DevisAnnulation
+    {
+        $r = $this->annulerId ? ReservationSalle::query()->with(['jours', 'salle'])->find($this->annulerId) : null;
+        if (! $r) {
+            return null;
+        }
+        $jours = $this->joursAnnulables($r);
+
+        return $jours->isEmpty() ? null : app(Annulations::class)->devisSalle($jours, parLeClient: true);
+    }
+
+    public function annuler(int $id, Annulations $annulations): void
     {
         $r = ReservationSalle::query()->with('jours')->findOrFail($id); // scope du portail : les siennes seulement
-        $jours = $r->estPeriode() ? $r->jours : collect([$r]);
-        if (! $jours->contains(fn (ReservationSalle $j) => auth()->user()?->can('annuler', $j))) {
-            $this->toast('error', __('salles.errors.title'), __('salles.errors.too_late', ['heures' => config('citywork.salles.delai_annulation_heures')]));
+        $jours = $this->joursAnnulables($r);
+        if ($jours->isEmpty()) {
+            $this->toast('error', __('salles.errors.title'), __('annulations.errors.started'));
 
             return;
         }
-        $n = $service->annulerPeriode($r, parLeClient: true);
-        $this->toast('success', __('salles.cancelled'), $r->estPeriode() ? trans_choice('salles.cancelled_days', $n, ['count' => $n]) : '');
+        try {
+            $annulation = $annulations->annulerSalle($jours, parLeClient: true);
+        } catch (DomainException $e) {
+            $this->toast('error', __('salles.errors.title'), $e->getMessage());
+
+            return;
+        }
+        $this->showAnnuler = false;
+        $this->annulerId = null;
+        $this->toast('success', __('salles.cancelled'), $annulation->frais->isZero()
+            ? __('annulations.portal_free')
+            : __('annulations.portal_fees', ['montant' => $annulation->frais->format()]));
     }
 
     public function render(SallesReunion $service): View

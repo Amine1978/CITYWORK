@@ -29,8 +29,9 @@ class ReservationSallePolicy
 
     public function annuler(User $user, ReservationSalle $model): bool
     {
+        // Avec ou sans frais (Annulations) ; une pièce déjà réglée bloque au moment d'annuler.
         if ($user->can(Permission::BureauxGerer->value)) {
-            return ! $model->estAnnulee() && $model->facture_id === null;
+            return ! $model->estAnnulee();
         }
 
         return $this->sienne($user, $model) && $model->annulableParLeClient();

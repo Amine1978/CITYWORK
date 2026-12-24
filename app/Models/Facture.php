@@ -9,6 +9,7 @@ use App\Enums\StatutFacture;
 use App\Enums\TypeFacture;
 use App\Exceptions\FactureImmuable;
 use App\Models\Concerns\RestreintAuPortail;
+use App\Services\Consommations;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -189,6 +190,8 @@ class Facture extends Model
     {
         $this->mois_actif = null;
         $this->moisCouverts()->update(['mois_actif' => null]);
+        // Les consommations de services de la pièce redeviennent à facturer.
+        Consommations::liberer($this);
     }
 
     /**

@@ -28,7 +28,15 @@ return [
     'usage_text' => 'En-têtes des factures et devis, contrats, attestations de domiciliation et e-mails de relance.',
     'saved_title' => 'Fiche enregistrée',
     'saved_text' => 'Les prochains documents utiliseront ces informations.',
+    'retenues_title' => 'Retenue à la source',
+    'retenues_text' => 'Taux proposés à la saisie d’un règlement « Retenue à la source » ; le montant calculé reste modifiable.',
     'fields' => [
+        'retenues_ttc' => 'Taux sur le TTC (hors timbre)',
+        'retenues_tva' => 'Taux sur la TVA',
+        'annulation_salle_heures' => 'Salle : préavis sans frais',
+        'annulation_salle_taux' => 'Salle : frais au-delà',
+        'annulation_bureau_jours' => 'Bureau : préavis sans frais',
+        'annulation_bureau_taux' => 'Bureau : frais au-delà',
         'nom' => 'Raison sociale / nom du centre',
         'representant_legal' => 'Représentant légal',
         'matricule_fiscal' => 'Matricule fiscal',
@@ -44,6 +52,11 @@ return [
         'cheque_retard_jours' => 'Chèque en retard après',
     ],
     'hints' => [
+        'retenues' => 'En %, séparés par « ; », par exemple : 1,5 ; 3 ; 10.',
+        'annulation_salle_heures' => 'Heures avant le début du créneau.',
+        'annulation_salle_taux' => '% du montant HT de la réservation.',
+        'annulation_bureau_jours' => 'Jours avant le début de la réservation.',
+        'annulation_bureau_taux' => '% d’un mois du prix du contrat (HT).',
         'matricule_fiscal' => 'Exemple : 1234567/A/B/M/000 (format El Fatoora)',
         'horaires' => 'Exemple : du lundi au vendredi, 8 h 30 – 18 h',
         'avis_automatique' => 'Chaque jour à 7 h, les avis du mois suivant sont émis et envoyés par e-mail à partir du délai ci-dessous.',
@@ -53,5 +66,8 @@ return [
     'placeholders' => [
         'info_cle' => 'RIB',
         'info_valeur' => 'TN59 0000 0000 0000 0000 0000',
+    ],
+    'errors' => [
+        'taux_retenue' => '« :valeur » n’est pas un taux valide (entre 0,01 et 100 %).',
     ],
 ];

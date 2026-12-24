@@ -35,9 +35,11 @@ use App\Livewire\Rapprochement\RapprochementIndex;
 use App\Livewire\Rapprochement\ReleveShow;
 use App\Livewire\Relances\RelanceIndex;
 use App\Livewire\Salles\SalleIndex;
+use App\Livewire\Services\ServiceIndex;
 use App\Livewire\Signatures\SignerContrat;
 use App\Livewire\Tresorerie\EffetsIndex;
 use App\Livewire\Tresorerie\JournalCaisse;
+use App\Livewire\Tresorerie\RetenuesIndex;
 use App\Livewire\Users\UserIndex;
 use Illuminate\Support\Facades\Route;
 
@@ -156,6 +158,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->middleware('permission:'.Permission::ComptabiliteExporter->value)
             ->name('comptabilite.export');
 
+        Route::get('/services', ServiceIndex::class)
+            ->middleware('permission:'.Permission::ServicesVoir->value)
+            ->name('services.index');
+
         Route::get('/relances', RelanceIndex::class)
             ->middleware('permission:'.Permission::RelancesGerer->value)
             ->name('relances.index');
@@ -167,6 +173,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tresorerie/cheques-traites', EffetsIndex::class)
             ->middleware('permission:'.Permission::JournauxVoir->value)
             ->name('effets.index');
+        Route::get('/tresorerie/retenues', RetenuesIndex::class)
+            ->middleware('permission:'.Permission::JournauxVoir->value)
+            ->name('retenues.index');
         Route::get('/tresorerie/rapprochement', RapprochementIndex::class)
             ->middleware('permission:'.Permission::RapprochementGerer->value)
             ->name('rapprochement.index');

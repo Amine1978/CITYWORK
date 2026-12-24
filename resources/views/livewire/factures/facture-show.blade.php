@@ -115,9 +115,12 @@
                                         <x-dynamic-component :component="'heroicon-o-'.$r->mode->icon()" class="size-4.5" aria-hidden="true" />
                                     </span>
                                     <div class="min-w-0">
-                                        <p class="font-medium">{{ $r->mode->label() }} <span class="font-normal text-ink-muted dark:text-slate-400">· @date($r->date)</span></p>
+                                        <p class="font-medium">{{ $r->mode->label() }}@if ($r->tauxRetenueLabel()) <span class="font-normal">({{ $r->tauxRetenueLabel() }})</span>@endif <span class="font-normal text-ink-muted dark:text-slate-400">· @date($r->date)</span></p>
                                         @if ($r->referenceComplete())<p class="truncate text-xs text-ink-muted dark:text-slate-400">{{ $r->referenceComplete() }}</p>@endif
                                         @if ($r->echeance)<p class="text-xs text-ink-muted dark:text-slate-400">{{ __('factures.payment.echeance') }} : @date($r->echeance)</p>@endif
+                                        @if ($r->estRetenue())
+                                            <x-ui.badge :color="$r->certificat_recu_le ? 'success' : 'warning'" class="mt-1">{{ $r->certificat_recu_le ? __('factures.retenue.certificat_recu') : __('factures.retenue.certificat_a_recevoir') }}</x-ui.badge>
+                                        @endif
                                         @if ($r->rapproche_le)
                                             <x-ui.badge color="success" class="mt-1">{{ __('factures.payment.reconciled', ['date' => \App\Support\Fmt::date($r->rapproche_le)]) }}</x-ui.badge>
                                         @endif
@@ -165,6 +168,19 @@
                     </div>
                 </fieldset>
 
+                @if ($reglement->modeEnum()->estRetenue())
+                    @php($choixRetenue = $reglement->tauxRetenue())
+                    <x-ui.field :label="__('factures.retenue.rate')" for="reg-retenue"
+                        :hint="$choixRetenue ? __('factures.retenue.base_hint', ['base' => __('factures.retenue.base_'.$choixRetenue['base']), 'montant' => \App\Support\RetenueSource::base($f, $choixRetenue['base'])->format()]) : null">
+                        <x-ui.select id="reg-retenue" wire:model.live="reglement.retenue">
+                            @foreach (\App\Support\RetenueSource::options() as $cle => $libelle)
+                                <option value="{{ $cle }}">{{ $libelle }}</option>
+                            @endforeach
+                            <option value="">{{ __('factures.retenue.free') }}</option>
+                        </x-ui.select>
+                    </x-ui.field>
+                @endif
+
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-ui.field :label="__('factures.payment.date')" for="reg-date" error="reglement.date" required>
                         <x-ui.input type="date" id="reg-date" wire:model="reglement.date" max="{{ today()->toDateString() }}" />
@@ -191,6 +207,11 @@
                             <option value="{{ $b }}"></option>
                         @endforeach
                     </datalist>
+                @endif
+                @if ($reglement->modeEnum()->estRetenue())
+                    <x-ui.field :label="__('factures.retenue.certificat')" for="reg-certificat" error="reglement.numero" :hint="__('factures.retenue.certificat_hint')">
+                        <x-ui.input id="reg-certificat" wire:model="reglement.numero" maxlength="30" class="font-mono" />
+                    </x-ui.field>
                 @endif
                 @if ($reglement->modeEnum()->exigeEcheance())
                     <x-ui.field :label="__('factures.payment.echeance')" for="reg-echeance" error="reglement.echeance" required class="sm:max-w-[50%]">

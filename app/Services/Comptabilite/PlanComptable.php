@@ -10,9 +10,9 @@ use App\Models\Centre;
  */
 final class PlanComptable
 {
-    public const COMPTES = ['ventes', 'tva', 'timbre', 'banque', 'caisse', 'cheques', 'effets'];
+    public const COMPTES = ['ventes', 'tva', 'timbre', 'banque', 'caisse', 'cheques', 'effets', 'retenues'];
 
-    public const JOURNAUX = ['ventes', 'banque', 'caisse'];
+    public const JOURNAUX = ['ventes', 'banque', 'caisse', 'od'];
 
     /**
      * @return array{comptes: array<string, string>, journaux: array<string, string>, comptes_attente: bool, collectif_clients: string}

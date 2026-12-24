@@ -96,4 +96,27 @@ return [
         'already_cashed' => 'Déjà encaissé le :date.',
         'before_receipt' => 'La date d’encaissement ne peut pas précéder la réception.',
     ],
+    'retenues' => [
+        'title' => 'Retenues à la source',
+        'description' => 'Montants retenus par les clients et versés à l’État : suivi des certificats de retenue.',
+        'search' => 'Facture, client ou n° de certificat…',
+        'certificate' => 'Certificat',
+        'recu_le' => 'Reçu le',
+        'received_on' => 'Reçu le :date',
+        'received' => 'Certificat :numero reçu',
+        'received_detail' => 'Retenue de :montant, certificat reçu le :date.',
+        'states' => [
+            'a_recevoir' => 'Certificats à recevoir',
+            'recus' => 'Certificats reçus',
+            'toutes' => 'Toutes les retenues',
+        ],
+        'kpi' => [
+            'pending' => 'Certificats à recevoir',
+            'pending_hint' => '{0} Aucun certificat en attente|{1} :count retenue sans certificat|[2,*] :count retenues sans certificat',
+            'year' => 'Retenues :annee',
+            'year_hint' => '{0} Aucune retenue cette année|{1} :count retenue cette année|[2,*] :count retenues cette année',
+        ],
+        'empty_title' => 'Aucune retenue à la source',
+        'empty_text' => 'Les retenues apparaissent ici quand un règlement est saisi avec le mode « Retenue à la source ».',
+    ],
 ];

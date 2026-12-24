@@ -40,9 +40,9 @@ it('facture plusieurs mois futurs en une pièce, une ligne par mois', function (
     expect($f->numero)->toBe('FA-2027-0001')
         ->and($f->date->toDateString())->toBe('2027-03-10') // émise le jour même, pour des mois futurs
         ->and($f->lignes->pluck('designation')->all())->toBe([
-            'Bureau privé – 2027-04 – Période : du 01/03/2027 au 29/02/2028',
-            'Bureau privé – 2027-05 – Période : du 01/03/2027 au 29/02/2028',
-            'Bureau privé – 2027-06 – Période : du 01/03/2027 au 29/02/2028',
+            'Bureau privé – 2027-04 – Période : du 01/04/2027 au 30/04/2027',
+            'Bureau privé – 2027-05 – Période : du 01/05/2027 au 31/05/2027',
+            'Bureau privé – 2027-06 – Période : du 01/06/2027 au 30/06/2027',
         ])
         ->and($f->total_ht->millimes)->toBe(2_850_000)
         ->and($f->tva->millimes)->toBe(541_500)

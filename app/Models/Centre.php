@@ -18,6 +18,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property array<string, mixed>|null $comptabilite comptes, journaux, comptes_attente
  * @property string|null $signature_representant chemin de l'image (disque privé)
  * @property bool|null $avis_automatique envoi automatique des avis d'échéance (null : réglage par défaut)
+ * @property array{ttc?: list<int>, tva?: list<int>}|null $retenues taux de retenue à la source proposés, en centièmes de %
+ * @property array<string, int>|null $annulation règles d'annulation des réservations (null : réglage par défaut)
  * @property int|null $avis_jours_avant jours avant le mois où partent les avis (null : réglage par défaut)
  * @property bool|null $facturation_memoire mémoire de règlement avant la facture (null : réglage par défaut)
  */
@@ -29,7 +31,7 @@ class Centre extends Model
 
     protected $fillable = [
         'nom', 'representant_legal', 'matricule_fiscal', 'adresse', 'telephone', 'email',
-        'horaires', 'modele_facture', 'facturation_memoire', 'cheque_retard_jours', 'avis_automatique', 'avis_jours_avant', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite', 'signature_representant',
+        'horaires', 'modele_facture', 'facturation_memoire', 'cheque_retard_jours', 'avis_automatique', 'avis_jours_avant', 'annulation', 'retenues', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite', 'signature_representant',
     ];
 
     protected $attributes = [
@@ -46,6 +48,8 @@ class Centre extends Model
             'cheque_retard_jours' => 'integer',
             'avis_automatique' => 'boolean',
             'avis_jours_avant' => 'integer',
+            'annulation' => 'array',
+            'retenues' => 'array',
             'facturation_memoire' => 'boolean',
         ];
     }
@@ -53,6 +57,43 @@ class Centre extends Model
     /**
      * Les pièces de vente commencent-elles par un mémoire de règlement ?
      */
+    /**
+     * Taux de retenue à la source proposés à la saisie, en centièmes de %, par base.
+     *
+     * @return array{ttc: list<int>, tva: list<int>}
+     */
+    public function tauxRetenues(): array
+    {
+        $res = ['ttc' => [], 'tva' => []];
+        foreach (['ttc', 'tva'] as $base) {
+            $liste = $this->retenues[$base] ?? array_map(fn ($t) => (int) round((float) $t * 100), (array) config('citywork.retenues.'.$base, []));
+            $liste = array_values(array_unique(array_filter(array_map('intval', $liste), fn (int $t) => $t > 0 && $t <= 10000)));
+            sort($liste);
+            $res[$base] = $liste;
+        }
+
+        return $res;
+    }
+
+    /**
+     * Règles d'annulation des réservations : préavis (heures pour une salle, jours pour un
+     * bureau) et taux des frais en % au-delà.
+     *
+     * @return array{salle_heures: int, salle_taux: int, bureau_jours: int, bureau_taux: int}
+     */
+    public function reglesAnnulation(): array
+    {
+        $defaut = (array) config('citywork.annulation');
+        $regles = [];
+        foreach (['salle_heures', 'salle_taux', 'bureau_jours', 'bureau_taux'] as $cle) {
+            $regles[$cle] = max(0, (int) ($this->annulation[$cle] ?? $defaut[$cle] ?? 0));
+        }
+        $regles['salle_taux'] = min(100, $regles['salle_taux']);
+        $regles['bureau_taux'] = min(100, $regles['bureau_taux']);
+
+        return $regles;
+    }
+
     /** Envoi automatique des avis d'échéance (null : réglage par défaut). */
     public function avisAutomatique(): bool
     {

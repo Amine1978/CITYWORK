@@ -137,6 +137,9 @@ class Contrat extends Model
         if ($this->statut === StatutContrat::Renouvele) {
             return EtatContrat::Renouvele;
         }
+        if ($this->statut === StatutContrat::Annule) {
+            return EtatContrat::Annule;
+        }
         if ($this->date_debut->greaterThan($today)) {
             return EtatContrat::AVenir;
         }

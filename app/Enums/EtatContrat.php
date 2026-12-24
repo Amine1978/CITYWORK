@@ -12,6 +12,7 @@ enum EtatContrat: string
     case BientotExpire = 'bientot_expire';
     case Expire = 'expire';
     case Renouvele = 'renouvele';
+    case Annule = 'annule';
 
     public function color(): string
     {
@@ -21,6 +22,7 @@ enum EtatContrat: string
             self::BientotExpire => 'warning',
             self::Expire => 'danger',
             self::Renouvele => 'neutral',
+            self::Annule => 'neutral',
         };
     }
 }

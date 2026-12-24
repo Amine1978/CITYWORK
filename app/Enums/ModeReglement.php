@@ -9,6 +9,7 @@ enum ModeReglement: string
     case Virement = 'virement';
     case Carte = 'carte';
     case Traite = 'traite';
+    case RetenueSource = 'retenue';
     case Autre = 'autre';
 
     public function label(): string
@@ -24,6 +25,7 @@ enum ModeReglement: string
             self::Virement => 'arrows-right-left',
             self::Carte => 'credit-card',
             self::Traite => 'document-text',
+            self::RetenueSource => 'receipt-percent',
             self::Autre => 'ellipsis-horizontal-circle',
         };
     }
@@ -32,6 +34,15 @@ enum ModeReglement: string
     public function exigeNumero(): bool
     {
         return $this === self::Cheque || $this === self::Traite;
+    }
+
+    /**
+     * Retenue à la source : le client retient une part de la facture et la verse à l'État ;
+     * il remet un certificat de retenue. Ni caisse ni banque, pas de rapprochement.
+     */
+    public function estRetenue(): bool
+    {
+        return $this === self::RetenueSource;
     }
 
     public function exigeEcheance(): bool

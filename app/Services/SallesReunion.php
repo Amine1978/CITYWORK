@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Actions\Facturation\EmettreFacture;
 use App\Enums\Creneau;
+use App\Enums\StatutContrat;
 use App\Enums\TypeFacture;
 use App\Exceptions\PeriodeIndisponible;
 use App\Exceptions\SalleIndisponible;
@@ -88,6 +89,7 @@ class SallesReunion
     public function contratALaDate(Client $client, CarbonImmutable $date): ?Contrat
     {
         return Contrat::query()->withoutGlobalScopes()->with('formule')->where('client_id', $client->id)
+            ->where('statut', '!=', StatutContrat::Annule->value)
             ->whereDate('date_debut', '<=', $date->toDateString())->whereDate('date_fin', '>=', $date->toDateString())
             ->orderByDesc('date_debut')->first();
     }
@@ -308,33 +310,6 @@ class SallesReunion
             throw new DomainException(__('salles.errors.invoiced'));
         }
         $reservation->update(['annulee_le' => CarbonImmutable::now()]);
-    }
-
-    /**
-     * Annule les jours encore annulables d'une période (non facturés ; pour le portail, ceux
-     * qui commencent au moins N heures plus tard). Retourne le nombre de jours annulés.
-     */
-    public function annulerPeriode(ReservationSalle $reservation, bool $parLeClient = false): int
-    {
-        if (! $reservation->estPeriode()) {
-            $this->annuler($reservation);
-
-            return 1;
-        }
-
-        return DB::transaction(function () use ($reservation, $parLeClient) {
-            $jours = ReservationSalle::query()->withoutGlobalScopes()->where('groupe', $reservation->groupe)
-                ->confirmees()->whereNull('facture_id')->lockForUpdate()->get()
-                ->filter(fn (ReservationSalle $r) => ! $parLeClient || $r->annulableParLeClient());
-            if ($jours->isEmpty()) {
-                throw new DomainException($parLeClient
-                    ? __('salles.errors.too_late', ['heures' => config('citywork.salles.delai_annulation_heures')])
-                    : __('salles.errors.invoiced'));
-            }
-            $jours->each(fn (ReservationSalle $r) => $r->update(['annulee_le' => CarbonImmutable::now()]));
-
-            return $jours->count();
-        });
     }
 
     /**

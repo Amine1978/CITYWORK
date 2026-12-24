@@ -173,7 +173,9 @@ final class Documents
                 [__('avis.doc.period'), $avis->moisLabel().' ('.Fmt::date($avis->periode_du).' – '.Fmt::date($avis->periode_au).')'],
                 [__('avis.doc.due'), Fmt::date($avis->echeance)],
             ],
-            'lignes' => [self::ligne($avis->designation, 1, null, $avis->total_ht, $avis->total_ht)],
+            'lignes' => $avis->lignes
+                ? array_map(fn (array $l) => self::ligne($l['designation'], 1, null, Money::ofMillimes($l['montant']), Money::ofMillimes($l['montant'])), $avis->lignes)
+                : [self::ligne($avis->designation, 1, null, $avis->total_ht, $avis->total_ht)],
             'totaux' => self::totaux($avis->total_ht, $avis->taux_tva, $avis->tva, $avis->timbre, $avis->net),
             'reglements' => [],
             'reste' => null,

@@ -135,6 +135,7 @@ class Dashboard extends Component
                 'occupation' => $occupation,
             ],
             'effets' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->indicateurs() : null,
+            'retenues' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->certificatsARecevoir() : null,
             'user' => $user,
             'centre' => $centre,
             'steps' => $steps,
