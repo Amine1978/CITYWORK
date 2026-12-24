@@ -71,6 +71,38 @@ return [
     // Préavis de résiliation des contrats (mois).
     'preavis_mois' => 1,
 
+    // Avis par SMS et WhatsApp (courrier reçu, scan disponible). « simulation » : rien n'est
+    // envoyé, le message est journalisé. Connecteurs : twilio, http (passerelle SMS d'un
+    // opérateur) pour les SMS ; meta (WhatsApp Cloud API) ou twilio pour WhatsApp.
+    'mobile' => [
+        'sms' => env('CITYWORK_SMS_DRIVER', 'simulation'),
+        'whatsapp' => env('CITYWORK_WHATSAPP_DRIVER', 'simulation'),
+        'indicatif' => '+216',
+        'twilio' => [
+            'sid' => env('TWILIO_SID'),
+            'token' => env('TWILIO_TOKEN'),
+            'sms_from' => env('TWILIO_SMS_FROM'),
+            'whatsapp_from' => env('TWILIO_WHATSAPP_FROM'),
+        ],
+        'meta' => [
+            'token' => env('WHATSAPP_TOKEN'),
+            'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+            'version' => env('WHATSAPP_API_VERSION', 'v21.0'),
+            // Message hors fenêtre de 24 h : modèle approuvé par Meta, avec un paramètre (le texte).
+            'template' => env('WHATSAPP_TEMPLATE', 'avis_courrier'),
+            'langue' => env('WHATSAPP_TEMPLATE_LANG', 'fr'),
+        ],
+        'http' => [
+            'url' => env('SMS_HTTP_URL'),
+            'methode' => env('SMS_HTTP_METHOD', 'POST'),
+            'token' => env('SMS_HTTP_TOKEN'), // envoyé en « Authorization: Bearer »
+            'expediteur' => env('SMS_HTTP_SENDER', 'CITYWORK'),
+            'champ_destinataire' => env('SMS_HTTP_FIELD_TO', 'to'),
+            'champ_message' => env('SMS_HTTP_FIELD_TEXT', 'message'),
+            'champ_expediteur' => env('SMS_HTTP_FIELD_FROM', 'from'),
+        ],
+    ],
+
     // Dossier de domiciliation : alerte avant l'expiration d'une pièce (jours), relance
     // automatique quotidienne du client (pièces manquantes, refusées ou à renouveler) et
     // délai minimal entre deux relances. Fichiers : PDF ou image, 10 Mo au plus.

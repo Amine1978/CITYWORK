@@ -34,6 +34,8 @@ return [
         'avis_hint' => 'Émission automatique avant le mois et heure d’envoi.',
         'relances' => 'Relances des impayés',
         'relances_hint' => 'Envoi automatique quotidien et intervalle entre deux relances.',
+        'mobile' => 'SMS et WhatsApp',
+        'mobile_hint' => 'Avis de courrier par SMS et WhatsApp, selon les préférences de chaque client.',
         'elfatoora' => 'El Fatoora (TTN)',
         'elfatoora_hint' => 'État de la facturation électronique.',
     ],
@@ -98,4 +100,5 @@ return [
         'renseignes' => 'Renseignés',
         'absents' => 'Non renseignés',
     ],
+    'mobile_env_hint' => 'Connecteur et identifiants dans le fichier .env (CITYWORK_SMS_DRIVER, CITYWORK_WHATSAPP_DRIVER, TWILIO_*, WHATSAPP_*, SMS_HTTP_*). En simulation, les messages sont seulement inscrits au journal des envois.',
 ];

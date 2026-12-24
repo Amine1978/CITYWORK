@@ -359,6 +359,20 @@
                 </dl>
                 <p class="mt-3 text-xs text-ink-muted dark:text-slate-400">{{ __('parametres.env_hint') }}</p>
             </x-ui.card>
+            <x-ui.card :title="__('parametres.cards.mobile')" :description="__('parametres.cards.mobile_hint')">
+                <dl class="space-y-2 text-sm">
+                    @foreach ($mobile as $canal => [$f, $pret])
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-ink-muted dark:text-slate-400">{{ __('courrier.avis.canal.'.$canal) }}</dt>
+                            <dd><x-ui.badge :color="$f === 'simulation' ? 'warning' : ($pret ? 'success' : 'danger')">{{ __('courrier.envois.fournisseurs.'.$f) }}{{ $f !== 'simulation' && ! $pret ? ' · '.__('courrier.envois.not_configured') : '' }}</x-ui.badge></dd>
+                        </div>
+                    @endforeach
+                </dl>
+                <p class="mt-3 text-xs text-ink-muted dark:text-slate-400">{{ __('parametres.mobile_env_hint') }}</p>
+                @can(\App\Enums\Permission::CourrierVoir->value)
+                    <x-ui.button variant="ghost" size="sm" icon="chat-bubble-left-right" class="mt-3" :href="route('courrier.envois')" wire:navigate>{{ __('courrier.envois.link') }}</x-ui.button>
+                @endcan
+            </x-ui.card>
         </div>
 
         <div @class(['mt-6 flex justify-end', 'hidden' => $onglet === 'messagerie'])>

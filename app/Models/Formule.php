@@ -20,6 +20,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int $id
  * @property string $nom
  * @property Money $prix
+ * @property bool $numerisation_incluse Numérisation du courrier incluse (sinon facturée comme un service).
  * @property int $demi_journees_incluses Demi-journées de salle de réunion incluses par mois.
  * @property Periode $periode
  * @property int $majoration Majoration annuelle en centièmes de pour cent.
@@ -32,7 +33,7 @@ class Formule extends Model
     /** @use HasFactory<FormuleFactory> */
     use HasFactory, LogsActivity;
 
-    protected $fillable = ['nom', 'prix', 'periode', 'majoration', 'reserve_bureau', 'caution_mois', 'demi_journees_incluses', 'description'];
+    protected $fillable = ['nom', 'prix', 'periode', 'majoration', 'reserve_bureau', 'caution_mois', 'demi_journees_incluses', 'numerisation_incluse', 'description'];
 
     protected $attributes = [
         'periode' => 'mois',
@@ -49,6 +50,7 @@ class Formule extends Model
             'majoration' => 'integer',
             'reserve_bureau' => 'boolean',
             'caution_mois' => 'integer',
+            'numerisation_incluse' => 'boolean',
             'demi_journees_incluses' => 'integer',
         ];
     }

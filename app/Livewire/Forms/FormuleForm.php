@@ -25,6 +25,8 @@ class FormuleForm extends Form
 
     public bool $reserve_bureau = false;
 
+    public bool $numerisation_incluse = false;
+
     public string $demi_journees_incluses = '0';
 
     public string $caution_mois = '0';
@@ -39,6 +41,7 @@ class FormuleForm extends Form
         $this->periode = $formule->periode->value;
         $this->majoration = Percent::toInput($formule->majoration);
         $this->reserve_bureau = $formule->reserve_bureau;
+        $this->numerisation_incluse = $formule->numerisation_incluse;
         $this->demi_journees_incluses = (string) $formule->demi_journees_incluses;
         $this->caution_mois = (string) $formule->caution_mois;
         $this->description = (string) $formule->description;
@@ -73,6 +76,7 @@ class FormuleForm extends Form
             'periode' => $this->periode,
             'majoration' => Percent::parse($this->majoration === '' ? '0' : $this->majoration),
             'reserve_bureau' => $this->reserve_bureau,
+            'numerisation_incluse' => $this->numerisation_incluse,
             'demi_journees_incluses' => (int) ($this->demi_journees_incluses === '' ? 0 : $this->demi_journees_incluses),
             'caution_mois' => (int) ($this->caution_mois === '' ? 0 : $this->caution_mois),
             'description' => filled($this->description) ? trim($this->description) : null,
@@ -90,6 +94,7 @@ class FormuleForm extends Form
             'periode' => ['required', Rule::enum(Periode::class)],
             'majoration' => ['nullable', new Percentage(10000)],
             'reserve_bureau' => ['boolean'],
+            'numerisation_incluse' => ['boolean'],
             'demi_journees_incluses' => ['nullable', 'integer', 'min:0', 'max:60'],
             'caution_mois' => ['nullable', 'integer', 'min:0', 'max:12'],
             'description' => ['nullable', 'string', 'max:255'],

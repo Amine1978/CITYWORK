@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Permission;
+use App\Http\Controllers\CourrierFichierController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DossierPieceController;
 use App\Http\Controllers\ElFatooraController;
@@ -17,6 +18,7 @@ use App\Livewire\Comptabilite\ExportComptable;
 use App\Livewire\Contrats\ContratDocument;
 use App\Livewire\Contrats\ContratIndex;
 use App\Livewire\Courrier\CourrierIndex;
+use App\Livewire\Courrier\EnvoisIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Devis\DevisIndex;
 use App\Livewire\Devis\DevisShow;
@@ -28,6 +30,7 @@ use App\Livewire\Factures\FactureShow;
 use App\Livewire\Formules\FormuleIndex;
 use App\Livewire\Parametres\ModelesDocuments;
 use App\Livewire\Portal\PortalAvis;
+use App\Livewire\Portal\PortalCourrier;
 use App\Livewire\Portal\PortalDevis;
 use App\Livewire\Portal\PortalDossier;
 use App\Livewire\Portal\PortalFactures;
@@ -106,6 +109,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('dossiers.index');
         Route::get('/dossiers/pieces/{piece}', DossierPieceController::class)->name('dossiers.piece');
 
+        Route::get('/courrier/envois', EnvoisIndex::class)
+            ->middleware('permission:'.Permission::CourrierVoir->value)
+            ->name('courrier.envois');
+        Route::get('/courrier/fichiers/{fichier}', CourrierFichierController::class)->name('courrier.fichier');
         Route::get('/courrier', CourrierIndex::class)
             ->middleware('permission:'.Permission::CourrierVoir->value)
             ->name('courrier.index');
@@ -228,6 +235,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/avis', PortalAvis::class)->name('avis');
         Route::get('/salles', PortalSalles::class)->name('salles');
         Route::get('/dossier', PortalDossier::class)->name('dossier');
+        Route::get('/courrier', PortalCourrier::class)->name('courrier');
+        Route::get('/courrier/fichiers/{fichier}', CourrierFichierController::class)->name('courrier.fichier');
         Route::get('/dossier/pieces/{piece}', DossierPieceController::class)->name('dossier.piece');
         Route::get('/signature/{signature}', SignerContrat::class)->name('signature');
         Route::get('/signature/{signature}/pdf', [SignatureController::class, 'portail'])->name('signature.pdf');

@@ -216,6 +216,16 @@ Les formules peuvent inclure des demi-journées de salle par mois, déduites aut
 - **Suivi** : la page **Gestion → Dossiers** propose quatre vues (pièces à valider, dossiers incomplets, pièces à renouveler, dossiers complets), et une tuile « Dossiers incomplets » s'affiche au tableau de bord.
 - **Fichiers** : ils sont dans `storage/app/private/dossiers` (**à inclure dans les sauvegardes**). Ils ne sont servis qu'aux personnes autorisées, et chaque consultation est tracée dans le journal d'audit. Le droit « Gérer les dossiers de domiciliation » est donné à l'administrateur et à l'accueil.
 
+## Courrier numérisé et avis SMS / WhatsApp
+
+- **Préférences d'avis** (fiche client, carte **Avis de courrier**, ou portail **Courrier**) : e-mail, SMS et/ou WhatsApp, numéro mobile (8 chiffres tunisiens ou format international, enregistré en +216…), **accord du client** obligatoire pour les SMS et WhatsApp (daté), et **numérisation d'office** ou à la demande.
+- **Réception** (Gestion → Courrier) : l'avis part sur les canaux du client. Un scan (PDF ou images, plusieurs pages) peut être joint dès la réception : l'avis devient « scan disponible » avec le lien du portail. Pour un client en numérisation d'office, chaque pli arrive « À numériser ».
+- **Numérisation à la demande** : le client clique **Demander la numérisation** sur le portail ; l'accueil retrouve le pli dans le filtre **À numériser** et **joint le scan** (contenu du pli ou enveloppe seulement). Un scan peut être retiré tant que la numérisation n'est pas facturée.
+- **Facturation** : si la formule du contrat coche **Numérisation du courrier incluse**, rien n'est facturé. Sinon, chaque pli numérisé crée une consommation du service **Numérisation de courrier** (2,000 TND HT par défaut, prix réglable dans Services), ajoutée à la prochaine facture.
+- **Connecteurs** (`.env`) : `CITYWORK_SMS_DRIVER` = `simulation` (défaut), `twilio` ou `http` (passerelle SMS d'un opérateur : URL, méthode, jeton, noms des champs) ; `CITYWORK_WHATSAPP_DRIVER` = `simulation`, `meta` (WhatsApp Cloud API : jeton, identifiant du numéro, **modèle de message approuvé par Meta** avec un paramètre texte) ou `twilio`. En simulation, rien n'est envoyé : le message est seulement inscrit au journal. L'état des connecteurs s'affiche dans **Paramètres → E-mail et El Fatoora**.
+- **Journal des envois** (Courrier → Journal des envois) : chaque avis (e-mail, SMS, WhatsApp) avec le destinataire, le texte, le résultat (envoyé, simulé, échec avec l'erreur du fournisseur) et un bouton **Renvoyer** pour les échecs. Les SMS et WhatsApp partent par la file d'attente : **le worker doit tourner** (`php artisan queue:work`).
+- **Fichiers** : `storage/app/private/courrier` (**à inclure dans les sauvegardes**), servis seulement au personnel du courrier et au client concerné.
+
 ## Signature électronique des contrats
 
 **Contrats → menu Documents → Envoyer pour signature** (aussi depuis la fiche client).

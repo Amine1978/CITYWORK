@@ -63,6 +63,9 @@
                     @else
                         <span class="text-ink-muted dark:text-slate-500">{{ __('ui.no') }}</span>
                     @endif
+                    @if ($formule->numerisation_incluse)
+                        <p class="mt-1 text-xs text-ink-muted dark:text-slate-400">{{ __('formules.scan_included') }}</p>
+                    @endif
                     @if ($formule->demi_journees_incluses > 0)
                         <p class="mt-1 text-xs text-ink-muted dark:text-slate-400">{{ trans_choice('formules.half_days', $formule->demi_journees_incluses, ['count' => $formule->demi_journees_incluses]) }}</p>
                     @endif
@@ -131,6 +134,7 @@
             </x-ui.field>
 
             <x-ui.checkbox id="form.reserve_bureau" wire:model="form.reserve_bureau" :label="__('formules.labels.reserve_bureau')" :description="__('formules.reserve_bureau_hint')" />
+            <x-ui.checkbox id="form.numerisation_incluse" wire:model="form.numerisation_incluse" :label="__('formules.labels.numerisation_incluse')" :description="__('formules.numerisation_hint')" />
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-ui.field :label="__('formules.labels.demi_journees_incluses')" for="form.demi_journees_incluses" :hint="__('formules.demi_journees_hint')" error="form.demi_journees_incluses">

@@ -26,6 +26,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $telephone
  * @property string|null $email
  * @property string|null $notes
+ * @property string|null $mobile numéro mobile (E.164) pour les SMS et WhatsApp
+ * @property list<string>|null $notif_canaux canaux d'avis : email, sms, whatsapp
+ * @property CarbonImmutable|null $notif_consentement_le accord du client pour les SMS / WhatsApp
+ * @property bool $numerisation_auto courrier numérisé d'office
  * @property string $personne morale | physique (pièces du dossier de domiciliation)
  * @property CarbonImmutable|null $dossier_relance_le dernière relance du dossier
  */
@@ -38,10 +42,10 @@ class Client extends Model
 
     public const PHYSIQUE = 'physique';
 
-    protected $attributes = ['personne' => self::MORALE];
+    protected $attributes = ['personne' => self::MORALE, 'numerisation_auto' => false];
 
     protected $fillable = [
-        'raison_sociale', 'contact', 'identifiant_fiscal', 'personne', 'compte_comptable', 'dossier_relance_le',
+        'raison_sociale', 'contact', 'identifiant_fiscal', 'personne', 'compte_comptable', 'dossier_relance_le', 'mobile', 'notif_canaux', 'notif_consentement_le', 'numerisation_auto',
         'adresse', 'telephone', 'email', 'notes', 'passager',
     ];
 
@@ -50,6 +54,9 @@ class Client extends Model
         return [
             'identifiant_fiscal' => 'encrypted',
             'dossier_relance_le' => 'immutable_date',
+            'notif_canaux' => 'array',
+            'notif_consentement_le' => 'immutable_datetime',
+            'numerisation_auto' => 'boolean',
             'passager' => 'boolean',
         ];
     }
@@ -159,6 +166,30 @@ class Client extends Model
     public function piecesDossier(): HasMany
     {
         return $this->hasMany(DossierPiece::class);
+    }
+
+    /**
+     * Canaux d'avis retenus (e-mail par défaut). SMS et WhatsApp exigent un mobile et l'accord
+     * du client.
+     *
+     * @return list<string>
+     */
+    public function canauxAvis(): array
+    {
+        $canaux = $this->notif_canaux ?? ['email'];
+        $actifs = [];
+        foreach ($canaux as $c) {
+            $ok = match ($c) {
+                'email' => filled($this->email),
+                'sms', 'whatsapp' => filled($this->mobile) && $this->notif_consentement_le !== null,
+                default => false,
+            };
+            if ($ok) {
+                $actifs[] = $c;
+            }
+        }
+
+        return $actifs;
     }
 
     public function getActivitylogOptions(): LogOptions

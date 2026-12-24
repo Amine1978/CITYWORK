@@ -224,6 +224,11 @@
                 <livewire:dossiers.dossier-client :client="$client" :key="'dossier-'.$client->id" />
             @endunless
 
+            {{-- Avis de courrier et numérisation --}}
+            @can(\App\Enums\Permission::CourrierVoir->value)
+                <livewire:courrier.preferences-avis :client="$client" :key="'avis-'.$client->id" />
+            @endcan
+
             {{-- Dépôt de garantie --}}
             <livewire:clients.depot-garantie :client="$client" :key="'depot-'.$client->id" />
 

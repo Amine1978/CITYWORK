@@ -6,6 +6,7 @@ use App\Livewire\Forms\CentreForm;
 use App\Livewire\Forms\ParametresForm;
 use App\Models\Centre;
 use App\Services\Messagerie;
+use App\Services\Mobile\Messager;
 use App\Support\ImageSignature;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
@@ -241,6 +242,8 @@ class EditCentre extends Component
         return view('livewire.centre.edit-centre', [
             'ongletsEnErreur' => self::ongletsEnErreur($this->getErrorBag()->keys()),
             'mail' => app(Messagerie::class)->configuration(),
+            'mobile' => collect([Messager::SMS, Messager::WHATSAPP])
+                ->mapWithKeys(fn (string $c) => [$c => [app(Messager::class)->fournisseur($c), app(Messager::class)->pret($c)]])->all(),
             'elfatoora' => [
                 'actif' => (bool) config('citywork.elfatoora.actif'),
                 'mode' => in_array(config('citywork.elfatoora.mode'), ['simulation', 'test', 'production'], true) ? (string) config('citywork.elfatoora.mode') : 'simulation',

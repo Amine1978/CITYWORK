@@ -40,10 +40,21 @@
                             </x-ui.field>
                         </div>
 
-                        @php $choisi = $this->clientChoisi(); @endphp
-                        <x-ui.checkbox id="notifier" wire:model="notifier" :disabled="$choisi && blank($choisi->email)"
+                        @php $choisi = $this->clientChoisi(); $canauxChoisi = $choisi?->canauxAvis() ?? []; @endphp
+                        <x-ui.field :label="__('courrier.scan.files_at_reception')" for="scans" error="scans"
+                            :hint="$choisi?->numerisation_auto ? __('courrier.portal.auto_hint') : __('courrier.scan.files')">
+                            <input id="scans" type="file" multiple wire:model="scans" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"
+                                class="block w-full text-sm text-ink-muted file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-100 dark:text-slate-300 dark:file:bg-primary-400/10 dark:file:text-primary-200" />
+                            <div wire:loading wire:target="scans" class="mt-1 text-xs text-ink-muted">…</div>
+                            @error('scans.*')<p class="mt-1 text-xs font-medium text-red-700 dark:text-red-300" role="alert">{{ $message }}</p>@enderror
+                        </x-ui.field>
+                        @if ($choisi?->numerisation_auto)
+                            <x-ui.badge color="primary" dot>{{ __('courrier.scan.auto_badge') }}</x-ui.badge>
+                        @endif
+
+                        <x-ui.checkbox id="notifier" wire:model="notifier" :disabled="$choisi && $canauxChoisi === []"
                             :label="__('courrier.notify')"
-                            :description="$choisi ? ($choisi->email ? __('courrier.notify_to', ['email' => $choisi->email]) : __('courrier.notify_no_email')) : __('courrier.notify_hint')" />
+                            :description="$choisi ? ($canauxChoisi !== [] ? __('courrier.avis.will_notify', ['canaux' => collect($canauxChoisi)->map(fn ($c) => __('courrier.avis.canal.'.$c))->join(', ', ' et ')]) : __('courrier.avis.no_channel')) : __('courrier.notify_hint')" />
 
                         <x-ui.button type="submit" icon="inbox-arrow-down" class="w-full" loading="enregistrer">{{ __('courrier.register') }}</x-ui.button>
                     </form>
@@ -52,8 +63,12 @@
         @endif
 
         <div @class(['min-w-0 space-y-5', 'xl:col-span-2' => $canManage, 'xl:col-span-3' => ! $canManage])>
-            <div class="grid grid-cols-3 gap-3">
+            <div class="flex justify-end">
+                <x-ui.button variant="ghost" size="sm" icon="chat-bubble-left-right" :href="route('courrier.envois')" wire:navigate>{{ __('courrier.envois.link') }}</x-ui.button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <x-ui.stat :label="__('courrier.stats.to_hand_over')" :value="$stats['a_remettre']" icon="inbox-stack" tone="amber" />
+                <x-ui.stat :label="__('courrier.scan.kpi')" :value="$stats['a_numeriser']" icon="document-magnifying-glass" :tone="$stats['a_numeriser'] > 0 ? 'amber' : 'primary'" />
                 <x-ui.stat :label="__('courrier.stats.today')" :value="$stats['aujourdhui']" icon="inbox-arrow-down" tone="primary" />
                 <x-ui.stat :label="__('courrier.stats.handed_month')" :value="$stats['remis_mois']" icon="check-circle" tone="success" />
             </div>
@@ -67,6 +82,7 @@
                         <x-ui.select wire:model.live="statut" :aria-label="__('courrier.fields.statut')">
                             <option value="recu">{{ __('courrier.filters.recu') }}</option>
                             <option value="remis">{{ __('courrier.filters.remis') }}</option>
+                            <option value="a_numeriser">{{ __('courrier.scan.filter') }}</option>
                             <option value="tous">{{ __('courrier.filters.tous') }}</option>
                         </x-ui.select>
                     </div>
@@ -116,6 +132,14 @@
                         <x-ui.td class="whitespace-nowrap">
                             <x-ui.badge :color="$m->statut->color()" dot>{{ $m->statut->label() }}</x-ui.badge>
                             @if ($m->remis_le)<span class="ml-1 text-xs text-ink-muted dark:text-slate-400">@date($m->remis_le)</span>@endif
+                            @if ($m->scan_statut)
+                                <x-ui.badge :color="$m->estNumerise() ? 'success' : 'warning'" class="ml-1" :icon="$m->scan_par_client ? 'user' : null" :title="$m->scan_par_client ? __('courrier.scan.by_client') : null">{{ __('courrier.scan.states.'.$m->scan_statut) }}</x-ui.badge>
+                            @endif
+                            @foreach ($m->fichiers as $f)
+                                <a href="{{ route('courrier.fichier', $f) }}" target="_blank" rel="noopener" class="ml-1 inline-flex align-middle text-primary-600 hover:text-primary-800 dark:text-primary-300" title="{{ __('courrier.scan.view') }} · {{ $f->nom_original }}">
+                                    <x-heroicon-m-paper-clip class="size-4" aria-hidden="true" /><span class="sr-only">{{ __('courrier.scan.view') }} {{ $f->nom_original }}</span>
+                                </a>
+                            @endforeach
                             @if ($m->notifie_le)
                                 <span class="ml-1 inline-flex align-middle text-primary-600 dark:text-primary-300" title="{{ __('courrier.notified_at', ['date' => \App\Support\Fmt::dateTime($m->notifie_le)]) }}">
                                     <x-heroicon-m-bell-alert class="size-4" aria-hidden="true" /><span class="sr-only">{{ __('courrier.notified_at', ['date' => \App\Support\Fmt::dateTime($m->notifie_le)]) }}</span>
@@ -124,6 +148,11 @@
                         </x-ui.td>
                         <x-ui.td align="right" class="whitespace-nowrap">
                             @if ($canManage)
+                                @if ($m->estARemettre() && ! $m->estNumerise())
+                                    <x-ui.button variant="ghost" size="sm" icon="document-arrow-up" wire:click="openScan({{ $m->id }})" :title="__('courrier.scan.attach')"><span class="max-2xl:sr-only">{{ __('courrier.scan.attach') }}</span></x-ui.button>
+                                @elseif ($m->estNumerise())
+                                    <x-ui.button variant="ghost" size="sm" icon="document-minus" wire:click="retirerScan({{ $m->id }})" wire:confirm="{{ __('courrier.scan.remove') }} ?" :title="__('courrier.scan.remove')"><span class="sr-only">{{ __('courrier.scan.remove') }}</span></x-ui.button>
+                                @endif
                                 @if ($m->estARemettre())
                                     <x-ui.button variant="soft" size="sm" icon="check" wire:click="remettre({{ $m->id }})" :title="__('courrier.hand_over')"><span class="max-xl:sr-only">{{ __('courrier.hand_over') }}</span></x-ui.button>
                                 @else
@@ -142,4 +171,29 @@
             </x-ui.table>
         </div>
     </div>
+
+    @if ($canManage)
+        <x-ui.modal wire:model="showScan" :title="__('courrier.scan.attach_title')" icon="document-arrow-up" width="max-w-lg">
+            @if ($scanCourrier)
+                <p class="mb-4 text-sm text-ink-muted dark:text-slate-400">{{ $scanCourrier->client->raison_sociale }} · {{ $scanCourrier->type->label() }} · @date($scanCourrier->recu_le)@if ($scanCourrier->expediteur) · {{ __('courrier.from', ['expediteur' => $scanCourrier->expediteur]) }}@endif</p>
+            @endif
+            <x-ui.field :label="__('courrier.scan.files')" for="scanFichiers" error="scanFichiers" required>
+                <input id="scanFichiers" type="file" multiple wire:model="scanFichiers" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"
+                    class="block w-full text-sm text-ink-muted file:mr-3 file:rounded-lg file:border-0 file:bg-primary-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-100 dark:text-slate-300 dark:file:bg-primary-400/10 dark:file:text-primary-200" />
+                <div wire:loading wire:target="scanFichiers" class="mt-1 text-xs text-ink-muted">…</div>
+                @error('scanFichiers.*')<p class="mt-1 text-xs font-medium text-red-700 dark:text-red-300" role="alert">{{ $message }}</p>@enderror
+            </x-ui.field>
+            <fieldset class="mt-4 flex flex-wrap gap-4 text-sm">
+                <label class="inline-flex items-center gap-2"><input type="radio" wire:model="scanContenu" value="1" class="text-primary-600"> {{ __('courrier.scan.content') }}</label>
+                <label class="inline-flex items-center gap-2"><input type="radio" wire:model="scanContenu" value="0" class="text-primary-600"> {{ __('courrier.scan.envelope') }}</label>
+            </fieldset>
+            <div class="mt-4">
+                <x-ui.checkbox id="scan-notifier" wire:model="notifier" :label="__('courrier.notify')" :description="__('courrier.mail.scan')" />
+            </div>
+            <x-slot:footer>
+                <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
+                <x-ui.button icon="document-arrow-up" wire:click="joindreScan" loading="joindreScan">{{ __('courrier.scan.attach') }}</x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
+    @endif
 </div>

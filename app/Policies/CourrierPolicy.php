@@ -15,7 +15,17 @@ class CourrierPolicy
 
     public function view(User $user, Courrier $model): bool
     {
+        if ($user->estCompteClient()) {
+            return $user->client_id === $model->client_id;
+        }
+
         return $user->can(Permission::CourrierVoir->value);
+    }
+
+    /** Demande de numérisation : l'accueil, ou le client pour son propre pli. */
+    public function demanderScan(User $user, Courrier $model): bool
+    {
+        return $user->estCompteClient() ? $user->client_id === $model->client_id : $user->can(Permission::CourrierGerer->value);
     }
 
     public function create(User $user): bool

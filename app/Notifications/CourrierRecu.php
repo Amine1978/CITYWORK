@@ -17,7 +17,7 @@ class CourrierRecu extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public Courrier $courrier) {}
+    public function __construct(public Courrier $courrier, public bool $scan = false) {}
 
     /**
      * @return list<string>
@@ -33,12 +33,15 @@ class CourrierRecu extends Notification implements ShouldQueue
         $courrier = $this->courrier->loadMissing('client');
 
         $mail = (new MailMessage)
-            ->subject(__('courrier.mail.subject', ['type' => $courrier->type->label(), 'centre' => $centre->nom]))
+            ->subject(__($this->scan ? 'courrier.mail.subject_scan' : 'courrier.mail.subject', ['type' => $courrier->type->label(), 'centre' => $centre->nom]))
             ->greeting(__('courrier.mail.greeting', ['name' => $courrier->client->contact ?: $courrier->client->raison_sociale]))
             ->line(__('courrier.mail.line', ['type' => mb_strtolower($courrier->type->label()), 'date' => Fmt::date($courrier->recu_le)]));
 
         if ($courrier->expediteur) {
             $mail->line(__('courrier.mail.sender', ['expediteur' => $courrier->expediteur]));
+        }
+        if ($this->scan) {
+            $mail->line(__('courrier.mail.scan'))->action(__('courrier.mail.scan_button'), route('portal.courrier'));
         }
         if ($centre->horaires) {
             $mail->line(__('courrier.mail.hours', ['horaires' => $centre->horaires]));

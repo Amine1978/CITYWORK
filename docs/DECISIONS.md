@@ -851,3 +851,13 @@ Mise en œuvre :
 - **Relances** : manuelle, ou automatique quotidienne si activée (délai réglable, 15 jours par défaut). L'e-mail liste les pièces manquantes (obligatoires), refusées, expirées ou bientôt expirées, avec un lien vers le portail.
 - **Droits** : nouveau droit `dossiers.gerer` (admin et accueil) ; la consultation suit « Clients : voir ».
 
+## Après la phase 6 — Courrier numérisé et avis SMS / WhatsApp (25/12/2026)
+
+Choix validés : simulation par défaut avec connecteurs prêts ; numérisation d'office ou à la demande ; préférences par client ; facturation selon la formule.
+
+- **Connecteurs** : `App\Services\Mobile\Messager` choisit le connecteur par canal (`config/citywork.php` → `mobile`). Twilio (API REST Messages, SMS et `whatsapp:`), WhatsApp Cloud API de Meta (message **modèle**, seul autorisé hors de la fenêtre de 24 h ouverte par le client ; le texte de l'avis passe en paramètre du modèle) et passerelle SMS HTTP générique pour un opérateur tunisien (champs configurables). Aucun SDK : appels HTTP simples, testés avec `Http::fake()`.
+- **Consentement** : SMS et WhatsApp ne partent que si le client a un mobile valide **et** un accord daté (`notif_consentement_le`), saisi par l'accueil ou coché par le client sur le portail. Les changements de préférences sont tracés au journal d'audit.
+- **Envoi** : l'e-mail reste la notification Laravel existante (`CourrierRecu`, variante « scan disponible ») ; SMS et WhatsApp passent par le job `EnvoyerAvisMobile` (file d'attente, un seul essai pour éviter les doublons de SMS). Tous les envois sont inscrits dans `envois_notifications` avec le résultat ; un échec se renvoie depuis le journal.
+- **Numérisation** : `scan_statut` sur le courrier (`demande`, `fait`), fichiers dans `courrier_fichiers` (plusieurs pages). Le scan est facturé **une fois par pli**, à la première numérisation, par une consommation du service « Numérisation de courrier » (créé par la migration, 2,000 TND HT) sauf si la formule l'inclut (`formules.numerisation_incluse`, cochée pour « Domiciliation Premium »). Retirer un scan supprime la consommation tant qu'elle n'est pas facturée ; ensuite le retrait est refusé.
+- **Sécurité** : fichiers sur le disque privé, servis par contrôleur avec `nosniff` et CSP `sandbox` ; le portail ne trouve que les scans de ses propres plis (portée `RestreintAuPortail` via le courrier).
+

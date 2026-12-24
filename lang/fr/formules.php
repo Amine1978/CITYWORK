@@ -50,6 +50,7 @@ return [
         'majoration' => 'Majoration annuelle',
         'reserve_bureau' => 'Réserve un bureau',
         'demi_journees_incluses' => 'Demi-journées de salle incluses / mois',
+        'numerisation_incluse' => 'Numérisation du courrier incluse',
         'caution_mois' => 'Dépôt de garantie (mois)',
         'description' => 'Description',
     ],
@@ -69,4 +70,6 @@ return [
         'semestre' => '/ semestre',
         'annee' => '/ an',
     ],
+    'numerisation_hint' => 'Sinon, chaque pli numérisé est facturé avec le service « Numérisation de courrier ».',
+    'scan_included' => 'Scan du courrier inclus',
 ];
