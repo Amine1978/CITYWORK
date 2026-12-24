@@ -5,6 +5,8 @@ namespace App\Policies;
 use App\Enums\Permission;
 use App\Models\Contrat;
 use App\Models\User;
+use App\Services\Dossiers;
+use Illuminate\Auth\Access\Response;
 
 class ContratPolicy
 {
@@ -64,14 +66,23 @@ class ContratPolicy
     /**
      * Attestation de domiciliation : l'accueil, qui la remet au client, y a aussi accès.
      */
-    public function attestation(User $user, Contrat $contrat): bool
+    public function attestation(User $user, Contrat $contrat): Response|bool
     {
         if ($user->estCompteClient()) {
             // Portail : seulement pour son propre contrat de domiciliation.
-            return $this->sonContrat($user, $contrat) && $contrat->formule->estDomiciliation();
+            if (! $this->sonContrat($user, $contrat) || ! $contrat->formule->estDomiciliation()) {
+                return false;
+            }
+        } elseif (! $user->can(Permission::ContratsVoir->value) && ! $user->can(Permission::ClientsVoir->value)) {
+            return false;
         }
 
-        return $user->can(Permission::ContratsVoir->value) || $user->can(Permission::ClientsVoir->value);
+        // Domiciliation : le dossier doit être complet (pièces obligatoires validées et valides).
+        if ($contrat->formule->estDomiciliation() && ! app(Dossiers::class)->complet($contrat->client_id)) {
+            return Response::deny(__('dossiers.attestation_blocked'));
+        }
+
+        return true;
     }
 
     private function sonContrat(User $user, Contrat $contrat): bool

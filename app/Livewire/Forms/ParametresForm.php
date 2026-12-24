@@ -32,6 +32,13 @@ class ParametresForm extends Form
 
     public string $ville = 'Tunis';
 
+    // Dossier de domiciliation
+    public int|string $dossier_alerte_jours = 30;
+
+    public bool $dossier_relance_automatique = false;
+
+    public int|string $dossier_relance_jours = 15;
+
     public int|string $signature_lien_jours = 14;
 
     public int|string $signature_code_minutes = 10;
@@ -79,6 +86,9 @@ class ParametresForm extends Form
             'alerte_renouvellement_jours' => (int) $v('alerte_renouvellement_jours'),
             'preavis_mois' => (int) $v('preavis_mois'),
             'ville' => (string) $v('ville'),
+            'dossier_alerte_jours' => (int) $v('dossier_alerte_jours'),
+            'dossier_relance_automatique' => (bool) $v('dossier_relance_automatique'),
+            'dossier_relance_jours' => (int) $v('dossier_relance_jours'),
             'signature_lien_jours' => (int) $v('signature_lien_jours'),
             'signature_code_minutes' => (int) $v('signature_code_minutes'),
             'signature_code_tentatives' => (int) $v('signature_code_tentatives'),
@@ -111,6 +121,9 @@ class ParametresForm extends Form
             'alerte_renouvellement_jours' => ['required', 'integer', 'min:1', 'max:365'],
             'preavis_mois' => ['required', 'integer', 'min:0', 'max:12'],
             'ville' => ['required', 'string', 'max:60'],
+            'dossier_alerte_jours' => ['required', 'integer', 'min:1', 'max:180'],
+            'dossier_relance_automatique' => ['boolean'],
+            'dossier_relance_jours' => ['required', 'integer', 'min:1', 'max:90'],
             'signature_lien_jours' => ['required', 'integer', 'min:1', 'max:90'],
             'signature_code_minutes' => ['required', 'integer', 'min:2', 'max:60'],
             'signature_code_tentatives' => ['required', 'integer', 'min:1', 'max:10'],
@@ -168,6 +181,9 @@ class ParametresForm extends Form
             'alerte_renouvellement_jours' => (int) $this->alerte_renouvellement_jours,
             'preavis_mois' => (int) $this->preavis_mois,
             'ville' => trim($this->ville),
+            'dossier_alerte_jours' => (int) $this->dossier_alerte_jours,
+            'dossier_relance_automatique' => $this->dossier_relance_automatique,
+            'dossier_relance_jours' => (int) $this->dossier_relance_jours,
             'signature_lien_jours' => (int) $this->signature_lien_jours,
             'signature_code_minutes' => (int) $this->signature_code_minutes,
             'signature_code_tentatives' => (int) $this->signature_code_tentatives,

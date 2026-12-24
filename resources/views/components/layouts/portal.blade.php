@@ -5,6 +5,7 @@
         ['portal.avis', 'calendar-days', __('portal.nav.avis')],
         ['portal.devis', 'clipboard-document-list', __('portal.nav.devis')],
         ['portal.salles', 'presentation-chart-bar', __('portal.nav.salles')],
+        ['portal.dossier', 'folder-open', __('dossiers.portal.tab')],
     ];
 @endphp
 <!DOCTYPE html>

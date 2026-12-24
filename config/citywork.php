@@ -71,6 +71,16 @@ return [
     // Préavis de résiliation des contrats (mois).
     'preavis_mois' => 1,
 
+    // Dossier de domiciliation : alerte avant l'expiration d'une pièce (jours), relance
+    // automatique quotidienne du client (pièces manquantes, refusées ou à renouveler) et
+    // délai minimal entre deux relances. Fichiers : PDF ou image, 10 Mo au plus.
+    'dossier' => [
+        'alerte_jours' => 30,
+        'relance_automatique' => false,
+        'relance_jours' => 15,
+        'taille_max_ko' => 10240,
+    ],
+
     // Relances : délai minimal entre deux relances d'une même facture (jours) et envoi
     // automatique quotidien (commande citywork:relances, planifiée à 8 h si activée).
     'relances' => [

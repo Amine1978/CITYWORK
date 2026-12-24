@@ -38,6 +38,7 @@ return [
         'clients.voir' => ['label' => 'Consulter les clients', 'description' => 'Liste et fiches clients, courrier et pièces du client.'],
         'clients.gerer' => ['label' => 'Créer et modifier les clients', 'description' => 'Nouveau client, coordonnées, compte comptable.'],
         'clients.supprimer' => ['label' => 'Supprimer un client', 'description' => 'Seulement sans facture ni devis ; courrier et réservations supprimés avec lui.'],
+        'dossiers.gerer' => ['label' => 'Gérer les dossiers de domiciliation', 'description' => 'Déposer, valider ou refuser les pièces, relancer le client.'],
         'contrats.voir' => ['label' => 'Consulter les contrats', 'description' => 'Liste, échéances, contrat et attestation.'],
         'contrats.gerer' => ['label' => 'Gérer les contrats', 'description' => 'Modifier, changer de formule, renouveler.'],
         'contrats.signature' => ['label' => 'Signature électronique', 'description' => 'Envoyer un contrat à signer, relancer, annuler la demande.'],

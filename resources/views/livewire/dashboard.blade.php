@@ -44,6 +44,12 @@
                     :href="route('retenues.index')" />
             @endif
 
+            @if ($dossiers)
+                <x-ui.stat :label="__('dossiers.dashboard.incomplete')" :value="(string) $dossiers['incomplets']" icon="folder-open" :tone="$dossiers['incomplets'] + $dossiers['attente'] > 0 ? 'amber' : 'success'"
+                    :hint="__('dossiers.dashboard.hint', ['attente' => $dossiers['attente'], 'renouveler' => $dossiers['renouveler']])"
+                    :href="route('dossiers.index', $dossiers['attente'] > 0 ? ['vue' => 'a_valider'] : [])" />
+            @endif
+
             @if ($graphes['facturation'])
                 <x-ui.card :title="__('dashboard.charts.billing')" :description="__('dashboard.charts.billing_hint')" class="sm:col-span-2">
                     <x-ui.chart type="bar" unit="money" :height="290" :label="__('dashboard.charts.billing')"

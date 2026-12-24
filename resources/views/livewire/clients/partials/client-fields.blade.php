@@ -11,6 +11,12 @@
             <x-ui.input id="form.identifiant_fiscal" wire:model="form.identifiant_fiscal" maxlength="40" autocomplete="off" icon="identification" />
         </x-ui.field>
     </div>
+    <x-ui.field :label="__('clients.labels.personne')" for="form.personne">
+        <x-ui.select id="form.personne" wire:model="form.personne">
+            <option value="morale">{{ __('clients.personnes.morale') }}</option>
+            <option value="physique">{{ __('clients.personnes.physique') }}</option>
+        </x-ui.select>
+    </x-ui.field>
     <x-ui.field :label="__('clients.labels.compte_comptable')" for="form.compte_comptable" :required="! $creating" :hint="$creating ? __('clients.compte_hint_create') : __('clients.compte_hint')">
         <x-ui.input id="form.compte_comptable" wire:model="form.compte_comptable" maxlength="12" inputmode="numeric" autocomplete="off" icon="hashtag" />
     </x-ui.field>

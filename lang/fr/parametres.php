@@ -7,6 +7,7 @@ return [
     'months' => 'mois',
     'env_hint' => 'Ces informations sensibles (mots de passe, certificat) restent dans le fichier .env du serveur et ne sont pas modifiables ici.',
     'tabs' => [
+        'dossier' => 'Dossier',
         'centre' => 'Centre',
         'facturation' => 'Facturation',
         'contrats' => 'Contrats',
@@ -19,6 +20,8 @@ return [
         'comptabilite' => 'Plan comptable',
     ],
     'cards' => [
+        'dossier' => 'Suivi des pièces',
+        'dossier_hint' => 'Alerte avant expiration et relance des clients domiciliés.',
         'facturation' => 'Taxes et échéances',
         'facturation_hint' => 'S’appliquent aux pièces émises après l’enregistrement ; les pièces déjà émises ne changent pas.',
         'contrats' => 'Contrats',
@@ -35,6 +38,9 @@ return [
         'elfatoora_hint' => 'État de la facturation électronique.',
     ],
     'fields' => [
+        'dossier_alerte_jours' => 'Alerte avant expiration',
+        'dossier_relance_automatique' => 'Relancer automatiquement les clients',
+        'dossier_relance_jours' => 'Délai entre deux relances',
         'tva' => 'Taux de TVA',
         'timbre' => 'Droit de timbre par facture',
         'echeance_jours' => 'Délai de paiement',
@@ -58,6 +64,9 @@ return [
         'relances_heure' => 'Heure d’envoi',
     ],
     'hints' => [
+        'dossier_alerte_jours' => 'Une pièce passe « Expire bientôt » ce nombre de jours avant sa date de validité.',
+        'dossier_relance_automatique' => 'Chaque jour, à l’heure des relances, un e-mail liste au client les pièces manquantes, refusées ou à renouveler.',
+        'dossier_relance_jours' => 'Un client n’est pas relancé plus souvent.',
         'tva' => 'En %, par exemple 19.',
         'timbre' => 'Ajouté à chaque facture (1,000 TND en 2026).',
         'echeance_jours' => 'Échéance = date de la facture + ce délai.',

@@ -839,3 +839,15 @@ Mise en œuvre :
 - **Droits** : résilier exige « Contrats : gérer » et « Factures : gérer ». La caution exige « Règlements : gérer », et le solde exige en plus « Factures : gérer ». La liste est visible avec « Journaux : voir ».
 - **Comptabilité** : encaissement 512/53 → 165 ; remboursement 165 → 512/53 ; trop-perçu 411 → 512/53 ; imputation OD 165 → 411.
 
+## Après la phase 6 — Dossier de domiciliation (25/12/2026)
+
+- **Catalogue** `pieces_types` (réglable dans Paramètres → Dossier, 7 pièces par défaut) : pour (tous, morale, physique), obligatoire, validité en mois, ordre, actif. Une pièce déjà déposée ne se supprime pas du catalogue : on cesse de la demander.
+- **Client** : nouvelle colonne `personne` (morale par défaut) et `dossier_relance_le`.
+- **Pièces** `dossier_pieces` : fichier sur le disque privé (`dossiers/{client}/{uuid}.ext`, PDF, JPG, PNG ou WEBP), date de délivrance, date de validité, statut (en attente, validée, refusée), qui a déposé et qui a validé. Une pièce du centre est validée d'office ; une pièce du client attend. Une nouvelle pièce du client remplace celle qui attendait encore. Une pièce validée n'est jamais supprimée : la plus récente validée fait foi.
+- **État** (`Dossiers::etat`) calculé à la volée, sans colonne dénormalisée : la règle reste juste quand le catalogue ou les dates changent. Un dossier est complet quand chaque pièce obligatoire a une version validée et non expirée ; « expire bientôt » ne bloque pas. Le catalogue et la liste des formules de domiciliation sont lus une fois par requête (service `scoped`).
+- **Clients concernés** : ceux qui ont un contrat de domiciliation (règle existante `Formule::estDomiciliation`) en cours ou à venir. Les autres clients peuvent avoir un dossier, mais il est facultatif.
+- **Attestation** : `ContratPolicy::attestation` renvoie un refus motivé pour une domiciliation dont le dossier est incomplet. Le menu affiche alors l'entrée grisée, et le portail renvoie vers Mon dossier.
+- **Fichiers** : servis par un contrôleur avec policy (le personnel qui voit les clients, ou le client lui-même par le scope du portail), avec `nosniff` et une CSP `sandbox`. Chaque consultation est journalisée.
+- **Relances** : manuelle, ou automatique quotidienne si activée (délai réglable, 15 jours par défaut). L'e-mail liste les pièces manquantes (obligatoires), refusées, expirées ou bientôt expirées, avec un lien vers le portail.
+- **Droits** : nouveau droit `dossiers.gerer` (admin et accueil) ; la consultation suit « Clients : voir ».
+

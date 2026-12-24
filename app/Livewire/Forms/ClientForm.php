@@ -19,6 +19,8 @@ class ClientForm extends Form
 
     public string $identifiant_fiscal = '';
 
+    public string $personne = 'morale';
+
     public string $compte_comptable = '';
 
     public string $adresse = '';
@@ -32,7 +34,7 @@ class ClientForm extends Form
     public function edit(Client $client): void
     {
         $this->clientId = $client->id;
-        foreach (['raison_sociale', 'contact', 'identifiant_fiscal', 'compte_comptable', 'adresse', 'telephone', 'email', 'notes'] as $field) {
+        foreach (['raison_sociale', 'contact', 'identifiant_fiscal', 'personne', 'compte_comptable', 'adresse', 'telephone', 'email', 'notes'] as $field) {
             $this->{$field} = (string) $client->{$field};
         }
         $this->resetErrorBag();
@@ -56,6 +58,7 @@ class ClientForm extends Form
             'raison_sociale' => trim($this->raison_sociale),
             'contact' => $clean($this->contact),
             'identifiant_fiscal' => $clean($this->identifiant_fiscal),
+            'personne' => $this->personne === Client::PHYSIQUE ? Client::PHYSIQUE : Client::MORALE,
             'compte_comptable' => trim($this->compte_comptable),
             'adresse' => $clean($this->adresse),
             'telephone' => $clean($this->telephone),
@@ -73,6 +76,7 @@ class ClientForm extends Form
             'raison_sociale' => ['required', 'string', 'max:160'],
             'contact' => ['nullable', 'string', 'max:120'],
             'identifiant_fiscal' => ['nullable', 'string', 'max:40'],
+            'personne' => ['required', Rule::in([Client::MORALE, Client::PHYSIQUE])],
             // Vide à la création = prochain numéro libre de la série 411.
             'compte_comptable' => [$this->clientId ? 'required' : 'nullable', 'regex:/^\d{3,12}$/', Rule::unique('clients', 'compte_comptable')->ignore($this->clientId)],
             'adresse' => ['nullable', 'string', 'max:255'],

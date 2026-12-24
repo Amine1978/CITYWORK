@@ -1,7 +1,10 @@
 {{-- Menu des documents d'un contrat : contrat à signer, signature électronique et attestation de domiciliation. --}}
 @php
     $peutContrat = auth()->user()->can('document', $contrat);
-    $peutAttestation = auth()->user()->can('attestation', $contrat);
+    $reponseAttestation = \Illuminate\Support\Facades\Gate::inspect('attestation', $contrat);
+    $peutAttestation = $reponseAttestation->allowed();
+    // Refus « dossier incomplet » (message) : l'entrée reste visible, désactivée.
+    $attestationBloquee = ! $peutAttestation && $reponseAttestation->message() !== null;
     $peutSigner = auth()->user()->can('signer', $contrat);
     $sig = $contrat->derniereSignature;
 @endphp
@@ -16,6 +19,11 @@
         </x-slot:trigger>
         @if ($peutContrat)
             <x-ui.dropdown-item :href="route('contrats.document', ['contrat' => $contrat->id, 'type' => 'contrat'])" icon="document-text" wire:navigate>{{ __('actes.contrat.label') }}</x-ui.dropdown-item>
+        @endif
+        @if ($attestationBloquee)
+            <div class="flex items-start gap-2 px-3 py-2 text-sm text-ink-muted dark:text-slate-400" title="{{ $reponseAttestation->message() }}">
+                <x-heroicon-o-folder-open class="mt-0.5 size-4.5 shrink-0" aria-hidden="true" /><span>{{ __('dossiers.attestation_menu') }}</span>
+            </div>
         @endif
         @if ($peutAttestation)
             <x-ui.dropdown-item :href="route('contrats.document', ['contrat' => $contrat->id, 'type' => 'attestation'])" icon="check-badge" wire:navigate>{{ __('actes.attestation.label') }}</x-ui.dropdown-item>

@@ -219,6 +219,11 @@
         </div>
 
         <div class="min-w-0 space-y-6">
+            {{-- Dossier de domiciliation --}}
+            @unless ($client->passager)
+                <livewire:dossiers.dossier-client :client="$client" :key="'dossier-'.$client->id" />
+            @endunless
+
             {{-- Dépôt de garantie --}}
             <livewire:clients.depot-garantie :client="$client" :key="'depot-'.$client->id" />
 

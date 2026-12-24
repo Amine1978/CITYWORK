@@ -32,6 +32,7 @@ beforeEach(function () {
     $this->autre = Client::factory()->create(['raison_sociale' => 'Concurrent Secret', 'email' => 'info@secret.tn']);
 
     $this->monContrat = Contrat::factory()->create(['client_id' => $this->moi->id, 'formule_id' => $domiciliation->id]);
+    dossierComplet($this->moi->id);
     $this->autreContrat = Contrat::factory()->create(['client_id' => $this->autre->id, 'formule_id' => $domiciliation->id]);
     $this->maFacture = app(FacturerAbonnements::class)->facturer($this->monContrat, today());
     $this->autreFacture = factureAbonnement(120_000, ['client_id' => $this->autre->id]);

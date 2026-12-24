@@ -26,6 +26,7 @@ beforeEach(function () {
         'formule_id' => Formule::factory()->create(['nom' => 'Domiciliation', 'prix' => 90_000, 'periode' => Periode::Mois, 'majoration' => 500, 'reserve_bureau' => false])->id,
         'date_debut' => '2027-01-01', 'date_fin' => '2027-12-31',
     ]);
+    dossierComplet($this->client->id);
     $this->bureau = Contrat::factory()->create([
         'formule_id' => Formule::factory()->create(['nom' => 'Bureau privé', 'prix' => 950_000, 'periode' => Periode::Mois, 'majoration' => 0, 'reserve_bureau' => true])->id,
         'bureau_id' => Bureau::factory()->create(['intitule' => 'Bureau 3'])->id,

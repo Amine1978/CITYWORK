@@ -14,7 +14,9 @@ use App\Models\Courrier;
 use App\Models\Facture;
 use App\Models\Formule;
 use App\Models\Occupation;
+use App\Models\PieceType;
 use App\Models\User;
+use App\Services\Dossiers;
 use App\Services\TableauDeBord;
 use App\Services\Tresorerie;
 use App\Support\Money;
@@ -50,6 +52,27 @@ class Dashboard extends Component
             'renouveler' => Contrat::query()->where('statut', StatutContrat::Actif->value)
                 ->whereDate('date_fin', '>=', $today)->whereDate('date_fin', '<=', $alerte)->count(),
         ];
+    }
+
+    /**
+     * Dossiers de domiciliation : incomplets, pièces à valider, à renouveler.
+     *
+     * @return array{incomplets: int, attente: int, renouveler: int}
+     */
+    private function dossiers(): array
+    {
+        $service = app(Dossiers::class);
+        $types = PieceType::query()->where('actif', true)->orderBy('ordre')->orderBy('id')->get();
+        $r = ['incomplets' => 0, 'attente' => 0, 'renouveler' => 0];
+        Client::query()->whereIn('id', $service->clientsConcernes() ?: [0])->with('piecesDossier')
+            ->each(function (Client $c) use ($service, $types, &$r) {
+                $e = $service->etat($c, $types);
+                $r['incomplets'] += $e['complet'] ? 0 : 1;
+                $r['attente'] += $e['attente'];
+                $r['renouveler'] += $e['expirees'] + $e['bientot'];
+            });
+
+        return $r;
     }
 
     /**
@@ -136,6 +159,7 @@ class Dashboard extends Component
             ],
             'effets' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->indicateurs() : null,
             'retenues' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->certificatsARecevoir() : null,
+            'dossiers' => $user->can(Permission::ClientsVoir->value) ? $this->dossiers() : null,
             'user' => $user,
             'centre' => $centre,
             'steps' => $steps,

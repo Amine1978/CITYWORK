@@ -24,6 +24,7 @@ beforeEach(function () {
         'client_id' => $this->client->id,
         'formule_id' => Formule::factory()->create(['nom' => 'Domiciliation', 'reserve_bureau' => false, 'majoration' => 0])->id,
     ]);
+    dossierComplet($this->client->id);
 });
 
 /** Contenu du modèle de domiciliation avec l'article 7 remplacé. */

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\StatutContrat;
 use App\Models\Concerns\RestreintAuPortail;
+use Carbon\CarbonImmutable;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,14 +26,22 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $telephone
  * @property string|null $email
  * @property string|null $notes
+ * @property string $personne morale | physique (pièces du dossier de domiciliation)
+ * @property CarbonImmutable|null $dossier_relance_le dernière relance du dossier
  */
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
     use HasFactory, LogsActivity, RestreintAuPortail;
 
+    public const MORALE = 'morale';
+
+    public const PHYSIQUE = 'physique';
+
+    protected $attributes = ['personne' => self::MORALE];
+
     protected $fillable = [
-        'raison_sociale', 'contact', 'identifiant_fiscal', 'compte_comptable',
+        'raison_sociale', 'contact', 'identifiant_fiscal', 'personne', 'compte_comptable', 'dossier_relance_le',
         'adresse', 'telephone', 'email', 'notes', 'passager',
     ];
 
@@ -40,6 +49,7 @@ class Client extends Model
     {
         return [
             'identifiant_fiscal' => 'encrypted',
+            'dossier_relance_le' => 'immutable_date',
             'passager' => 'boolean',
         ];
     }
@@ -141,6 +151,14 @@ class Client extends Model
             ->orWhere('compte_comptable', 'like', $like)
             ->orWhere('email', 'like', $like)
             ->orWhere('telephone', 'like', $like));
+    }
+
+    /**
+     * @return HasMany<DossierPiece, $this>
+     */
+    public function piecesDossier(): HasMany
+    {
+        return $this->hasMany(DossierPiece::class);
     }
 
     public function getActivitylogOptions(): LogOptions

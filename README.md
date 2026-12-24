@@ -206,6 +206,16 @@ Les formules peuvent inclure des demi-journées de salle par mois, déduites aut
 - **Portail** : le client demande la résiliation à une date qui respecte le préavis. Le centre valide la demande (et la résiliation se fait) ou la refuse avec un motif visible par le client. Le client voit aussi l'état de sa caution.
 - **Comptabilité** : la caution reçue est au crédit du compte 165 (Dépôts et cautionnements reçus) et le remboursement au débit. Une imputation sur facture passe en OD (165 → 411).
 
+## Dossier de domiciliation
+
+- **Pièces demandées** : la liste se règle dans **Paramètres → Dossier**. Pour chaque pièce : demandée aux personnes morales, aux personnes physiques ou à tous ; obligatoire ou facultative ; durée de validité en mois à compter de la délivrance. Par défaut : statuts, extrait RNE (3 mois), carte d'identification fiscale, pièce d'identité du gérant, PV de nomination et annonce au JORT (facultatifs), patente pour une personne physique. Le type de client (morale ou physique) se choisit sur la fiche client.
+- **Fiche client** (carte **Dossier de domiciliation**) : avancement des pièces obligatoires et état de chaque pièce (manquante, à valider, refusée, validée, expire bientôt, expirée). Une pièce déposée par le centre est validée d'office ; une pièce déposée par le client est validée ou refusée avec un motif. La date de validité est proposée d'après la date de délivrance. Une pièce validée n'est jamais supprimée : on la remplace, et l'historique reste au dossier.
+- **Portail** (onglet **Mon dossier**) : le client dépose ses pièces (PDF ou image, 10 Mo au plus), voit les refus et peut retirer une pièce qui attend encore la vérification.
+- **Attestation de domiciliation** : elle n'est disponible que si toutes les pièces obligatoires sont validées et encore valides. Sinon, le menu Documents l'affiche grisée et le portail renvoie le client vers **Mon dossier**.
+- **Relances** : le bouton **Relancer le client** envoie un e-mail qui liste les pièces manquantes, refusées ou à renouveler. La relance quotidienne automatique (`citywork:dossiers`, à l'heure des relances) s'active dans Paramètres, avec un délai minimal entre deux relances.
+- **Suivi** : la page **Gestion → Dossiers** propose quatre vues (pièces à valider, dossiers incomplets, pièces à renouveler, dossiers complets), et une tuile « Dossiers incomplets » s'affiche au tableau de bord.
+- **Fichiers** : ils sont dans `storage/app/private/dossiers` (**à inclure dans les sauvegardes**). Ils ne sont servis qu'aux personnes autorisées, et chaque consultation est tracée dans le journal d'audit. Le droit « Gérer les dossiers de domiciliation » est donné à l'administrateur et à l'accueil.
+
 ## Signature électronique des contrats
 
 **Contrats → menu Documents → Envoyer pour signature** (aussi depuis la fiche client).

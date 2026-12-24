@@ -31,6 +31,7 @@ final class Navigation
                 ['formules.index', 'squares-2x2', Permission::FormulesVoir, 'formules.*'],
                 ['bureaux.index', 'building-office-2', Permission::BureauxVoir, 'bureaux.*'],
                 ['salles.index', 'presentation-chart-bar', Permission::BureauxVoir, 'salles.*'],
+                ['dossiers.index', 'folder-open', Permission::ClientsVoir, 'dossiers.*'],
                 ['courrier.index', 'envelope', Permission::CourrierVoir, 'courrier.*'],
             ],
             'facturation' => [

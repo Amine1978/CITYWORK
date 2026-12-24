@@ -19,6 +19,14 @@ Schedule::command('citywork:avis-echeance')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Dossiers de domiciliation : relance des pièces manquantes ou à renouveler (si activée).
+Schedule::command('citywork:dossiers')
+    ->dailyAt((string) config('citywork.relances.heure', '08:00'))
+    ->timezone('Africa/Tunis')
+    ->when(fn () => (bool) config('citywork.dossier.relance_automatique'))
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // El Fatoora (TTN) : consultation des pièces déposées et reprise des envois.
 Schedule::command('citywork:elfatoora')
     ->cron('*/'.max(1, (int) config('citywork.elfatoora.consultation_minutes', 5)).' * * * *')

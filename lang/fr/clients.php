@@ -59,7 +59,9 @@ return [
         'email' => 'e-mail',
         'notes' => 'notes internes',
     ],
+    'personnes' => ['morale' => 'Personne morale (société)', 'physique' => 'Personne physique'],
     'labels' => [
+        'personne' => 'Type de client',
         'raison_sociale' => 'Raison sociale',
         'contact' => 'Contact',
         'identifiant_fiscal' => 'Matricule fiscal ou CIN',

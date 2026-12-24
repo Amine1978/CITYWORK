@@ -205,6 +205,27 @@
             </x-ui.card>
         </div>
 
+        <div @class(['grid gap-6 xl:grid-cols-[1fr_380px]', 'hidden' => $onglet !== 'dossier'])>
+            <livewire:parametres.pieces-catalogue />
+            <x-ui.card :title="__('parametres.cards.dossier')" :description="__('parametres.cards.dossier_hint')">
+                <div class="space-y-4">
+                    <x-ui.field :label="__('parametres.fields.dossier_alerte_jours')" for="parametres.dossier_alerte_jours" error="parametres.dossier_alerte_jours" :hint="__('parametres.hints.dossier_alerte_jours')">
+                        <x-ui.input id="parametres.dossier_alerte_jours" type="number" min="1" max="180" wire:model="parametres.dossier_alerte_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                    <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                        <input type="checkbox" wire:model="parametres.dossier_relance_automatique" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                        <span>
+                            <span class="block font-semibold text-ink dark:text-white">{{ __('parametres.fields.dossier_relance_automatique') }}</span>
+                            <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('parametres.hints.dossier_relance_automatique') }}</span>
+                        </span>
+                    </label>
+                    <x-ui.field :label="__('parametres.fields.dossier_relance_jours')" for="parametres.dossier_relance_jours" error="parametres.dossier_relance_jours" :hint="__('parametres.hints.dossier_relance_jours')">
+                        <x-ui.input id="parametres.dossier_relance_jours" type="number" min="1" max="90" wire:model="parametres.dossier_relance_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+        </div>
+
         <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'reservations'])>
             <x-ui.card :title="__('parametres.cards.salles')" :description="__('parametres.cards.salles_hint')">
                 <div class="grid gap-5 sm:grid-cols-2">

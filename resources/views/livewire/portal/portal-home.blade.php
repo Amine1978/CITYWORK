@@ -49,11 +49,18 @@
                             @endif
                             @can('attestation', $contrat)
                                 <x-ui.button variant="soft" size="sm" icon="check-badge" :href="route('portal.contrats.download', [$contrat, 'attestation', 'pdf'])" target="_blank">{{ __('portal.contract.download_attestation') }}</x-ui.button>
+                            @else
+                                @if ($contrat->formule->estDomiciliation())
+                                    <x-ui.button variant="soft" size="sm" icon="folder-open" :href="route('portal.dossier')" wire:navigate>{{ __('dossiers.portal.tab') }}</x-ui.button>
+                                @endif
                             @endcan
                             @can('demanderResiliation', $contrat)
                                 <x-ui.button variant="ghost" size="sm" icon="arrow-right-start-on-rectangle" wire:click="ouvrirResiliation">{{ __('resiliations.portal.action') }}</x-ui.button>
                             @endcan
                         </div>
+                        @if ($contrat->formule->estDomiciliation() && ! auth()->user()->can('attestation', $contrat))
+                            <p class="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">{{ __('dossiers.portal.attestation_hint') }}</p>
+                        @endif
                         @if ($contrat->resiliationDemandee())
                             <p class="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">{{ __('resiliations.portal.pending', ['date' => \App\Support\Fmt::date($contrat->resiliation_souhaitee)]) }}</p>
                         @elseif ($contrat->statut === \App\Enums\StatutContrat::Resilie)

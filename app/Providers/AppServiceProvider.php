@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Listeners\RecordLogin;
+use App\Services\Dossiers;
 use App\Support\Money;
 use App\Support\Parametres;
 use Carbon\CarbonImmutable;
@@ -23,7 +24,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Dossiers : catalogue des pièces et formules de domiciliation lus une fois par requête.
+        $this->app->scoped(Dossiers::class);
     }
 
     public function boot(): void

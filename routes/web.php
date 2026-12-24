@@ -2,6 +2,7 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\DossierPieceController;
 use App\Http\Controllers\ElFatooraController;
 use App\Http\Controllers\LogoController;
 use App\Http\Controllers\SignatureController;
@@ -19,6 +20,7 @@ use App\Livewire\Courrier\CourrierIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Devis\DevisIndex;
 use App\Livewire\Devis\DevisShow;
+use App\Livewire\Dossiers\DossierIndex;
 use App\Livewire\Factures\AvisEcheanceIndex;
 use App\Livewire\Factures\ElFatooraIndex;
 use App\Livewire\Factures\FactureIndex;
@@ -27,6 +29,7 @@ use App\Livewire\Formules\FormuleIndex;
 use App\Livewire\Parametres\ModelesDocuments;
 use App\Livewire\Portal\PortalAvis;
 use App\Livewire\Portal\PortalDevis;
+use App\Livewire\Portal\PortalDossier;
 use App\Livewire\Portal\PortalFactures;
 use App\Livewire\Portal\PortalHome;
 use App\Livewire\Portal\PortalSalles;
@@ -97,6 +100,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/salles', SalleIndex::class)
             ->middleware('permission:'.Permission::BureauxVoir->value)
             ->name('salles.index');
+
+        Route::get('/dossiers', DossierIndex::class)
+            ->middleware('permission:'.Permission::ClientsVoir->value)
+            ->name('dossiers.index');
+        Route::get('/dossiers/pieces/{piece}', DossierPieceController::class)->name('dossiers.piece');
 
         Route::get('/courrier', CourrierIndex::class)
             ->middleware('permission:'.Permission::CourrierVoir->value)
@@ -219,6 +227,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/devis', PortalDevis::class)->name('devis');
         Route::get('/avis', PortalAvis::class)->name('avis');
         Route::get('/salles', PortalSalles::class)->name('salles');
+        Route::get('/dossier', PortalDossier::class)->name('dossier');
+        Route::get('/dossier/pieces/{piece}', DossierPieceController::class)->name('dossier.piece');
         Route::get('/signature/{signature}', SignerContrat::class)->name('signature');
         Route::get('/signature/{signature}/pdf', [SignatureController::class, 'portail'])->name('signature.pdf');
 

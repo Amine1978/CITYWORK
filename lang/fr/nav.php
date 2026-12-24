@@ -23,6 +23,7 @@ return [
     'relances.index' => 'Relances',
     'journal.index' => 'Journal de caisse',
     'effets.index' => 'Chèques et traites',
+    'dossiers.index' => 'Dossiers',
     'retenues.index' => 'Retenues à la source',
     'depots.index' => 'Dépôts de garantie',
     'rapprochement.index' => 'Rapprochement',

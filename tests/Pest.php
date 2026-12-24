@@ -2,9 +2,12 @@
 
 use App\Actions\Facturation\FacturerAbonnements;
 use App\Enums\Role;
+use App\Models\Client;
 use App\Models\Contrat;
+use App\Models\DossierPiece;
 use App\Models\Facture;
 use App\Models\Formule;
+use App\Models\PieceType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -46,6 +49,21 @@ function factureAbonnement(int $prixMillimes = 90_000, array $contrat = []): Fac
     $c = Contrat::factory()->create(['formule_id' => $formule->id] + $contrat);
 
     return app(FacturerAbonnements::class)->facturer($c, CarbonImmutable::today());
+}
+
+/**
+ * Dossier de domiciliation complet : une pièce validée pour chaque pièce obligatoire
+ * demandée à ce client (sans fichier réel).
+ */
+function dossierComplet(int|Client $client): void
+{
+    $client = $client instanceof Client ? $client : Client::query()->findOrFail($client);
+    foreach (PieceType::query()->pourClient($client)->where('obligatoire', true)->get() as $type) {
+        DossierPiece::query()->create([
+            'client_id' => $client->id, 'piece_type_id' => $type->id, 'fichier' => 'dossiers/test.pdf', 'nom_original' => 'piece.pdf',
+            'mime' => 'application/pdf', 'taille' => 1000, 'statut' => DossierPiece::VALIDEE, 'valide_le' => now(),
+        ]);
+    }
 }
 
 /**
