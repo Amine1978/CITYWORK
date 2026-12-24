@@ -89,6 +89,23 @@ Page **Facturation → Services** (onglets Consommations et Catalogue) ; badge �
 - **Annulation** : si la pièce est annulée (avoir ou annulation du mémoire), ses consommations redeviennent à facturer.
 - **Droits** : « Consulter les services » (admin, accueil, comptable), « Saisir les consommations » (admin, accueil), « Gérer le catalogue » (admin) ; facturer reste réservé au droit « Facturer ».
 
+## Paramètres
+
+Menu Administration → **Paramètres** (droit « Paramètres ») : une page à onglets, un seul bouton Enregistrer.
+
+| Onglet | Réglages |
+|---|---|
+| Centre | Identité, informations libres, filiales, signature du représentant |
+| Facturation | TVA, droit de timbre, délai de paiement, validité des devis, série des comptes clients, modèle de facture, mémoire de règlement |
+| Contrats | Alerte de renouvellement, préavis de résiliation, ville (juridiction), signature électronique (lien, code, essais) |
+| Réservations | Horaires des demi-journées, horizon et durée maximale des réservations de salle, règles d'annulation |
+| Avis et relances | Avis d'échéance (automatique, jours avant, heure), relances (automatique, intervalle, heure) |
+| Trésorerie | Retard des chèques, taux de retenue à la source |
+| E-mail et El Fatoora | État du serveur d'envoi et e-mail de test ; état d'El Fatoora (mode, identifiants, certificat) |
+| Charte · Modèles de documents · Plan comptable | Pages existantes, reliées par la même barre d'onglets |
+
+Les valeurs sont enregistrées dans `centre.parametres` (JSON) et remplacent celles de `config/citywork.php` pour toute l'application (`App\Support\Parametres`, appliqué au démarrage et avant chaque tâche en file d'attente). Les secrets (SMTP, TTN, certificat) restent dans `.env`.
+
 ## Période de location et prorata
 
 Chaque ligne d'abonnement (facture, mémoire de règlement, avis d'échéance) indique la période de location du mois : `Bureau privé – 2027-01 – Période : du 01/01/2027 au 31/01/2027`. Un mois incomplet (contrat qui commence ou finit en cours de mois) est facturé au prorata des jours réels du mois, avec la mention « (prorata 17/31 jours) ». Un renouvellement en cours de mois donne une seule pièce avec une ligne par contrat (ancien prix puis nouveau prix), chacune au prorata.

@@ -1,12 +1,15 @@
 <div>
-    <x-ui.page-header :title="__('centre.title')" :description="__('centre.description')" icon="building-storefront">
+    <x-ui.page-header :title="__('parametres.title')" :description="__('parametres.description')" icon="cog-6-tooth">
         <x-slot:actions>
             <x-ui.button wire:click="save" icon="check" loading="save">{{ __('ui.save') }}</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
 
-    <form wire:submit="save" class="grid gap-6 xl:grid-cols-[1fr_340px]">
-        <div class="space-y-6">
+    <x-parametres.onglets :actif="$onglet" :erreurs="$ongletsEnErreur" local />
+
+    <form wire:submit="save">
+        <div @class(['grid gap-6 xl:grid-cols-[1fr_340px]', 'hidden' => $onglet !== 'centre'])>
+            <div class="space-y-6">
             {{-- Identité --}}
             <x-ui.card :title="__('centre.identity')" :description="__('centre.identity_hint')">
                 <div class="grid gap-5 sm:grid-cols-2">
@@ -89,82 +92,8 @@
                     <x-ui.empty-state :title="__('centre.no_filiale')" :description="__('centre.no_filiale_hint')" illustration="desk" class="py-6" />
                 @endforelse
             </x-ui.card>
-        </div>
-
-        <div class="space-y-6 xl:sticky xl:top-24 xl:self-start">
-            {{-- Modèle de facture --}}
-            <x-ui.card :title="__('centre.modele_facture')" :description="__('centre.modele_facture_hint')">
-                <fieldset class="space-y-3">
-                    <legend class="sr-only">{{ __('centre.modele_facture') }}</legend>
-                    @foreach (config('citywork.modeles_facture') as $modele)
-                        <label class="flex cursor-pointer items-center gap-4 rounded-xl border p-3 transition duration-150 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50/60 has-[:checked]:ring-2 has-[:checked]:ring-primary-500/20 dark:border-white/10 dark:has-[:checked]:bg-primary-400/10 {{ $form->modele_facture === $modele ? '' : 'border-slate-200 hover:border-slate-300' }}">
-                            <input type="radio" name="modele_facture" value="{{ $modele }}" wire:model.live="form.modele_facture" class="sr-only">
-                            @include('partials.invoice-thumb', ['modele' => $modele])
-                            <span class="min-w-0">
-                                <span class="block text-sm font-semibold text-ink dark:text-white">{{ __('centre.modeles.'.$modele.'.name') }}</span>
-                                <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('centre.modeles.'.$modele.'.description') }}</span>
-                            </span>
-                        </label>
-                    @endforeach
-                </fieldset>
-                <label class="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
-                    <input type="checkbox" wire:model="form.facturation_memoire" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
-                    <span>
-                        <span class="block font-semibold text-ink dark:text-white">{{ __('factures.memoire.setting') }}</span>
-                        <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('factures.memoire.setting_hint') }}</span>
-                    </span>
-                </label>
-                <div class="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
-                    <label class="flex items-start gap-3">
-                        <input type="checkbox" wire:model="form.avis_automatique" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
-                        <span>
-                            <span class="block font-semibold text-ink dark:text-white">{{ __('centre.fields.avis_automatique') }}</span>
-                            <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('centre.hints.avis_automatique') }}</span>
-                        </span>
-                    </label>
-                    <x-ui.field class="mt-3" :label="__('centre.fields.avis_jours_avant')" for="form.avis_jours_avant" :hint="__('centre.hints.avis_jours_avant')">
-                        <x-ui.input id="form.avis_jours_avant" type="number" min="1" max="28" wire:model="form.avis_jours_avant" :suffix="__('centre.days')" />
-                    </x-ui.field>
-                </div>
-            </x-ui.card>
-
-            {{-- Annulation des réservations --}}
-            <x-ui.card :title="__('annulations.rules_title')" :description="__('annulations.rules_text')">
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <x-ui.field :label="__('centre.fields.annulation_salle_heures')" for="form.annulation_salle_heures" :hint="__('centre.hints.annulation_salle_heures')">
-                        <x-ui.input id="form.annulation_salle_heures" type="number" min="0" max="720" wire:model="form.annulation_salle_heures" suffix="h" />
-                    </x-ui.field>
-                    <x-ui.field :label="__('centre.fields.annulation_salle_taux')" for="form.annulation_salle_taux" :hint="__('centre.hints.annulation_salle_taux')">
-                        <x-ui.input id="form.annulation_salle_taux" type="number" min="0" max="100" wire:model="form.annulation_salle_taux" suffix="%" />
-                    </x-ui.field>
-                    <x-ui.field :label="__('centre.fields.annulation_bureau_jours')" for="form.annulation_bureau_jours" :hint="__('centre.hints.annulation_bureau_jours')">
-                        <x-ui.input id="form.annulation_bureau_jours" type="number" min="0" max="365" wire:model="form.annulation_bureau_jours" :suffix="__('centre.days')" />
-                    </x-ui.field>
-                    <x-ui.field :label="__('centre.fields.annulation_bureau_taux')" for="form.annulation_bureau_taux" :hint="__('centre.hints.annulation_bureau_taux')">
-                        <x-ui.input id="form.annulation_bureau_taux" type="number" min="0" max="100" wire:model="form.annulation_bureau_taux" suffix="%" />
-                    </x-ui.field>
-                </div>
-            </x-ui.card>
-
-            {{-- Retenue à la source --}}
-            <x-ui.card :title="__('centre.retenues_title')" :description="__('centre.retenues_text')">
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <x-ui.field :label="__('centre.fields.retenues_ttc')" for="form.retenues_ttc" error="form.retenues_ttc" :hint="__('centre.hints.retenues')">
-                        <x-ui.input id="form.retenues_ttc" wire:model="form.retenues_ttc" suffix="%" />
-                    </x-ui.field>
-                    <x-ui.field :label="__('centre.fields.retenues_tva')" for="form.retenues_tva" error="form.retenues_tva" :hint="__('centre.hints.retenues')">
-                        <x-ui.input id="form.retenues_tva" wire:model="form.retenues_tva" suffix="%" />
-                    </x-ui.field>
-                </div>
-            </x-ui.card>
-
-            {{-- Trésorerie --}}
-            <x-ui.card :title="__('centre.tresorerie')">
-                <x-ui.field :label="__('centre.fields.cheque_retard_jours')" for="form.cheque_retard_jours" :hint="__('centre.hints.cheque_retard_jours')">
-                    <x-ui.input id="form.cheque_retard_jours" type="number" min="1" max="90" wire:model="form.cheque_retard_jours" :suffix="__('centre.days')" />
-                </x-ui.field>
-            </x-ui.card>
-
+            </div>
+            <div class="space-y-6">
             {{-- Signature du représentant (contrats signés électroniquement) --}}
             <x-ui.card :title="__('signatures.centre.title')" :description="__('signatures.centre.description')">
                 @if ($signatureCentre)
@@ -191,6 +120,195 @@
                 </div>
             </x-ui.card>
 
+            <div class="rounded-2xl bg-night-700 p-5 text-sm text-night-50 dark:bg-night-800">
+                <p class="flex items-center gap-2 font-semibold text-white"><x-heroicon-o-information-circle class="size-5" aria-hidden="true" />{{ __('centre.usage_title') }}</p>
+                <p class="mt-1.5 text-night-100/90">{{ __('centre.usage_text') }}</p>
+            </div>
+            </div>
+        </div>
+
+        <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'facturation'])>
+            <div class="space-y-6">
+            <x-ui.card :title="__('parametres.cards.facturation')" :description="__('parametres.cards.facturation_hint')">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-ui.field :label="__('parametres.fields.tva')" for="parametres.tva" error="parametres.tva" :hint="__('parametres.hints.tva')">
+                        <x-ui.input id="parametres.tva" wire:model="parametres.tva" inputmode="decimal" suffix="%" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.timbre')" for="parametres.timbre" error="parametres.timbre" :hint="__('parametres.hints.timbre')">
+                        <x-ui.input id="parametres.timbre" wire:model="parametres.timbre" inputmode="decimal" suffix="TND" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.echeance_jours')" for="parametres.echeance_jours" error="parametres.echeance_jours" :hint="__('parametres.hints.echeance_jours')">
+                        <x-ui.input id="parametres.echeance_jours" type="number" min="0" max="120" wire:model="parametres.echeance_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.devis_validite_jours')" for="parametres.devis_validite_jours" error="parametres.devis_validite_jours">
+                        <x-ui.input id="parametres.devis_validite_jours" type="number" min="1" max="365" wire:model="parametres.devis_validite_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.compte_client_prefixe')" for="parametres.compte_client_prefixe" error="parametres.compte_client_prefixe" :hint="__('parametres.hints.compte_client_prefixe')">
+                        <x-ui.input id="parametres.compte_client_prefixe" wire:model="parametres.compte_client_prefixe" inputmode="numeric" maxlength="6" class="font-mono" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+            </div>
+            <div class="space-y-6">
+            {{-- Modèle de facture --}}
+            <x-ui.card :title="__('centre.modele_facture')" :description="__('centre.modele_facture_hint')">
+                <fieldset class="space-y-3">
+                    <legend class="sr-only">{{ __('centre.modele_facture') }}</legend>
+                    @foreach (config('citywork.modeles_facture') as $modele)
+                        <label class="flex cursor-pointer items-center gap-4 rounded-xl border p-3 transition duration-150 has-[:checked]:border-primary-500 has-[:checked]:bg-primary-50/60 has-[:checked]:ring-2 has-[:checked]:ring-primary-500/20 dark:border-white/10 dark:has-[:checked]:bg-primary-400/10 {{ $form->modele_facture === $modele ? '' : 'border-slate-200 hover:border-slate-300' }}">
+                            <input type="radio" name="modele_facture" value="{{ $modele }}" wire:model.live="form.modele_facture" class="sr-only">
+                            @include('partials.invoice-thumb', ['modele' => $modele])
+                            <span class="min-w-0">
+                                <span class="block text-sm font-semibold text-ink dark:text-white">{{ __('centre.modeles.'.$modele.'.name') }}</span>
+                                <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('centre.modeles.'.$modele.'.description') }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </fieldset>
+                <label class="mt-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                    <input type="checkbox" wire:model="form.facturation_memoire" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                    <span>
+                        <span class="block font-semibold text-ink dark:text-white">{{ __('factures.memoire.setting') }}</span>
+                        <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('factures.memoire.setting_hint') }}</span>
+                    </span>
+                </label>
+            </x-ui.card>
+            </div>
+        </div>
+
+        <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'contrats'])>
+            <x-ui.card :title="__('parametres.cards.contrats')" :description="__('parametres.cards.contrats_hint')">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-ui.field :label="__('parametres.fields.alerte_renouvellement_jours')" for="parametres.alerte_renouvellement_jours" error="parametres.alerte_renouvellement_jours" :hint="__('parametres.hints.alerte_renouvellement_jours')">
+                        <x-ui.input id="parametres.alerte_renouvellement_jours" type="number" min="1" max="365" wire:model="parametres.alerte_renouvellement_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.preavis_mois')" for="parametres.preavis_mois" error="parametres.preavis_mois" :hint="__('parametres.hints.preavis_mois')">
+                        <x-ui.input id="parametres.preavis_mois" type="number" min="0" max="12" wire:model="parametres.preavis_mois" :suffix="__('parametres.months')" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.ville')" for="parametres.ville" error="parametres.ville" :hint="__('parametres.hints.ville')">
+                        <x-ui.input id="parametres.ville" wire:model="parametres.ville" maxlength="60" icon="map-pin" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+            <x-ui.card :title="__('parametres.cards.signature')" :description="__('parametres.cards.signature_hint')">
+                <div class="grid gap-5 sm:grid-cols-3">
+                    <x-ui.field :label="__('parametres.fields.signature_lien_jours')" for="parametres.signature_lien_jours" error="parametres.signature_lien_jours">
+                        <x-ui.input id="parametres.signature_lien_jours" type="number" min="1" max="90" wire:model="parametres.signature_lien_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.signature_code_minutes')" for="parametres.signature_code_minutes" error="parametres.signature_code_minutes">
+                        <x-ui.input id="parametres.signature_code_minutes" type="number" min="2" max="60" wire:model="parametres.signature_code_minutes" suffix="min" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.signature_code_tentatives')" for="parametres.signature_code_tentatives" error="parametres.signature_code_tentatives">
+                        <x-ui.input id="parametres.signature_code_tentatives" type="number" min="1" max="10" wire:model="parametres.signature_code_tentatives" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+        </div>
+
+        <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'reservations'])>
+            <x-ui.card :title="__('parametres.cards.salles')" :description="__('parametres.cards.salles_hint')">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-ui.field :label="__('parametres.fields.matin_debut')" for="parametres.matin_debut" error="parametres.matin_debut">
+                        <x-ui.input id="parametres.matin_debut" type="time" wire:model="parametres.matin_debut" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.matin_fin')" for="parametres.matin_fin" error="parametres.matin_fin">
+                        <x-ui.input id="parametres.matin_fin" type="time" wire:model="parametres.matin_fin" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.apres_midi_debut')" for="parametres.apres_midi_debut" error="parametres.apres_midi_debut">
+                        <x-ui.input id="parametres.apres_midi_debut" type="time" wire:model="parametres.apres_midi_debut" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.apres_midi_fin')" for="parametres.apres_midi_fin" error="parametres.apres_midi_fin">
+                        <x-ui.input id="parametres.apres_midi_fin" type="time" wire:model="parametres.apres_midi_fin" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.salles_horizon_jours')" for="parametres.salles_horizon_jours" error="parametres.salles_horizon_jours" :hint="__('parametres.hints.salles_horizon_jours')">
+                        <x-ui.input id="parametres.salles_horizon_jours" type="number" min="7" max="730" wire:model="parametres.salles_horizon_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.salles_periode_max_jours')" for="parametres.salles_periode_max_jours" error="parametres.salles_periode_max_jours" :hint="__('parametres.hints.salles_periode_max_jours')">
+                        <x-ui.input id="parametres.salles_periode_max_jours" type="number" min="1" max="366" wire:model="parametres.salles_periode_max_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+            {{-- Annulation des réservations --}}
+            <x-ui.card :title="__('annulations.rules_title')" :description="__('annulations.rules_text')">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-ui.field :label="__('centre.fields.annulation_salle_heures')" for="form.annulation_salle_heures" :hint="__('centre.hints.annulation_salle_heures')">
+                        <x-ui.input id="form.annulation_salle_heures" type="number" min="0" max="720" wire:model="form.annulation_salle_heures" suffix="h" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.annulation_salle_taux')" for="form.annulation_salle_taux" :hint="__('centre.hints.annulation_salle_taux')">
+                        <x-ui.input id="form.annulation_salle_taux" type="number" min="0" max="100" wire:model="form.annulation_salle_taux" suffix="%" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.annulation_bureau_jours')" for="form.annulation_bureau_jours" :hint="__('centre.hints.annulation_bureau_jours')">
+                        <x-ui.input id="form.annulation_bureau_jours" type="number" min="0" max="365" wire:model="form.annulation_bureau_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.annulation_bureau_taux')" for="form.annulation_bureau_taux" :hint="__('centre.hints.annulation_bureau_taux')">
+                        <x-ui.input id="form.annulation_bureau_taux" type="number" min="0" max="100" wire:model="form.annulation_bureau_taux" suffix="%" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+        </div>
+
+        <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'relances'])>
+            <x-ui.card :title="__('parametres.cards.avis')" :description="__('parametres.cards.avis_hint')">
+                <div class="space-y-4">
+                <div class="rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                    <label class="flex items-start gap-3">
+                        <input type="checkbox" wire:model="form.avis_automatique" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                        <span>
+                            <span class="block font-semibold text-ink dark:text-white">{{ __('centre.fields.avis_automatique') }}</span>
+                            <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('centre.hints.avis_automatique') }}</span>
+                        </span>
+                    </label>
+                    <x-ui.field class="mt-3" :label="__('centre.fields.avis_jours_avant')" for="form.avis_jours_avant" :hint="__('centre.hints.avis_jours_avant')">
+                        <x-ui.input id="form.avis_jours_avant" type="number" min="1" max="28" wire:model="form.avis_jours_avant" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                </div>
+                    <div class="sm:max-w-[50%]">
+                    <x-ui.field :label="__('parametres.fields.avis_heure')" for="parametres.avis_heure" error="parametres.avis_heure" :hint="__('parametres.hints.avis_heure')">
+                        <x-ui.input id="parametres.avis_heure" type="time" wire:model="parametres.avis_heure" />
+                    </x-ui.field>
+                    </div>
+                </div>
+            </x-ui.card>
+            <x-ui.card :title="__('parametres.cards.relances')" :description="__('parametres.cards.relances_hint')">
+                <label class="mb-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                    <input type="checkbox" wire:model="parametres.relances_automatique" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                    <span>
+                        <span class="block font-semibold text-ink dark:text-white">{{ __('parametres.fields.relances_automatique') }}</span>
+                        <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('parametres.hints.relances_automatique') }}</span>
+                    </span>
+                </label>
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-ui.field :label="__('parametres.fields.relances_intervalle_jours')" for="parametres.relances_intervalle_jours" error="parametres.relances_intervalle_jours" :hint="__('parametres.hints.relances_intervalle_jours')">
+                        <x-ui.input id="parametres.relances_intervalle_jours" type="number" min="1" max="60" wire:model="parametres.relances_intervalle_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.relances_heure')" for="parametres.relances_heure" error="parametres.relances_heure">
+                        <x-ui.input id="parametres.relances_heure" type="time" wire:model="parametres.relances_heure" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+        </div>
+
+        <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'tresorerie'])>
+            {{-- Trésorerie --}}
+            <x-ui.card :title="__('centre.tresorerie')">
+                <x-ui.field :label="__('centre.fields.cheque_retard_jours')" for="form.cheque_retard_jours" :hint="__('centre.hints.cheque_retard_jours')">
+                    <x-ui.input id="form.cheque_retard_jours" type="number" min="1" max="90" wire:model="form.cheque_retard_jours" :suffix="__('centre.days')" />
+                </x-ui.field>
+            </x-ui.card>
+            {{-- Retenue à la source --}}
+            <x-ui.card :title="__('centre.retenues_title')" :description="__('centre.retenues_text')">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-ui.field :label="__('centre.fields.retenues_ttc')" for="form.retenues_ttc" error="form.retenues_ttc" :hint="__('centre.hints.retenues')">
+                        <x-ui.input id="form.retenues_ttc" wire:model="form.retenues_ttc" suffix="%" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('centre.fields.retenues_tva')" for="form.retenues_tva" error="form.retenues_tva" :hint="__('centre.hints.retenues')">
+                        <x-ui.input id="form.retenues_tva" wire:model="form.retenues_tva" suffix="%" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+        </div>
+
+        <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'messagerie'])>
             {{-- Envoi des e-mails --}}
             <x-ui.card :title="__('messagerie.title')" :description="__('messagerie.description')">
                 <dl class="space-y-2 text-sm">
@@ -211,13 +329,19 @@
                     <x-ui.button type="button" variant="secondary" class="w-full" icon="paper-airplane" wire:click="envoyerTest" loading="envoyerTest">{{ __('messagerie.send_test') }}</x-ui.button>
                 </div>
             </x-ui.card>
+            <x-ui.card :title="__('parametres.cards.elfatoora')" :description="__('parametres.cards.elfatoora_hint')">
+                <dl class="space-y-2 text-sm">
+                    <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('parametres.elfatoora.etat') }}</dt><dd class="font-medium">{{ $elfatoora['actif'] ? __('parametres.elfatoora.actif') : __('parametres.elfatoora.inactif') }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('parametres.elfatoora.mode') }}</dt><dd class="font-medium">{{ __('parametres.elfatoora.modes.'.$elfatoora['mode']) }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('parametres.elfatoora.identifiants') }}</dt><dd class="font-medium">{{ $elfatoora['identifiants'] ? __('parametres.elfatoora.renseignes') : __('parametres.elfatoora.absents') }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('parametres.elfatoora.certificat') }}</dt><dd class="font-medium">{{ $elfatoora['certificat'] ? __('parametres.elfatoora.renseignes') : __('parametres.elfatoora.absents') }}</dd></div>
+                </dl>
+                <p class="mt-3 text-xs text-ink-muted dark:text-slate-400">{{ __('parametres.env_hint') }}</p>
+            </x-ui.card>
+        </div>
 
-            <div class="rounded-2xl bg-night-700 p-5 text-sm text-night-50 dark:bg-night-800">
-                <p class="flex items-center gap-2 font-semibold text-white"><x-heroicon-o-information-circle class="size-5" aria-hidden="true" />{{ __('centre.usage_title') }}</p>
-                <p class="mt-1.5 text-night-100/90">{{ __('centre.usage_text') }}</p>
-            </div>
-
-            <x-ui.button type="submit" class="w-full" size="lg" icon="check" loading="save">{{ __('ui.save') }}</x-ui.button>
+        <div @class(['mt-6 flex justify-end', 'hidden' => $onglet === 'messagerie'])>
+            <x-ui.button type="submit" size="lg" icon="check" loading="save">{{ __('ui.save') }}</x-ui.button>
         </div>
     </form>
 </div>

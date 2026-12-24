@@ -21,6 +21,10 @@
         </x-slot:actions>
     </x-ui.page-header>
 
+    @if ($canEdit)
+        <x-parametres.onglets actif="comptabilite" />
+    @endif
+
     {{-- Période --}}
     <div class="card mb-6 flex flex-wrap items-end gap-4 p-4">
         <x-ui.field :label="__('tresorerie.from')" for="cpt-du" class="w-full sm:w-44">

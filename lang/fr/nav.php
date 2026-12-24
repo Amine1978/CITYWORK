@@ -25,6 +25,7 @@ return [
     'effets.index' => 'Chèques et traites',
     'retenues.index' => 'Retenues à la source',
     'rapprochement.index' => 'Rapprochement',
+    'parametres' => 'Paramètres',
     'centre.edit' => 'Fiche du centre',
     'charte.edit' => 'Logo et charte',
     'modeles.edit' => 'Modèles de documents',

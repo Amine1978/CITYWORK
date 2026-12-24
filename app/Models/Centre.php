@@ -18,6 +18,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property array<string, mixed>|null $comptabilite comptes, journaux, comptes_attente
  * @property string|null $signature_representant chemin de l'image (disque privé)
  * @property bool|null $avis_automatique envoi automatique des avis d'échéance (null : réglage par défaut)
+ * @property array<string, mixed>|null $parametres réglages qui remplacent config/citywork.php (voir Parametres)
  * @property array{ttc?: list<int>, tva?: list<int>}|null $retenues taux de retenue à la source proposés, en centièmes de %
  * @property array<string, int>|null $annulation règles d'annulation des réservations (null : réglage par défaut)
  * @property int|null $avis_jours_avant jours avant le mois où partent les avis (null : réglage par défaut)
@@ -31,7 +32,7 @@ class Centre extends Model
 
     protected $fillable = [
         'nom', 'representant_legal', 'matricule_fiscal', 'adresse', 'telephone', 'email',
-        'horaires', 'modele_facture', 'facturation_memoire', 'cheque_retard_jours', 'avis_automatique', 'avis_jours_avant', 'annulation', 'retenues', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite', 'signature_representant',
+        'horaires', 'modele_facture', 'facturation_memoire', 'cheque_retard_jours', 'avis_automatique', 'avis_jours_avant', 'annulation', 'retenues', 'infos', 'logo', 'logo_sombre', 'charte', 'comptabilite', 'signature_representant', 'parametres',
     ];
 
     protected $attributes = [
@@ -50,6 +51,7 @@ class Centre extends Model
             'avis_jours_avant' => 'integer',
             'annulation' => 'array',
             'retenues' => 'array',
+            'parametres' => 'array',
             'facturation_memoire' => 'boolean',
         ];
     }

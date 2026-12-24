@@ -3,24 +3,59 @@
 namespace App\Livewire\Centre;
 
 use App\Livewire\Forms\CentreForm;
+use App\Livewire\Forms\ParametresForm;
 use App\Models\Centre;
 use App\Services\Messagerie;
 use App\Support\ImageSignature;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
-#[Title('Fiche du centre')]
+/**
+ * Page Paramètres : un formulaire unique réparti en onglets (centre, facturation, contrats,
+ * réservations, relances, trésorerie, e-mail), plus les liens vers la charte, les modèles
+ * de documents et le plan comptable.
+ */
+#[Title('Paramètres')]
 class EditCentre extends Component
 {
     use WithFileUploads;
 
+    /** Onglets de la page, avec leur icône. */
+    public const ONGLETS = [
+        'centre' => 'building-storefront',
+        'facturation' => 'document-currency-euro',
+        'contrats' => 'document-check',
+        'reservations' => 'calendar-days',
+        'relances' => 'bell-alert',
+        'tresorerie' => 'banknotes',
+        'messagerie' => 'envelope',
+    ];
+
+    /** Champs de chaque onglet (pour signaler un onglet en erreur). */
+    private const CHAMPS = [
+        'centre' => ['form.nom', 'form.representant_legal', 'form.matricule_fiscal', 'form.adresse', 'form.telephone', 'form.email', 'form.horaires', 'form.infos', 'form.filiales', 'signature'],
+        'facturation' => ['form.modele_facture', 'form.facturation_memoire', 'parametres.tva', 'parametres.timbre', 'parametres.echeance_jours', 'parametres.devis_validite_jours', 'parametres.compte_client_prefixe'],
+        'contrats' => ['parametres.alerte_renouvellement_jours', 'parametres.preavis_mois', 'parametres.ville', 'parametres.signature'],
+        'reservations' => ['form.annulation', 'parametres.matin', 'parametres.apres_midi', 'parametres.salles'],
+        'relances' => ['form.avis', 'parametres.avis_heure', 'parametres.relances'],
+        'tresorerie' => ['form.cheque_retard_jours', 'form.retenues'],
+        'messagerie' => ['testDestinataire'],
+    ];
+
+    #[Url(except: 'centre')]
+    public string $onglet = 'centre';
+
     public CentreForm $form;
+
+    public ParametresForm $parametres;
 
     /** Signature du représentant tracée (data URI PNG), envoyée par le pavé de signature. */
     public string $signatureTracee = '';
@@ -35,6 +70,10 @@ class EditCentre extends Component
         $centre = Centre::current()->load('filiales');
         $this->authorize('update', $centre);
         $this->form->fill($centre);
+        $this->parametres->charger();
+        if (! array_key_exists($this->onglet, self::ONGLETS)) {
+            $this->onglet = 'centre';
+        }
         $this->testDestinataire = (string) auth()->user()?->email;
     }
 
@@ -96,10 +135,54 @@ class EditCentre extends Component
         $centre = Centre::current();
         $this->authorize('update', $centre);
 
-        $this->form->save($centre);
+        try {
+            $this->parametres->validate();
+            $this->form->save($centre);
+        } catch (ValidationException $e) {
+            $this->allerALErreur(array_keys($e->errors()));
+
+            throw $e;
+        }
+        $this->parametres->save($centre);
         $this->form->fill($centre->refresh()->load('filiales'));
+        $this->parametres->charger();
 
         $this->dispatch('toast', type: 'success', title: __('centre.saved_title'), message: __('centre.saved_text'));
+    }
+
+    /**
+     * Onglets qui contiennent une erreur de saisie.
+     *
+     * @param  list<string>  $cles
+     * @return list<string>
+     */
+    public static function ongletsEnErreur(array $cles): array
+    {
+        $onglets = [];
+        foreach (self::CHAMPS as $onglet => $prefixes) {
+            foreach ($cles as $cle) {
+                foreach ($prefixes as $prefixe) {
+                    if (str_starts_with($cle, $prefixe)) {
+                        $onglets[] = $onglet;
+
+                        continue 3;
+                    }
+                }
+            }
+        }
+
+        return $onglets;
+    }
+
+    /**
+     * @param  list<string>  $cles
+     */
+    private function allerALErreur(array $cles): void
+    {
+        $onglets = self::ongletsEnErreur($cles);
+        if ($onglets !== [] && ! in_array($this->onglet, $onglets, true)) {
+            $this->onglet = $onglets[0];
+        }
     }
 
     /**
@@ -154,7 +237,14 @@ class EditCentre extends Component
         $chemin = Centre::current()->signature_representant;
 
         return view('livewire.centre.edit-centre', [
+            'ongletsEnErreur' => self::ongletsEnErreur($this->getErrorBag()->keys()),
             'mail' => app(Messagerie::class)->configuration(),
+            'elfatoora' => [
+                'actif' => (bool) config('citywork.elfatoora.actif'),
+                'mode' => in_array(config('citywork.elfatoora.mode'), ['simulation', 'test', 'production'], true) ? (string) config('citywork.elfatoora.mode') : 'simulation',
+                'identifiants' => filled(config('citywork.elfatoora.login')) && filled(config('citywork.elfatoora.password')),
+                'certificat' => filled(config('citywork.elfatoora.certificat')),
+            ],
             'signatureCentre' => $chemin && Storage::disk('local')->exists($chemin) ? ImageSignature::dataUri((string) Storage::disk('local')->get($chemin)) : null,
         ]);
     }

@@ -1,6 +1,8 @@
 <div>
     <x-ui.page-header :title="__('charte.title')" :description="__('charte.description')" icon="swatch" />
 
+    <x-parametres.onglets actif="charte" />
+
     <div class="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div class="space-y-6">
             {{-- Logo --}}

@@ -49,9 +49,11 @@ final class Navigation
                 ['comptabilite.export', 'calculator', Permission::ComptabiliteExporter, 'comptabilite.*'],
             ],
             'administration' => [
-                ['centre.edit', 'building-storefront', Permission::ParametresGerer, 'centre.*'],
-                ['charte.edit', 'swatch', Permission::CharteGerer, 'charte.*'],
-                ['modeles.edit', 'document-text', Permission::ModelesGerer, 'modeles.*'],
+                // Une seule entrée « Paramètres » (onglets : centre, facturation… charte, modèles) ;
+                // la charte et les modèles n'apparaissent seuls que sans le droit Paramètres.
+                ['parametres', 'cog-6-tooth', Permission::ParametresGerer, 'parametres|centre.*|charte.*|modeles.*'],
+                ['charte.edit', 'swatch', Permission::CharteGerer, 'charte.*', Permission::ParametresGerer],
+                ['modeles.edit', 'document-text', Permission::ModelesGerer, 'modeles.*', Permission::ParametresGerer],
                 ['users.index', 'user-group', Permission::UtilisateursGerer, 'users.*'],
                 ['audit.index', 'finger-print', Permission::AuditVoir, 'audit.*'],
             ],
@@ -60,13 +62,15 @@ final class Navigation
         $menu = [];
         foreach ($sections as $section => $entries) {
             $items = [];
-            foreach ($entries as [$route, $icon, $permission, $active]) {
-                if (Route::has($route) && $user->can($permission->value)) {
+            foreach ($entries as $entry) {
+                [$route, $icon, $permission, $active] = $entry;
+                $saufSi = $entry[4] ?? null;
+                if (Route::has($route) && $user->can($permission->value) && ! ($saufSi !== null && $user->can($saufSi->value))) {
                     $items[] = [
                         'label' => __('nav.'.$route),
                         'route' => $route,
                         'icon' => $icon,
-                        'active' => $active,
+                        'active' => explode('|', $active),
                     ];
                 }
             }

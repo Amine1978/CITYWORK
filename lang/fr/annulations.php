@@ -20,7 +20,7 @@ return [
     'with_fees' => 'Avec frais',
     'without_fees' => 'Sans frais (offerts)',
     'fees_amount' => 'Montant des frais HT',
-    'fees_hint' => 'Ajoutés aux consommations du client : facturés avec la prochaine pièce d’abonnement ou seuls (page Services). TVA 19 % en plus.',
+    'fees_hint' => 'Ajoutés aux consommations du client : facturés avec la prochaine pièce d’abonnement ou seuls (page Services). TVA en plus.',
     'pieces_warning' => 'Déjà facturée : :pieces sera annulée (avoir, ou annulation du mémoire de règlement).',
     'contract_warning' => 'Cette réservation est celle du contrat :formule : le contrat, qui n’a pas commencé, est annulé avec elle et ne sera pas facturé.',
     'confirm' => 'Confirmer l’annulation',

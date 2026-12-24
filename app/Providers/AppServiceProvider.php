@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Listeners\RecordLogin;
 use App\Support\Money;
+use App\Support\Parametres;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -26,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Paramètres réglés dans l'interface : ils remplacent config/citywork.php.
+        Parametres::appliquer();
+        Queue::before(fn () => Parametres::appliquer());
+
         // Dates immuables, en français.
         Date::use(CarbonImmutable::class);
         CarbonImmutable::setLocale('fr');

@@ -40,11 +40,12 @@ it('refuse un compte sans rôle', function () {
 it('n’affiche dans le menu que les pages autorisées', function () {
     $this->actingAs(userWithRole(Role::Accueil))->get(route('dashboard'))
         ->assertSee('Tableau de bord')
-        ->assertDontSee('Fiche du centre')
+        ->assertDontSee(route('parametres'))
         ->assertDontSee('Utilisateurs');
 
     $this->actingAs(userWithRole(Role::Admin))->get(route('dashboard'))
-        ->assertSee('Fiche du centre')
+        ->assertSee(route('parametres'))
+        ->assertDontSee(route('charte.edit')) // regroupée dans Paramètres
         ->assertSee('Utilisateurs');
 });
 

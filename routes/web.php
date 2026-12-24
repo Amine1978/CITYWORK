@@ -191,6 +191,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->middleware('permission:'.Permission::ModelesGerer->value)
             ->name('modeles.edit');
 
+        Route::get('/parametres', EditCentre::class)
+            ->middleware('permission:'.Permission::ParametresGerer->value)
+            ->name('parametres');
         Route::get('/parametres/centre', EditCentre::class)
             ->middleware('permission:'.Permission::ParametresGerer->value)
             ->name('centre.edit');

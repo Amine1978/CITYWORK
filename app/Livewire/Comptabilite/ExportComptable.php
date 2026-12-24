@@ -62,6 +62,10 @@ class ExportComptable extends Component
         $this->du = $this->dateValide($this->du) ?? $mois->startOfMonth()->toDateString();
         $this->au = $this->dateValide($this->au) ?? $mois->endOfMonth()->toDateString();
         $this->remplirReglages($plan);
+        // Depuis l'onglet « Plan comptable » des Paramètres : ouvre directement les réglages.
+        if (request()->boolean('reglages') && auth()->user()?->can('update', Centre::current())) {
+            $this->showReglages = true;
+        }
     }
 
     public function updating(string $property): void

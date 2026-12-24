@@ -48,7 +48,7 @@ final class FormatsComptables
         $lignes = [implode("\t", self::FEC_COLONNES)];
 
         foreach ($this->numerotees($ecritures) as [$num, $e]) {
-            $client = str_starts_with($e['compte'], '411');
+            $client = str_starts_with($e['compte'], (string) config('citywork.compte_client_prefixe'));
             $compte = $client && $collectif !== '' ? $collectif : $e['compte'];
             $lignes[] = implode("\t", array_map(fn ($v) => $this->nettoyer((string) $v), [
                 $e['journal'],

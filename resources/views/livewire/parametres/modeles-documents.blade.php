@@ -6,6 +6,8 @@
 <div>
     <x-ui.page-header :title="__('modeles.title')" :description="__('modeles.description')" icon="document-text" />
 
+    <x-parametres.onglets actif="modeles" />
+
     <p class="mb-5 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">
         <x-heroicon-o-scale class="mt-0.5 size-5 shrink-0" aria-hidden="true" />{{ __('modeles.legal') }}
     </p>

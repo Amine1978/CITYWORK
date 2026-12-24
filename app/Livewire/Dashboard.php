@@ -104,7 +104,7 @@ class Dashboard extends Component
                 'done' => filled($centre->adresse) && filled($centre->matricule_fiscal),
                 'label' => __('dashboard.steps.centre'),
                 'hint' => __('dashboard.steps.centre_hint'),
-                'route' => $user->can(Permission::ParametresGerer->value) ? route('centre.edit') : null,
+                'route' => $user->can(Permission::ParametresGerer->value) ? route('parametres') : null,
             ],
             [
                 'done' => User::query()->count() > 1,

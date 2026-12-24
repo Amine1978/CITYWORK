@@ -819,3 +819,12 @@ Mise en œuvre :
 - **Renouvellement en cours de mois** : la pièce du mois (toujours une seule par client et par mois) porte une ligne par contrat, chacune au prorata et à son prix (ancien prix, puis nouveau prix majoré). Contrats annulés exclus ; un chevauchement éventuel n'est jamais facturé deux fois. L'avis d'échéance reprend les mêmes lignes (colonne `lignes`, JSON) ; l'aperçu de la facturation à l'avance aussi.
 - Les pièces déjà émises restent inchangées (immuables) ; seule une nouvelle pièce, ou un avoir suivi d'une nouvelle facture, porte la nouvelle mention.
 
+## Après la phase 6 — Rubrique Paramètres (24/12/2026)
+
+- **Une page à onglets** (`/parametres`, ancienne « Fiche du centre » toujours servie à `/parametres/centre`) : Centre, Facturation, Contrats, Réservations, Avis et relances, Trésorerie, E-mail et El Fatoora ; la Charte, les Modèles de documents et le Plan comptable (réglages de l'export comptable, ouverts par `?reglages=1`) partagent la même barre d'onglets. Un seul formulaire, un seul « Enregistrer » ; l'onglet contenant une erreur est signalé et ouvert.
+- **Menu** : une entrée « Paramètres » remplace Fiche du centre, Charte et Modèles ; la charte et les modèles restent dans le menu pour un utilisateur qui a ces droits sans le droit Paramètres.
+- **Nouveaux réglages** (auparavant figés dans `config/citywork.php`) : TVA, timbre, délai de paiement, validité des devis, série des comptes clients, alerte de renouvellement, préavis, ville, signature électronique (lien, code, essais), horaires des salles, horizon et durée maximale, heure des avis, relances (automatique, intervalle, heure).
+- **Mécanisme** : `centre.parametres` (JSON) ; `Parametres::appliquer()` remplace les clés de configuration au démarrage (requêtes, commandes, tâches planifiées) et avant chaque tâche en file d'attente ; sans valeur enregistrée, la configuration s'applique. Le reste du code lit toujours `config('citywork.…')`.
+- **Effet** : seulement sur les pièces et calculs à venir (une pièce garde son taux de TVA et son timbre). Changer la série des comptes clients ne renumérote pas les comptes existants. L'export Sage utilise désormais la série réglée (au lieu de « 411 » en dur).
+- **Hors interface** : identifiants SMTP, TTN et certificat (secrets dans `.env`), affichés seulement sous forme d'état.
+

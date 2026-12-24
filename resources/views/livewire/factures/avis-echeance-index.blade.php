@@ -16,7 +16,7 @@
             <span>{{ __('avis.auto_off') }}</span>
         @endif
         @can(\App\Enums\Permission::ParametresGerer->value)
-            <a href="{{ route('centre.edit') }}" wire:navigate class="font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ __('avis.auto_settings') }}</a>
+            <a href="{{ route('parametres', ['onglet' => 'relances']) }}" wire:navigate class="font-semibold text-primary-700 hover:underline dark:text-primary-300">{{ __('avis.auto_settings') }}</a>
         @endcan
     </p>
 
