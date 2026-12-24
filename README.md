@@ -194,6 +194,18 @@ Réglé dans **Fiche du centre → Modèle de facture → Mémoire de règlement
 
 Les formules peuvent inclure des demi-journées de salle par mois, déduites automatiquement. Les clients réservent un jour ou une période, et annulent (jusqu'à 24 h avant chaque jour), depuis l'onglet **Salles** du portail. Les horaires et le délai se règlent dans `config/citywork.php` (`salles`).
 
+## Résiliation et dépôt de garantie
+
+- **Dépôt de garantie** : chaque formule indique un nombre de mois de caution (« Dépôt de garantie (mois) », 2 pour les bureaux privés dans la démo). À la création du contrat, la caution demandée vaut ce nombre de mois × le prix mensuel HT. Le montant reste modifiable sur la fiche du client (carte **Dépôt de garantie**). Il s'encaisse en une ou plusieurs fois (espèces, chèque, virement, carte) et suit le contrat renouvelé. La liste se trouve dans **Trésorerie → Dépôts de garantie** (à encaisser, détenus, à restituer, soldés).
+- **Résilier** (fiche client ou liste des contrats) : la date de sortie proposée est la demande + le préavis (réglage **Paramètres → Contrats**), et elle reste modifiable. Une fenêtre montre les effets sur la facturation avant de confirmer :
+  - le contrat prend fin à la sortie et le bureau est libéré ;
+  - le dernier mois est facturé au prorata ;
+  - une pièce non réglée qui dépasse la sortie est annulée (avoir ou mémoire annulé), puis les mois jusqu'à la sortie sont refacturés ;
+  - une facture déjà réglée reçoit un **avoir partiel** pour la période après la sortie. Le trop-perçu est rendu au solde de la caution.
+- **Solder et restituer** (une fois la sortie passée) : la caution règle d'abord les factures impayées, avec un règlement « Dépôt de garantie ». Elle règle ensuite les frais de remise en état, facturés comme un service. Le reste et les trop-perçus sont remboursés au client. Un **reçu de restitution** en PDF est produit.
+- **Portail** : le client demande la résiliation à une date qui respecte le préavis. Le centre valide la demande (et la résiliation se fait) ou la refuse avec un motif visible par le client. Le client voit aussi l'état de sa caution.
+- **Comptabilité** : la caution reçue est au crédit du compte 165 (Dépôts et cautionnements reçus) et le remboursement au débit. Une imputation sur facture passe en OD (165 → 411).
+
 ## Signature électronique des contrats
 
 **Contrats → menu Documents → Envoyer pour signature** (aussi depuis la fiche client).

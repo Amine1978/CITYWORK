@@ -41,6 +41,7 @@ return [
         'cheques' => 'Chèques à encaisser',
         'effets' => 'Effets à recevoir (traites)',
         'retenues' => 'État, retenues à la source',
+        'cautions' => 'Dépôts et cautionnements reçus',
     ],
     'journals' => [
         'ventes' => 'Ventes',
@@ -86,6 +87,9 @@ return [
         'solde' => 'Solde',
     ],
     'labels' => [
+        'depot_encaissement' => 'Dépôt de garantie reçu – :client',
+        'depot_remboursement' => 'Dépôt de garantie remboursé – :client',
+        'depot_trop_percu' => 'Trop-perçu remboursé – :client',
         'facture' => 'Facture :numero – :client',
         'avoir' => 'Avoir :numero (facture :facture) – :client',
         'reglement' => 'Règlement :mode:detail – :facture – :client',

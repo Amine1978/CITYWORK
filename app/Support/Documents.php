@@ -59,7 +59,9 @@ final class Documents
         if ($facture->statut->estOuverte()) {
             $notes[] = __('factures.doc.payment_terms', ['date' => Fmt::date($facture->echeance)]);
         }
-        if ($facture->avoir) {
+        if ($facture->avoir?->partiel) {
+            $notes[] = __('factures.partial_credit', ['numero' => $facture->avoir->numero, 'montant' => $facture->avoir->net->format(), 'date' => Fmt::date($facture->avoir->date)]);
+        } elseif ($facture->avoir) {
             $notes[] = __('factures.cancelled_by', ['numero' => $facture->avoir->numero, 'date' => Fmt::date($facture->avoir->date)]);
         }
 
@@ -123,7 +125,9 @@ final class Documents
     public static function avoir(Avoir $avoir, ?ModeleFacture $modele = null): array
     {
         $facture = $avoir->facture;
-        $designation = __('factures.credit_note_for', ['numero' => $facture->numero, 'date' => Fmt::date($facture->date)]);
+        $designation = $avoir->partiel && $avoir->designation
+            ? $avoir->designation
+            : __('factures.credit_note_for', ['numero' => $facture->numero, 'date' => Fmt::date($facture->date)]);
 
         return [
             'kind' => 'avoir',

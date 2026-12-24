@@ -85,7 +85,7 @@ class RelanceIndex extends Component
     #[Computed]
     public function stats(): array
     {
-        $retard = Facture::query()->enRetard()->selectRaw('count(*) as n, coalesce(sum(net - montant_regle), 0) as reste')->toBase()->first();
+        $retard = Facture::query()->enRetard()->selectRaw('count(*) as n, coalesce(sum(net - montant_regle - montant_credite), 0) as reste')->toBase()->first();
         $envoyees = fn ($q) => $q->where('statut', '!=', StatutRelance::Echec->value);
 
         return [

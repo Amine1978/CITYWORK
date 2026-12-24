@@ -46,7 +46,8 @@ return [
         'a_renouveler' => 'À renouveler (30 j)',
         'expires' => 'Expirés',
         'a_venir' => 'À venir',
-        'historique' => 'Renouvelés (historique)',
+        'resiliations' => 'Résiliations demandées',
+        'historique' => 'Historique (renouvelés, résiliés)',
         'tous' => 'Tous les contrats',
     ],
     'etats' => [
@@ -56,6 +57,7 @@ return [
         'expire' => '{1} Expiré depuis 1 j|[2,*] Expiré depuis :count j',
         'renouvele' => 'Renouvelé',
         'annule' => 'Annulé',
+        'resilie' => 'Résilié (sortie le :date)',
     ],
     'empty_title' => 'Aucun contrat dans cette vue',
     'empty_text' => 'Changez de vue ou de filtre.',

@@ -45,6 +45,7 @@ final class Navigation
                 ['journal.index', 'banknotes', Permission::JournauxVoir, 'journal.*'],
                 ['effets.index', 'credit-card', Permission::JournauxVoir, 'effets.*'],
                 ['retenues.index', 'receipt-percent', Permission::JournauxVoir, 'retenues.*'],
+                ['depots.index', 'shield-check', Permission::JournauxVoir, 'depots.*'],
                 ['rapprochement.index', 'arrows-right-left', Permission::RapprochementGerer, 'rapprochement.*'],
                 ['comptabilite.export', 'calculator', Permission::ComptabiliteExporter, 'comptabilite.*'],
             ],

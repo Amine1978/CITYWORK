@@ -10,6 +10,7 @@ enum ModeReglement: string
     case Carte = 'carte';
     case Traite = 'traite';
     case RetenueSource = 'retenue';
+    case Caution = 'caution';
     case Autre = 'autre';
 
     public function label(): string
@@ -26,6 +27,7 @@ enum ModeReglement: string
             self::Carte => 'credit-card',
             self::Traite => 'document-text',
             self::RetenueSource => 'receipt-percent',
+            self::Caution => 'shield-check',
             self::Autre => 'ellipsis-horizontal-circle',
         };
     }
@@ -43,6 +45,25 @@ enum ModeReglement: string
     public function estRetenue(): bool
     {
         return $this === self::RetenueSource;
+    }
+
+    /**
+     * Dépôt de garantie imputé sur une facture : créé seulement au solde de la caution,
+     * jamais saisi à la main.
+     */
+    public function estCaution(): bool
+    {
+        return $this === self::Caution;
+    }
+
+    /**
+     * Modes proposés à la saisie d'un règlement.
+     *
+     * @return list<self>
+     */
+    public static function saisissables(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $m) => $m !== self::Caution));
     }
 
     public function exigeEcheance(): bool

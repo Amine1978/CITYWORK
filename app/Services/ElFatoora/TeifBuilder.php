@@ -63,7 +63,10 @@ class TeifBuilder
             'centre' => $facture->centre_snapshot,
             'client' => $facture->client_snapshot,
             'fiche' => $facture->client,
-            'lignes' => $facture->lignes->all(),
+            // Avoir partiel (résiliation) : une ligne pour le montant crédité.
+            'lignes' => $avoir->partiel
+                ? [new FactureLigne(['position' => 1, 'designation' => (string) $avoir->designation, 'quantite' => 1, 'unite' => null, 'prix_unitaire' => $avoir->total_ht, 'montant' => $avoir->total_ht])]
+                : $facture->lignes->all(),
             'taux' => $avoir->taux_tva,
             'ht' => $avoir->total_ht, 'tva' => $avoir->tva, 'timbre' => $avoir->timbre, 'net' => $avoir->net,
         ]);

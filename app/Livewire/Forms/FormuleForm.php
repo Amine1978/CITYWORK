@@ -27,6 +27,8 @@ class FormuleForm extends Form
 
     public string $demi_journees_incluses = '0';
 
+    public string $caution_mois = '0';
+
     public string $description = '';
 
     public function edit(Formule $formule): void
@@ -38,6 +40,7 @@ class FormuleForm extends Form
         $this->majoration = Percent::toInput($formule->majoration);
         $this->reserve_bureau = $formule->reserve_bureau;
         $this->demi_journees_incluses = (string) $formule->demi_journees_incluses;
+        $this->caution_mois = (string) $formule->caution_mois;
         $this->description = (string) $formule->description;
         $this->resetErrorBag();
     }
@@ -71,6 +74,7 @@ class FormuleForm extends Form
             'majoration' => Percent::parse($this->majoration === '' ? '0' : $this->majoration),
             'reserve_bureau' => $this->reserve_bureau,
             'demi_journees_incluses' => (int) ($this->demi_journees_incluses === '' ? 0 : $this->demi_journees_incluses),
+            'caution_mois' => (int) ($this->caution_mois === '' ? 0 : $this->caution_mois),
             'description' => filled($this->description) ? trim($this->description) : null,
         ];
     }
@@ -87,6 +91,7 @@ class FormuleForm extends Form
             'majoration' => ['nullable', new Percentage(10000)],
             'reserve_bureau' => ['boolean'],
             'demi_journees_incluses' => ['nullable', 'integer', 'min:0', 'max:60'],
+            'caution_mois' => ['nullable', 'integer', 'min:0', 'max:12'],
             'description' => ['nullable', 'string', 'max:255'],
         ];
     }

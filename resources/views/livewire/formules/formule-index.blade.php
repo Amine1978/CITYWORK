@@ -132,9 +132,14 @@
 
             <x-ui.checkbox id="form.reserve_bureau" wire:model="form.reserve_bureau" :label="__('formules.labels.reserve_bureau')" :description="__('formules.reserve_bureau_hint')" />
 
-            <x-ui.field :label="__('formules.labels.demi_journees_incluses')" for="form.demi_journees_incluses" :hint="__('formules.demi_journees_hint')" error="form.demi_journees_incluses" class="sm:w-1/2">
-                <x-ui.input id="form.demi_journees_incluses" type="number" min="0" max="60" wire:model="form.demi_journees_incluses" />
-            </x-ui.field>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <x-ui.field :label="__('formules.labels.demi_journees_incluses')" for="form.demi_journees_incluses" :hint="__('formules.demi_journees_hint')" error="form.demi_journees_incluses">
+                    <x-ui.input id="form.demi_journees_incluses" type="number" min="0" max="60" wire:model="form.demi_journees_incluses" />
+                </x-ui.field>
+                <x-ui.field :label="__('formules.labels.caution_mois')" for="form.caution_mois" :hint="__('formules.caution_hint')" error="form.caution_mois">
+                    <x-ui.input id="form.caution_mois" type="number" min="0" max="12" wire:model="form.caution_mois" />
+                </x-ui.field>
+            </div>
 
             <x-ui.field :label="__('formules.labels.description')" for="form.description">
                 <x-ui.textarea id="form.description" wire:model="form.description" rows="2" maxlength="255" />

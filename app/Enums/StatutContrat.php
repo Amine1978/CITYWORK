@@ -13,4 +13,7 @@ enum StatutContrat: string
 
     /** Contrat annulé avant son début (annulation de la réservation) : jamais facturé. */
     case Annule = 'annule';
+
+    /** Contrat résilié : il prend fin à la date de sortie (date_fin), facturé jusque-là. */
+    case Resilie = 'resilie';
 }

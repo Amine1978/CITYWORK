@@ -26,12 +26,16 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Money $tva
  * @property Money $timbre
  * @property Money $net
+ * @property bool $partiel avoir partiel (résiliation) : la facture reste valable pour le reste
+ * @property string|null $designation détail de l'avoir partiel (une ligne par mois crédité)
+ * @property Money $a_rembourser part déjà réglée par le client, à lui rendre
+ * @property CarbonImmutable|null $rembourse_le
  */
 class Avoir extends Model
 {
     use LogsActivity, RestreintAuPortail;
 
-    protected $fillable = ['numero', 'facture_id', 'date', 'motif', 'taux_tva', 'total_ht', 'tva', 'timbre', 'net', 'cree_par'];
+    protected $fillable = ['numero', 'facture_id', 'date', 'motif', 'taux_tva', 'total_ht', 'tva', 'timbre', 'net', 'cree_par', 'partiel', 'designation', 'a_rembourser', 'rembourse_le'];
 
     protected function casts(): array
     {
@@ -42,12 +46,20 @@ class Avoir extends Model
             'tva' => MoneyCast::class,
             'timbre' => MoneyCast::class,
             'net' => MoneyCast::class,
+            'partiel' => 'boolean',
+            'a_rembourser' => MoneyCast::class,
+            'rembourse_le' => 'immutable_date',
         ];
     }
 
     protected static function booted(): void
     {
-        static::updating(fn () => throw new \LogicException(__('factures.errors.avoir_immutable')));
+        // Seul le suivi du remboursement d'un trop-perçu peut changer (date de remboursement).
+        static::updating(function (self $avoir) {
+            if (array_diff(array_keys($avoir->getDirty()), ['rembourse_le', 'updated_at']) !== []) {
+                throw new \LogicException(__('factures.errors.avoir_immutable'));
+            }
+        });
         static::deleting(fn () => throw new \LogicException(__('factures.errors.avoir_immutable')));
     }
 

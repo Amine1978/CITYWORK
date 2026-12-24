@@ -67,6 +67,7 @@ return [
         'carte' => 'Carte bancaire',
         'traite' => 'Traite',
         'retenue' => 'Retenue à la source',
+        'caution' => 'Dépôt de garantie',
         'autre' => 'Autre',
     ],
     'modeles' => [
@@ -128,6 +129,11 @@ return [
     'bill_client_done' => ':client est déjà facturé pour :mois (:numero). Pour les mois suivants, utilisez « Facturer à l’avance ».',
     'bill_client_none' => ':client n’a pas de contrat couvrant :mois.',
     'line_subscription' => ':formule – :mois – Période : du :du au :au',
+    'credited' => 'Crédité (avoir partiel)',
+    'to_refund' => 'Trop-perçu à rembourser',
+    'refunded' => 'Trop-perçu remboursé',
+    'partial_credit' => 'Avoir partiel :numero du :date : :montant crédités (résiliation).',
+    'partial_credit_short' => 'Avoir partiel :numero : :montant',
     'line_prorata' => '(prorata :jours/:total jours)',
 
     // Fiche facture.
@@ -279,6 +285,7 @@ return [
         'over_rest' => 'Le montant dépasse le reste à payer (:reste).',
         'reconciled' => 'Ce règlement est rapproché avec le relevé bancaire : il ne peut pas être supprimé.',
         'already_cancelled' => 'Cette facture est déjà annulée.',
+        'already_credited' => 'Cette facture a déjà un avoir (partiel) : elle ne peut plus être annulée.',
         'cancel_paid' => 'Cette facture a des règlements : supprimez-les avant de l’annuler.',
         'date_future' => 'La date du règlement ne peut pas être dans le futur.',
     ],

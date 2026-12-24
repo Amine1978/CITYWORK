@@ -57,7 +57,7 @@ class ReleveShow extends Component
     public function lignes(): LengthAwarePaginator
     {
         return $this->releve->lignes()
-            ->with(['facture:id,numero,client_id,net,montant_regle,statut,echeance', 'facture.client:id,raison_sociale,compte_comptable', 'reglement:id,rapproche_le,numero'])
+            ->with(['facture:id,numero,client_id,net,montant_regle,montant_credite,statut,echeance', 'facture.client:id,raison_sociale,compte_comptable', 'reglement:id,rapproche_le,numero'])
             ->when($this->vue === 'a_traiter', fn ($q) => $q->where('statut', StatutLigneReleve::ATraiter->value))
             ->when($this->vue === 'traitees', fn ($q) => $q->where('statut', '!=', StatutLigneReleve::ATraiter->value))
             ->paginate(30);

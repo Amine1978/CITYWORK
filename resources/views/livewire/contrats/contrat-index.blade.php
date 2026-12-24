@@ -2,12 +2,13 @@
     <x-ui.page-header :title="__('contrats.title')" :description="__('contrats.description')" icon="document-text" />
 
     {{-- Onglets de vue avec compteurs --}}
-    <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         @foreach ([
             ['en_cours', 'check-badge', 'primary'],
             ['a_renouveler', 'clock', 'amber'],
             ['expires', 'exclamation-triangle', 'danger'],
             ['a_venir', 'calendar-days', 'night'],
+            ['resiliations', 'arrow-right-start-on-rectangle', 'amber'],
         ] as [$key, $icon, $tone])
             <button type="button" wire:click="$set('vue', '{{ $key }}')" aria-pressed="{{ $vue === $key ? 'true' : 'false' }}"
                 @class([
@@ -81,6 +82,7 @@
                 <x-ui.td class="whitespace-nowrap tabular">@date($contrat->date_fin)</x-ui.td>
                 <x-ui.td class="whitespace-nowrap">
                     <x-ui.badge :color="$contrat->etat()->color()" dot>{{ $contrat->etatLabel() }}</x-ui.badge>
+                    @if ($contrat->resiliationDemandee())<span class="mt-1 block"><x-ui.badge color="warning">{{ __('resiliations.badge_requested') }} · @date($contrat->resiliation_souhaitee)</x-ui.badge></span>@endif
                     @if ($contrat->derniereSignature)<span class="mt-1 block">@include('livewire.contrats.partials.signature-badge', ['contrat' => $contrat])</span>@endif
                 </x-ui.td>
                 <x-ui.td align="right" class="whitespace-nowrap">
@@ -89,6 +91,14 @@
                     @if ($canBill && $contrat->date_fin->gte(today()->startOfMonth()))
                         <x-ui.button variant="ghost" size="sm" icon="calendar-days" wire:click="confirmAvance({{ $contrat->id }})" :title="__('factures.avance.button')" :aria-label="__('factures.avance.button')" />
                     @endif
+                    @can('resilier', $contrat)
+                        @if ($contrat->resiliationDemandee())
+                            <x-ui.button variant="ghost" size="sm" icon="x-circle" wire:click="confirmRefus({{ $contrat->id }})" :title="__('resiliations.refuse')" :aria-label="__('resiliations.refuse')" />
+                            <x-ui.button variant="accent" size="sm" icon="arrow-right-start-on-rectangle" wire:click="confirmResilier({{ $contrat->id }})">{{ __('resiliations.validate') }}</x-ui.button>
+                        @else
+                            <x-ui.button variant="ghost" size="sm" icon="arrow-right-start-on-rectangle" wire:click="confirmResilier({{ $contrat->id }})" :title="__('resiliations.action')" :aria-label="__('resiliations.action')" />
+                        @endif
+                    @endcan
                     @can('renew', $contrat)
                         <x-ui.button :variant="in_array($contrat->etat(), [\App\Enums\EtatContrat::BientotExpire, \App\Enums\EtatContrat::Expire], true) ? 'primary' : 'soft'" size="sm" icon="arrow-path" wire:click="confirmRenew({{ $contrat->id }})">
                             {{ __('contrats.renew_short') }}@if ($contrat->formule->majoration > 0) <span class="opacity-80">+{{ $contrat->formule->majorationLabel() }}</span>@endif
@@ -107,6 +117,7 @@
     </x-ui.table>
 
     @include('livewire.contrats.partials.renew-modal')
+    @include('livewire.contrats.partials.resiliation-modal')
     @if ($canBill)
         @include('livewire.factures.partials.avance-modal')
     @endif

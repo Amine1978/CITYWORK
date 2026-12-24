@@ -161,7 +161,7 @@ final class Rapprochement
         /** @var Collection<int, Facture> $factures */
         $factures = Facture::query()
             ->ouvertes()
-            ->whereRaw('net - montant_regle >= ?', [$montant])
+            ->whereRaw('net - montant_regle - montant_credite >= ?', [$montant])
             ->when($client, fn ($q) => $q->where('client_id', $client?->id))
             ->with('client:id,raison_sociale,compte_comptable')
             ->orderBy('echeance')->orderBy('id')

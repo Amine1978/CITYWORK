@@ -64,6 +64,12 @@
                 <dl class="space-y-2 text-sm">
                     <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('factures.net') }}</dt><dd class="font-semibold tabular">@money($f->net)</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('factures.paid') }}</dt><dd class="tabular text-emerald-700 dark:text-emerald-300">@money($f->montant_regle)</dd></div>
+                    @if ($f->montant_credite->isPositive())
+                        <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('factures.credited') }}</dt><dd class="tabular">@money($f->montant_credite)</dd></div>
+                        @if ($f->avoir?->a_rembourser->isPositive())
+                            <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ $f->avoir->rembourse_le ? __('factures.refunded') : __('factures.to_refund') }}</dt><dd class="tabular font-semibold text-amber-700 dark:text-amber-300">@money($f->avoir->a_rembourser)</dd></div>
+                        @endif
+                    @endif
                     <div class="flex justify-between gap-3 border-t border-slate-100 pt-2 dark:border-white/6">
                         <dt class="font-semibold">{{ __('factures.rest') }}</dt>
                         <dd @class(['font-display text-lg font-bold tabular', 'text-red-700 dark:text-red-300' => $f->estEnRetard(), 'text-ink dark:text-white' => ! $f->estEnRetard()])>@money($f->reste())</dd>
@@ -91,7 +97,9 @@
                 @endif
                 @if ($f->avoir)
                     <p class="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-xs text-ink-muted dark:bg-white/5 dark:text-slate-300">
-                        {{ __('factures.cancelled_by', ['numero' => $f->avoir->numero, 'date' => \App\Support\Fmt::date($f->avoir->date)]) }}
+                        {{ $f->avoir->partiel
+                            ? __('factures.partial_credit', ['numero' => $f->avoir->numero, 'montant' => $f->avoir->net->format(), 'date' => \App\Support\Fmt::date($f->avoir->date)])
+                            : __('factures.cancelled_by', ['numero' => $f->avoir->numero, 'date' => \App\Support\Fmt::date($f->avoir->date)]) }}
                         <span class="mt-0.5 block italic">« {{ $f->avoir->motif }} »</span>
                     </p>
                 @endif
@@ -154,7 +162,7 @@
                 <fieldset>
                     <legend class="mb-1.5 block text-sm font-medium text-ink dark:text-slate-200">{{ __('factures.payment.mode') }}<span class="text-red-600 dark:text-red-400" aria-hidden="true"> *</span></legend>
                     <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                        @foreach (\App\Enums\ModeReglement::cases() as $mode)
+                        @foreach (\App\Enums\ModeReglement::saisissables() as $mode)
                             <label wire:key="mode-{{ $mode->value }}" @class([
                                 'flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ring-1 transition duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-600',
                                 'bg-primary-50 text-primary-800 ring-primary-500 dark:bg-primary-400/10 dark:text-primary-200 dark:ring-primary-400' => $reglement->mode === $mode->value,

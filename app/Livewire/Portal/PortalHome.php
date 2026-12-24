@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Portal;
 
+use App\Actions\Contrats\ResilierContrat;
 use App\Enums\StatutCourrier;
 use App\Livewire\Concerns\Toasts;
 use App\Models\Client;
+use App\Models\Contrat;
 use App\Models\Courrier;
 use App\Models\Facture;
 use App\Models\Occupation;
@@ -13,8 +15,10 @@ use App\Models\SignatureContrat;
 use App\Services\Annulation\DevisAnnulation;
 use App\Services\Annulations;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -31,6 +35,46 @@ class PortalHome extends Component
     public ?int $annulerBureauId = null;
 
     public bool $showAnnulerBureau = false;
+
+    public bool $showResiliation = false;
+
+    public string $resSouhaitee = '';
+
+    public string $resMotif = '';
+
+    public function ouvrirResiliation(): void
+    {
+        $contrat = $this->contratCourant();
+        abort_if($contrat === null, 404);
+        $this->authorize('demanderResiliation', $contrat);
+        $this->resSouhaitee = $contrat->sortieAuPlusTot()->toDateString();
+        $this->resMotif = '';
+        $this->resetValidation();
+        $this->showResiliation = true;
+    }
+
+    public function demanderResiliation(ResilierContrat $action): void
+    {
+        $contrat = $this->contratCourant();
+        abort_if($contrat === null, 404);
+        $this->authorize('demanderResiliation', $contrat);
+        $this->validate([
+            'resSouhaitee' => ['required', 'date'],
+            'resMotif' => ['nullable', 'string', 'max:255'],
+        ], attributes: ['resSouhaitee' => __('resiliations.portal.souhaitee'), 'resMotif' => __('resiliations.portal.motif')]);
+        try {
+            $action->demander($contrat, CarbonImmutable::parse($this->resSouhaitee), $this->resMotif);
+        } catch (DomainException $e) {
+            throw ValidationException::withMessages(['resSouhaitee' => $e->getMessage()]);
+        }
+        $this->showResiliation = false;
+        $this->toast('success', __('resiliations.portal.sent'), __('resiliations.portal.sent_text'));
+    }
+
+    private function contratCourant(): ?Contrat
+    {
+        return Client::query()->with('contratCourant')->first()?->contratCourant;
+    }
 
     public function demanderAnnulationBureau(int $id): void
     {
@@ -65,7 +109,7 @@ class PortalHome extends Component
 
     public function render(): View
     {
-        $client = Client::query()->with(['contratCourant.formule', 'contratCourant.bureau', 'contratCourant.derniereSignature'])->first();
+        $client = Client::query()->with(['contratCourant.formule', 'contratCourant.bureau', 'contratCourant.derniereSignature', 'contratCourant.depot.mouvements'])->first();
         $ouvertes = Facture::query()->ouvertes()->orderBy('echeance')->get();
 
         return view('livewire.portal.portal-home', [

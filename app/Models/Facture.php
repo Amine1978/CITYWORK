@@ -50,6 +50,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Money $timbre
  * @property Money $net
  * @property Money $montant_regle
+ * @property Money $montant_credite avoirs partiels (résiliation : mois facturés au-delà de la sortie)
  * @property StatutFacture $statut
  * @property ModeleFacture $modele
  * @property array<string, string|null> $client_snapshot
@@ -63,7 +64,7 @@ class Facture extends Model
     use LogsActivity, RestreintAuPortail;
 
     /** Colonnes qui peuvent encore changer après l'émission. */
-    public const SUIVI = ['statut', 'montant_regle', 'mois_actif', 'motif_annulation', 'updated_at'];
+    public const SUIVI = ['statut', 'montant_regle', 'montant_credite', 'mois_actif', 'motif_annulation', 'updated_at'];
 
     /** Colonnes que l'édition d'un mémoire en facture peut changer. */
     public const EDITION = ['numero', 'nature', 'date', 'echeance', 'client_snapshot', 'centre_snapshot'];
@@ -71,7 +72,7 @@ class Facture extends Model
     protected $fillable = [
         'numero', 'nature', 'memoire_numero', 'memoire_date', 'motif_annulation', 'type', 'client_id', 'contrat_id', 'devis_id', 'date', 'echeance',
         'periode_du', 'periode_au', 'mois', 'mois_fin', 'mois_actif', 'taux_tva', 'total_ht', 'tva',
-        'timbre', 'net', 'montant_regle', 'statut', 'modele', 'client_snapshot',
+        'timbre', 'net', 'montant_regle', 'montant_credite', 'statut', 'modele', 'client_snapshot',
         'centre_snapshot', 'cree_par',
     ];
 
@@ -79,6 +80,7 @@ class Facture extends Model
         'nature' => 'facture',
         'statut' => 'a_payer',
         'montant_regle' => 0,
+        'montant_credite' => 0,
     ];
 
     protected function casts(): array
@@ -99,6 +101,7 @@ class Facture extends Model
             'timbre' => MoneyCast::class,
             'net' => MoneyCast::class,
             'montant_regle' => MoneyCast::class,
+            'montant_credite' => MoneyCast::class,
             'client_snapshot' => 'encrypted:array',
             'centre_snapshot' => 'array',
         ];
@@ -256,7 +259,12 @@ class Facture extends Model
 
     public function reste(): Money
     {
-        return $this->statut === StatutFacture::Annulee ? Money::zero() : $this->net->minus($this->montant_regle);
+        if ($this->statut === StatutFacture::Annulee) {
+            return Money::zero();
+        }
+        $reste = $this->net->minus($this->montant_regle)->minus($this->montant_credite);
+
+        return $reste->isNegative() ? Money::zero() : $reste;
     }
 
     public function estEnRetard(?CarbonInterface $today = null): bool
@@ -306,7 +314,7 @@ class Facture extends Model
 
         $this->montant_regle = $regle;
         $this->statut = match (true) {
-            $regle->millimes >= $this->net->millimes => StatutFacture::Payee,
+            $regle->millimes + $this->montant_credite->millimes >= $this->net->millimes => StatutFacture::Payee,
             $regle->isPositive() => StatutFacture::Partiel,
             default => StatutFacture::APayer,
         };

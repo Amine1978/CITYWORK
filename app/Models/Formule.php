@@ -24,6 +24,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Periode $periode
  * @property int $majoration Majoration annuelle en centièmes de pour cent.
  * @property bool $reserve_bureau
+ * @property int $caution_mois dépôt de garantie demandé, en mois de prix
  * @property string|null $description
  */
 class Formule extends Model
@@ -31,7 +32,7 @@ class Formule extends Model
     /** @use HasFactory<FormuleFactory> */
     use HasFactory, LogsActivity;
 
-    protected $fillable = ['nom', 'prix', 'periode', 'majoration', 'reserve_bureau', 'demi_journees_incluses', 'description'];
+    protected $fillable = ['nom', 'prix', 'periode', 'majoration', 'reserve_bureau', 'caution_mois', 'demi_journees_incluses', 'description'];
 
     protected $attributes = [
         'periode' => 'mois',
@@ -47,6 +48,7 @@ class Formule extends Model
             'periode' => Periode::class,
             'majoration' => 'integer',
             'reserve_bureau' => 'boolean',
+            'caution_mois' => 'integer',
             'demi_journees_incluses' => 'integer',
         ];
     }

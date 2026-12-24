@@ -41,7 +41,7 @@ class Dashboard extends Component
         $occupes = Occupation::query()->au($today)->distinct()->count('bureau_id');
 
         return [
-            'clients' => Client::query()->whereHas('contrats', fn ($q) => $q->where('statut', StatutContrat::Actif->value)
+            'clients' => Client::query()->whereHas('contrats', fn ($q) => $q->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value])
                 ->whereDate('date_debut', '<=', $today)->whereDate('date_fin', '>=', $today))->count(),
             'occupation' => $bureaux > 0 ? (int) round($occupes * 100 / $bureaux) : null,
             'bureaux' => $bureaux,
@@ -60,7 +60,7 @@ class Dashboard extends Component
         $mois = Facture::query()->whereBetween('date', [today()->startOfMonth()->toDateString(), today()->endOfMonth()->toDateString()])
             ->where('statut', '!=', StatutFacture::Annulee->value)
             ->selectRaw('count(*) as nb, coalesce(sum(total_ht + tva), 0) as ttc')->first();
-        $ouvertes = Facture::query()->ouvertes()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle), 0) as reste')->first();
+        $ouvertes = Facture::query()->ouvertes()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle - montant_credite), 0) as reste')->first();
 
         return [
             'facture' => Money::ofMillimes((int) $mois?->getAttribute('ttc')),

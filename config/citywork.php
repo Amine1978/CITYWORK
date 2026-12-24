@@ -96,6 +96,7 @@ return [
             'cheques' => '5111',      // Chèques à encaisser
             'effets' => '4131',       // Effets à recevoir (traites)
             'retenues' => '4353',     // État, retenues à la source (subies)
+            'cautions' => '165',      // Dépôts et cautionnements reçus
         ],
         'journaux' => [
             'ventes' => 'VT',

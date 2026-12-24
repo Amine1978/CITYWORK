@@ -82,7 +82,7 @@ class ReglementForm extends Form
         $mode = ModeReglement::tryFrom($this->mode);
 
         return [
-            'mode' => ['required', Rule::enum(ModeReglement::class)],
+            'mode' => ['required', Rule::enum(ModeReglement::class)->except([ModeReglement::Caution])],
             'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'montant' => ['required', new MoneyAmount(1, max(1, $this->reste))],
             'reference' => ['nullable', 'string', 'max:60'],

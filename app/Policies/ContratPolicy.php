@@ -23,6 +23,19 @@ class ContratPolicy
         return $user->can(Permission::ContratsGerer->value) && $contrat->estRenouvelable();
     }
 
+    /** Résilier (ou traiter la demande du client) : facturation touchée, donc aussi le droit de facturer. */
+    public function resilier(User $user, Contrat $contrat): bool
+    {
+        return $user->can(Permission::ContratsGerer->value) && $user->can(Permission::FacturesGerer->value) && $contrat->estResiliable();
+    }
+
+    /** Demande de résiliation depuis le portail : le contrat doit être celui du client connecté. */
+    public function demanderResiliation(User $user, Contrat $contrat): bool
+    {
+        return $user->can(Permission::PortailAcces->value) && $user->client_id === $contrat->client_id
+            && $contrat->estResiliable() && ! $contrat->resiliationDemandee();
+    }
+
     public function renew(User $user, Contrat $contrat): bool
     {
         return $user->can(Permission::ContratsGerer->value) && $contrat->estRenouvelable();

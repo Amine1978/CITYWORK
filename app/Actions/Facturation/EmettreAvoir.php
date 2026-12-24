@@ -33,6 +33,10 @@ class EmettreAvoir
             if ($facture->statut === StatutFacture::Annulee) {
                 throw new DomainException(__('factures.errors.already_cancelled'));
             }
+            if ($facture->avoir()->exists()) {
+                // Un avoir partiel (résiliation) existe déjà : la facture ne s'annule plus.
+                throw new DomainException(__('factures.errors.already_credited'));
+            }
             if (! $facture->montant_regle->isZero()) {
                 throw new DomainException(__('factures.errors.cancel_paid'));
             }

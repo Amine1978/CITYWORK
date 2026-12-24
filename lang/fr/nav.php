@@ -24,6 +24,7 @@ return [
     'journal.index' => 'Journal de caisse',
     'effets.index' => 'Chèques et traites',
     'retenues.index' => 'Retenues à la source',
+    'depots.index' => 'Dépôts de garantie',
     'rapprochement.index' => 'Rapprochement',
     'parametres' => 'Paramètres',
     'centre.edit' => 'Fiche du centre',

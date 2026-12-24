@@ -39,6 +39,7 @@ class ReferentielsSeeder extends Seeder
             $f[$key] = Formule::query()->create([
                 'nom' => $nom, 'prix' => $prix, 'periode' => $periode, 'majoration' => $maj,
                 'reserve_bureau' => $bureau, 'description' => $desc,
+                'caution_mois' => $bureau ? 2 : 0, // dépôt de garantie : 2 mois pour un bureau privé
             ]);
         }
 

@@ -50,7 +50,28 @@
                             @can('attestation', $contrat)
                                 <x-ui.button variant="soft" size="sm" icon="check-badge" :href="route('portal.contrats.download', [$contrat, 'attestation', 'pdf'])" target="_blank">{{ __('portal.contract.download_attestation') }}</x-ui.button>
                             @endcan
+                            @can('demanderResiliation', $contrat)
+                                <x-ui.button variant="ghost" size="sm" icon="arrow-right-start-on-rectangle" wire:click="ouvrirResiliation">{{ __('resiliations.portal.action') }}</x-ui.button>
+                            @endcan
                         </div>
+                        @if ($contrat->resiliationDemandee())
+                            <p class="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">{{ __('resiliations.portal.pending', ['date' => \App\Support\Fmt::date($contrat->resiliation_souhaitee)]) }}</p>
+                        @elseif ($contrat->statut === \App\Enums\StatutContrat::Resilie)
+                            <p class="mt-4 rounded-lg bg-slate-100 p-3 text-sm text-ink-muted dark:bg-white/5 dark:text-slate-300">{{ __('resiliations.portal.done', ['date' => \App\Support\Fmt::date($contrat->date_fin)]) }}</p>
+                        @elseif ($contrat->resiliation_statut === \App\Models\Contrat::RESILIATION_REFUSEE)
+                            <p class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">{{ __('resiliations.portal.refused', ['motif' => $contrat->resiliation_refus]) }}</p>
+                        @endif
+                        @if ($contrat->depot)
+                            @php $dg = $contrat->depot; @endphp
+                            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 text-sm dark:border-white/10">
+                                <span class="flex items-center gap-2"><x-heroicon-o-shield-check class="size-5 text-primary-600" aria-hidden="true" />{{ __('depots.title') }}
+                                    <x-ui.badge :color="match ($dg->statut) { 'solde' => 'neutral', 'encaisse' => 'success', default => 'warning' }">{{ __('depots.statuts.'.$dg->statut) }}</x-ui.badge></span>
+                                <span class="tabular">{{ __('depots.held') }} : <strong>{{ $dg->solde()->format() }}</strong>@if ($dg->resteAEncaisser()->isPositive() && ! $dg->estSolde()) · {{ __('depots.to_cash') }} : {{ $dg->resteAEncaisser()->format() }}@endif</span>
+                                @if ($dg->estSolde())
+                                    <x-ui.button variant="ghost" size="sm" icon="document-text" :href="route('portal.depots.recu', $dg)" target="_blank">{{ __('depots.receipt') }}</x-ui.button>
+                                @endif
+                            </div>
+                        @endif
                     @else
                         <p class="text-sm text-ink-muted dark:text-slate-400">{{ __('portal.contract.none') }}</p>
                     @endif
@@ -145,6 +166,22 @@
             </div>
         </div>
     @endif
+
+    <x-ui.modal wire:model="showResiliation" :title="__('resiliations.portal.title')" icon="arrow-right-start-on-rectangle" width="max-w-lg">
+        @if ($contrat && $showResiliation)
+            <p class="text-sm text-ink-muted dark:text-slate-300">{{ __('resiliations.portal.intro', ['preavis' => config('citywork.preavis_mois'), 'date' => \App\Support\Fmt::date($contrat->sortieAuPlusTot())]) }}</p>
+            <x-ui.field class="mt-4" :label="__('resiliations.portal.souhaitee')" for="pr-souhaitee" error="resSouhaitee" required>
+                <x-ui.input id="pr-souhaitee" type="date" wire:model="resSouhaitee" min="{{ $contrat->sortieAuPlusTot()->toDateString() }}" max="{{ $contrat->date_fin->toDateString() }}" />
+            </x-ui.field>
+            <x-ui.field class="mt-4" :label="__('resiliations.portal.motif')" for="pr-motif" error="resMotif">
+                <x-ui.textarea id="pr-motif" wire:model="resMotif" rows="2" maxlength="255" />
+            </x-ui.field>
+        @endif
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
+            <x-ui.button icon="paper-airplane" wire:click="demanderResiliation" loading="demanderResiliation">{{ __('resiliations.portal.send') }}</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
 
     <x-ui.modal wire:model="showAnnulerBureau" :title="__('annulations.portal_confirm_title')" icon="x-circle" tone="danger">
         @if ($devis = $this->devisAnnulationBureau())

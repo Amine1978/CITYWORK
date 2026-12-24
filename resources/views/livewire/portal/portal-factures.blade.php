@@ -40,7 +40,7 @@
                 </x-ui.td>
                 <x-ui.td>
                     <x-ui.badge :color="$f->statutColor()" dot>{{ $f->statutLabel() }}</x-ui.badge>
-                    @if ($f->avoir)<p class="mt-1 text-xs text-ink-muted dark:text-slate-400">{{ __('portal.factures.cancelled_by', ['numero' => $f->avoir->numero]) }}</p>@endif
+                    @if ($f->avoir)<p class="mt-1 text-xs text-ink-muted dark:text-slate-400">{{ $f->avoir->partiel ? __('factures.partial_credit_short', ['numero' => $f->avoir->numero, 'montant' => $f->avoir->net->format()]) : __('portal.factures.cancelled_by', ['numero' => $f->avoir->numero]) }}</p>@endif
                 </x-ui.td>
                 <x-ui.td align="right" class="whitespace-nowrap">
                     <div class="inline-flex gap-1">

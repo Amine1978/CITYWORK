@@ -205,9 +205,11 @@ class FacturerAbonnements
             ->whereDate('date_fin', '>=', $debutMois->toDateString())
             ->orderBy('date_debut')->orderBy('id')
             ->get();
-        if (! $contrats->contains('id', $contrat->id)) {
-            $contrats->push($contrat->loadMissing('formule'));
-        }
+        // L'instance reçue remplace celle de la base (dates simulées d'une résiliation).
+        $contrats = $contrats->reject(fn (Contrat $c) => $c->id === $contrat->id)
+            ->push($contrat->loadMissing('formule'))
+            ->sortBy(fn (Contrat $c) => $c->date_debut->toDateString().'-'.str_pad((string) $c->id, 10, '0', STR_PAD_LEFT))
+            ->values();
 
         $lignes = [];
         $curseur = null;

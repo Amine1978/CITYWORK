@@ -14,6 +14,7 @@ use App\Exceptions\BureauIndisponible;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Concerns\WithFacturationAvance;
 use App\Livewire\Concerns\WithRenouvellement;
+use App\Livewire\Concerns\WithResiliation;
 use App\Livewire\Concerns\WithSignatureContrat;
 use App\Livewire\Forms\ClientForm;
 use App\Livewire\Forms\ContratForm;
@@ -43,7 +44,7 @@ use Livewire\Component;
  */
 class ClientShow extends Component
 {
-    use Toasts, WithFacturationAvance, WithRenouvellement, WithSignatureContrat;
+    use Toasts, WithFacturationAvance, WithRenouvellement, WithResiliation, WithSignatureContrat;
 
     public Client $client;
 
@@ -207,6 +208,13 @@ class ClientShow extends Component
         $this->refreshContrats();
     }
 
+    protected function afterResiliation(): void
+    {
+        $this->refreshContrats();
+        unset($this->factures, $this->situation, $this->occupations);
+        $this->dispatch('depot-maj');
+    }
+
     protected function afterSignature(): void
     {
         $this->refreshContrats();
@@ -254,7 +262,7 @@ class ClientShow extends Component
     #[Computed]
     public function situation(): array
     {
-        $ouvertes = $this->client->factures()->ouvertes()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle), 0) as reste')->first();
+        $ouvertes = $this->client->factures()->ouvertes()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle - montant_credite), 0) as reste')->first();
 
         return [
             'reste' => Money::ofMillimes((int) $ouvertes?->getAttribute('reste')),

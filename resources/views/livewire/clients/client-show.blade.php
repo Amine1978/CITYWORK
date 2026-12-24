@@ -69,6 +69,14 @@
                         @can('update', $courant)
                             <x-ui.button variant="ghost" size="sm" icon="pencil-square" wire:click="editContrat({{ $courant->id }})">{{ __('ui.edit') }}</x-ui.button>
                         @endcan
+                        @can('resilier', $courant)
+                            @if ($courant->resiliationDemandee())
+                                <x-ui.button variant="ghost" size="sm" icon="x-circle" wire:click="confirmRefus({{ $courant->id }})">{{ __('resiliations.refuse') }}</x-ui.button>
+                                <x-ui.button variant="accent" size="sm" icon="arrow-right-start-on-rectangle" wire:click="confirmResilier({{ $courant->id }})">{{ __('resiliations.validate') }}</x-ui.button>
+                            @else
+                                <x-ui.button variant="ghost" size="sm" icon="arrow-right-start-on-rectangle" wire:click="confirmResilier({{ $courant->id }})">{{ __('resiliations.action') }}</x-ui.button>
+                            @endif
+                        @endcan
                         @can('renew', $courant)
                             <x-ui.button :variant="in_array($etat, [\App\Enums\EtatContrat::BientotExpire, \App\Enums\EtatContrat::Expire], true) ? 'primary' : 'soft'" size="sm" icon="arrow-path" wire:click="confirmRenew({{ $courant->id }})">
                                 {{ __('contrats.renew') }}@if ($courant->formule->majoration > 0) (+{{ $courant->formule->majorationLabel() }})@endif
@@ -95,6 +103,15 @@
                             <dd class="mt-1 flex flex-wrap gap-1.5"><x-ui.badge :color="$etat->color()" dot>{{ $courant->etatLabel() }}</x-ui.badge>@include('livewire.contrats.partials.signature-badge', ['contrat' => $courant])</dd>
                         </div>
                     </dl>
+                    @if ($courant->resiliationDemandee())
+                        <p class="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">
+                            <x-ui.badge color="warning" dot>{{ __('resiliations.badge_requested') }}</x-ui.badge>
+                            <span class="ml-1">{{ __('resiliations.requested_text', ['date' => \App\Support\Fmt::date($courant->resiliation_souhaitee), 'demande' => \App\Support\Fmt::date($courant->resiliation_demandee_le)]) }}</span>
+                            @if ($courant->resiliation_motif)<span class="mt-1 block text-xs italic">{{ __('resiliations.requested_motif', ['motif' => $courant->resiliation_motif]) }}</span>@endif
+                        </p>
+                    @elseif ($courant->statut === \App\Enums\StatutContrat::Resilie)
+                        <p class="mt-4 text-sm text-ink-muted dark:text-slate-400">{{ __('resiliations.ended_on', ['date' => \App\Support\Fmt::date($courant->resilie_le), 'sortie' => \App\Support\Fmt::date($courant->date_fin)]) }}@if ($courant->resiliation_motif) — « {{ $courant->resiliation_motif }} »@endif</p>
+                    @endif
                 @else
                     <p class="text-sm text-ink-muted dark:text-slate-400">{{ __('contrats.none') }}</p>
                 @endif
@@ -202,6 +219,9 @@
         </div>
 
         <div class="min-w-0 space-y-6">
+            {{-- Dépôt de garantie --}}
+            <livewire:clients.depot-garantie :client="$client" :key="'depot-'.$client->id" />
+
             {{-- Coordonnées --}}
             <x-ui.card :title="__('clients.section_identity')">
                 <dl class="space-y-3.5 text-sm">
@@ -335,6 +355,7 @@
     @endif
 
     @include('livewire.contrats.partials.renew-modal')
+    @include('livewire.contrats.partials.resiliation-modal')
     @if ($canBill)
         @include('livewire.factures.partials.avance-modal')
     @endif

@@ -6,6 +6,7 @@ use App\Casts\MoneyCast;
 use App\Enums\EtatContrat;
 use App\Enums\StatutContrat;
 use App\Models\Concerns\RestreintAuPortail;
+use App\Services\DepotsGarantie;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -32,6 +33,15 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Money|null $prix_mensuel Prix négocié ; null = équivalent mensuel de la formule.
  * @property StatutContrat $statut
  * @property int|null $precedent_id
+ * @property CarbonImmutable|null $date_fin_initiale fin prévue avant la résiliation
+ * @property string|null $resiliation_statut demandee | refusee | effectuee
+ * @property CarbonImmutable|null $resiliation_demandee_le
+ * @property CarbonImmutable|null $resiliation_souhaitee date de sortie demandée
+ * @property bool $resiliation_par_client
+ * @property string|null $resiliation_motif
+ * @property string|null $resiliation_refus
+ * @property CarbonImmutable|null $resilie_le
+ * @property int|null $resilie_par
  */
 class Contrat extends Model
 {
@@ -42,8 +52,22 @@ class Contrat extends Model
 
     protected $fillable = [
         'client_id', 'formule_id', 'bureau_id', 'date_debut', 'date_fin',
-        'prix_mensuel', 'statut', 'precedent_id',
+        'prix_mensuel', 'statut', 'precedent_id', 'date_fin_initiale', 'resiliation_statut',
+        'resiliation_demandee_le', 'resiliation_souhaitee', 'resiliation_par_client', 'resiliation_motif',
+        'resiliation_refus', 'resilie_le', 'resilie_par',
     ];
+
+    protected static function booted(): void
+    {
+        // Dépôt de garantie : demandé selon la formule, ou repris du contrat renouvelé.
+        static::created(fn (self $contrat) => app(DepotsGarantie::class)->pourContrat($contrat));
+    }
+
+    public const RESILIATION_DEMANDEE = 'demandee';
+
+    public const RESILIATION_REFUSEE = 'refusee';
+
+    public const RESILIATION_EFFECTUEE = 'effectuee';
 
     protected $attributes = [
         'statut' => 'actif',
@@ -56,6 +80,11 @@ class Contrat extends Model
             'date_fin' => 'immutable_date',
             'prix_mensuel' => MoneyCast::class,
             'statut' => StatutContrat::class,
+            'date_fin_initiale' => 'immutable_date',
+            'resiliation_demandee_le' => 'immutable_date',
+            'resiliation_souhaitee' => 'immutable_date',
+            'resiliation_par_client' => 'boolean',
+            'resilie_le' => 'immutable_date',
         ];
     }
 
@@ -140,6 +169,9 @@ class Contrat extends Model
         if ($this->statut === StatutContrat::Annule) {
             return EtatContrat::Annule;
         }
+        if ($this->statut === StatutContrat::Resilie) {
+            return EtatContrat::Resilie;
+        }
         if ($this->date_debut->greaterThan($today)) {
             return EtatContrat::AVenir;
         }
@@ -161,6 +193,7 @@ class Contrat extends Model
         return match ($etat) {
             EtatContrat::Expire => trans_choice('contrats.etats.expire', -$jours, ['count' => -$jours]),
             EtatContrat::BientotExpire => trans_choice('contrats.etats.bientot_expire', $jours, ['count' => $jours]),
+            EtatContrat::Resilie => __('contrats.etats.resilie', ['date' => $this->date_fin->format('d/m/Y')]),
             default => __('contrats.etats.'.$etat->value),
         };
     }
@@ -170,12 +203,45 @@ class Contrat extends Model
         return $this->statut === StatutContrat::Actif;
     }
 
+    /** Résiliable : contrat actif (pas renouvelé, annulé ni déjà résilié) qui n'est pas terminé. */
+    public function estResiliable(?CarbonInterface $today = null): bool
+    {
+        return $this->statut === StatutContrat::Actif
+            && $this->date_fin->greaterThanOrEqualTo(($today ?? CarbonImmutable::today())->startOfDay());
+    }
+
+    public function resiliationDemandee(): bool
+    {
+        return $this->resiliation_statut === self::RESILIATION_DEMANDEE && $this->statut === StatutContrat::Actif;
+    }
+
+    /**
+     * Date de sortie au plus tôt : demande + préavis (réglage « Préavis de résiliation »),
+     * jamais avant le début du contrat ni après sa fin.
+     */
+    public function sortieAuPlusTot(?CarbonInterface $demande = null): CarbonImmutable
+    {
+        $demande = CarbonImmutable::instance($demande ?? CarbonImmutable::today())->startOfDay();
+        $sortie = $demande->addMonthsNoOverflow((int) config('citywork.preavis_mois'))->subDay();
+
+        return $sortie->max($this->date_debut)->min($this->date_fin);
+    }
+
+    /**
+     * @return HasOne<DepotGarantie, $this>
+     */
+    public function depot(): HasOne
+    {
+        return $this->hasOne(DepotGarantie::class);
+    }
+
     /**
      * @param  Builder<self>  $query
      */
     public function scopeEnCours(Builder $query): void
     {
-        $query->where('statut', StatutContrat::Actif->value);
+        // Un contrat résilié reste en cours jusqu'à sa date de sortie.
+        $query->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value]);
     }
 
     /**

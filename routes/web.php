@@ -37,6 +37,7 @@ use App\Livewire\Relances\RelanceIndex;
 use App\Livewire\Salles\SalleIndex;
 use App\Livewire\Services\ServiceIndex;
 use App\Livewire\Signatures\SignerContrat;
+use App\Livewire\Tresorerie\DepotsIndex;
 use App\Livewire\Tresorerie\EffetsIndex;
 use App\Livewire\Tresorerie\JournalCaisse;
 use App\Livewire\Tresorerie\RetenuesIndex;
@@ -176,6 +177,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tresorerie/retenues', RetenuesIndex::class)
             ->middleware('permission:'.Permission::JournauxVoir->value)
             ->name('retenues.index');
+        Route::get('/tresorerie/depots-garantie', DepotsIndex::class)
+            ->middleware('permission:'.Permission::JournauxVoir->value)
+            ->name('depots.index');
+        Route::get('/depots-garantie/{depot}/recu', [DocumentController::class, 'recuDepot'])->name('depots.recu');
         Route::get('/tresorerie/rapprochement', RapprochementIndex::class)
             ->middleware('permission:'.Permission::RapprochementGerer->value)
             ->name('rapprochement.index');
@@ -224,6 +229,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('format', ['pdf'])->name('devis.download');
         Route::get('/avis/{avis}/telecharger/{format}', [DocumentController::class, 'avisEcheance'])
             ->whereIn('format', ['pdf'])->name('avis.download');
+        Route::get('/depots-garantie/{depot}/recu', [DocumentController::class, 'recuDepot'])->name('depots.recu');
         Route::get('/contrats/{contrat}/{type}/telecharger/{format}', [DocumentController::class, 'acte'])
             ->whereIn('type', ['contrat', 'attestation'])->whereIn('format', ['pdf'])->name('contrats.download');
     });

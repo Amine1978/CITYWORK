@@ -6,6 +6,7 @@ use App\Enums\StatutContrat;
 use App\Livewire\Concerns\Toasts;
 use App\Livewire\Concerns\WithFacturationAvance;
 use App\Livewire\Concerns\WithRenouvellement;
+use App\Livewire\Concerns\WithResiliation;
 use App\Livewire\Concerns\WithSignatureContrat;
 use App\Livewire\Concerns\WithSorting;
 use App\Models\Client;
@@ -28,9 +29,9 @@ use Livewire\WithPagination;
 #[Title('Contrats')]
 class ContratIndex extends Component
 {
-    use Toasts, WithFacturationAvance, WithPagination, WithRenouvellement, WithSignatureContrat, WithSorting;
+    use Toasts, WithFacturationAvance, WithPagination, WithRenouvellement, WithResiliation, WithSignatureContrat, WithSorting;
 
-    public const VUES = ['en_cours', 'a_renouveler', 'expires', 'a_venir', 'historique', 'tous'];
+    public const VUES = ['en_cours', 'a_renouveler', 'expires', 'a_venir', 'resiliations', 'historique', 'tous'];
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -75,11 +76,13 @@ class ContratIndex extends Component
         $actif = StatutContrat::Actif->value;
 
         return match ($vue) {
-            'en_cours' => $query->where('statut', $actif)->whereDate('date_debut', '<=', $today)->whereDate('date_fin', '>=', $today),
+            'en_cours' => $query->whereIn('statut', [$actif, StatutContrat::Resilie->value])->whereDate('date_debut', '<=', $today)->whereDate('date_fin', '>=', $today),
             'a_renouveler' => $query->where('statut', $actif)->whereDate('date_fin', '>=', $today)->whereDate('date_fin', '<=', $alerte),
             'expires' => $query->where('statut', $actif)->whereDate('date_fin', '<', $today),
             'a_venir' => $query->where('statut', $actif)->whereDate('date_debut', '>', $today),
-            'historique' => $query->whereIn('statut', [StatutContrat::Renouvele->value, StatutContrat::Annule->value]),
+            'resiliations' => $query->where('statut', $actif)->where('resiliation_statut', Contrat::RESILIATION_DEMANDEE),
+            'historique' => $query->where(fn (Builder $h) => $h->whereIn('statut', [StatutContrat::Renouvele->value, StatutContrat::Annule->value])
+                ->orWhere(fn (Builder $q) => $q->where('statut', StatutContrat::Resilie->value)->whereDate('date_fin', '<', $today))),
             default => $query,
         };
     }
@@ -91,7 +94,7 @@ class ContratIndex extends Component
     public function compteurs(): array
     {
         $out = [];
-        foreach (['en_cours', 'a_renouveler', 'expires', 'a_venir'] as $vue) {
+        foreach (['en_cours', 'a_renouveler', 'expires', 'a_venir', 'resiliations'] as $vue) {
             $out[$vue] = $this->filtrerVue(Contrat::query(), $vue)->count();
         }
 
@@ -126,6 +129,11 @@ class ContratIndex extends Component
     public function formules(): Collection
     {
         return Formule::query()->orderBy('nom')->get(['id', 'nom']);
+    }
+
+    protected function afterResiliation(): void
+    {
+        unset($this->contrats, $this->compteurs);
     }
 
     protected function afterRenew(): void

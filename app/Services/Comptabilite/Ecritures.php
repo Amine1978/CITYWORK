@@ -4,6 +4,7 @@ namespace App\Services\Comptabilite;
 
 use App\Enums\ModeReglement;
 use App\Models\Avoir;
+use App\Models\DepotMouvement;
 use App\Models\Facture;
 use App\Models\Reglement;
 use App\Support\Fmt;
@@ -74,6 +75,31 @@ final class Ecritures
 
                 $this->ligne($ecritures, $base + ['echeance' => $reg->echeance], $contrepartie, $reg->montant->millimes, 0);
                 $ecritures->push($base + ['compte' => $compte, 'debit' => 0, 'credit' => $reg->montant->millimes, 'echeance' => null]);
+            });
+
+        // Dépôts de garantie : encaissement et remboursement (compte 165), trop-perçu rendu (compte client).
+        DepotMouvement::query()->whereIn('type', [DepotMouvement::ENCAISSEMENT, DepotMouvement::REMBOURSEMENT, DepotMouvement::TROP_PERCU])
+            ->whereBetween('date', $periode)->with('depot.client:id,compte_comptable,raison_sociale')
+            ->orderBy('date')->orderBy('id')
+            ->each(function (DepotMouvement $m) use ($ecritures, $r) {
+                $client = $m->depot->client;
+                $tiers = $client->raison_sociale;
+                [$journal, $tresorerie] = $this->tresorerie($m->mode ?? ModeReglement::Virement, $r);
+                if ($m->mode === ModeReglement::Cheque || $m->mode === ModeReglement::Traite) {
+                    [$journal, $tresorerie] = [$r['journaux']['banque'], $r['comptes']['banque']];
+                }
+                $contrepartie = $m->type === DepotMouvement::TROP_PERCU ? $client->compte_comptable : $r['comptes']['cautions'];
+                $base = [
+                    'journal' => $journal, 'date' => $m->date, 'piece' => 'DG-'.str_pad((string) $m->id, 6, '0', STR_PAD_LEFT),
+                    'libelle' => __('comptabilite.labels.depot_'.$m->type, ['client' => $tiers]), 'tiers' => $tiers, 'echeance' => null,
+                ];
+                if ($m->type === DepotMouvement::ENCAISSEMENT) {
+                    $ecritures->push($base + ['compte' => $tresorerie, 'debit' => $m->montant->millimes, 'credit' => 0]);
+                    $ecritures->push($base + ['compte' => $contrepartie, 'debit' => 0, 'credit' => $m->montant->millimes]);
+                } else {
+                    $ecritures->push($base + ['compte' => $contrepartie, 'debit' => $m->montant->millimes, 'credit' => 0]);
+                    $ecritures->push($base + ['compte' => $tresorerie, 'debit' => 0, 'credit' => $m->montant->millimes]);
+                }
             });
 
         if ($r['comptes_attente']) {
@@ -153,6 +179,7 @@ final class Ecritures
         return match (true) {
             $mode === ModeReglement::Especes => [$r['journaux']['caisse'], $r['comptes']['caisse']],
             $mode === ModeReglement::RetenueSource => [$r['journaux']['od'], $r['comptes']['retenues']],
+            $mode === ModeReglement::Caution => [$r['journaux']['od'], $r['comptes']['cautions']],
             $mode === ModeReglement::Cheque && $r['comptes_attente'] => [$r['journaux']['banque'], $r['comptes']['cheques']],
             $mode === ModeReglement::Traite && $r['comptes_attente'] => [$r['journaux']['banque'], $r['comptes']['effets']],
             default => [$r['journaux']['banque'], $r['comptes']['banque']],

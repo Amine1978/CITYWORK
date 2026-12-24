@@ -213,8 +213,8 @@ class FactureIndex extends Component
 
         $duMois = Facture::query()->whereBetween('date', [$debut, $fin])->where('statut', '!=', StatutFacture::Annulee->value)
             ->selectRaw('count(*) as nb, coalesce(sum(total_ht + tva), 0) as ttc')->first();
-        $ouvertes = Facture::query()->ouvertes()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle), 0) as reste')->first();
-        $retard = Facture::query()->enRetard()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle), 0) as reste')->first();
+        $ouvertes = Facture::query()->ouvertes()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle - montant_credite), 0) as reste')->first();
+        $retard = Facture::query()->enRetard()->selectRaw('count(*) as nb, coalesce(sum(net - montant_regle - montant_credite), 0) as reste')->first();
 
         return [
             'mois' => today()->translatedFormat('F'),

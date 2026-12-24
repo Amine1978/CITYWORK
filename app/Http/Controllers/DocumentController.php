@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\ModeleFacture;
 use App\Models\AvisEcheance;
 use App\Models\Avoir;
+use App\Models\Centre;
 use App\Models\Contrat;
+use App\Models\DepotGarantie;
+use App\Models\DepotMouvement;
 use App\Models\Devis;
 use App\Models\Facture;
 use App\Services\Documents\PdfRenderer;
@@ -14,6 +17,8 @@ use App\Services\Documents\WordPiece;
 use App\Services\Documents\WordWriter;
 use App\Support\Actes;
 use App\Support\Documents;
+use App\Support\Fmt;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -68,6 +73,35 @@ class DocumentController extends Controller
         $doc = Documents::devis($devis, $this->modele($request));
 
         return $this->piece($doc, $devis->numero, $format, $devis);
+    }
+
+    /**
+     * Reçu de restitution d'un dépôt de garantie soldé (PDF).
+     */
+    public function recuDepot(DepotGarantie $depot): Response
+    {
+        Gate::authorize('view', $depot);
+        abort_unless($depot->estSolde(), 404);
+        $depot->load(['client', 'mouvements.facture:id,numero']);
+        $centre = Centre::current();
+        $rendu = Money::ofMillimes((int) $depot->mouvements->whereIn('type', [DepotMouvement::REMBOURSEMENT, DepotMouvement::TROP_PERCU])->sum(fn (DepotMouvement $m) => $m->montant->millimes));
+        $acte = [
+            'title' => __('depots.receipt_title'),
+            'reference' => __('actes.reference', ['compte' => $depot->client->compte_comptable, 'date' => $depot->solde_le?->format('Ymd')]),
+            'ville' => (string) config('citywork.ville'),
+            'fait_le' => Fmt::date($depot->solde_le ?? now()),
+            'centre' => [
+                'nom' => (string) $centre->nom, 'representant' => (string) ($centre->representant_legal ?? ''),
+                'matricule_fiscal' => (string) ($centre->matricule_fiscal ?? ''), 'adresse' => (string) ($centre->adresse ?? ''),
+                'telephone' => (string) ($centre->telephone ?? ''), 'email' => (string) ($centre->email ?? ''),
+            ],
+            'client' => (string) $depot->client->raison_sociale,
+            'rendu' => $rendu->format(),
+        ];
+        $this->tracer($depot, $acte['title'], 'pdf');
+
+        return $this->pdf->telecharger('documents.actes.recu-depot', ['acte' => $acte, 'depot' => $depot], $acte['title'],
+            'recu-depot-'.$depot->client->compte_comptable.'-'.$depot->solde_le?->format('Ymd'));
     }
 
     public function acte(Contrat $contrat, string $type, string $format): Response

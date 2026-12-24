@@ -72,7 +72,7 @@ class FormuleIndex extends Component
     {
         $query = Formule::query()
             ->withCount([
-                'contrats as contrats_actifs_count' => fn ($q) => $q->where('statut', StatutContrat::Actif->value)->whereDate('date_fin', '>=', today()),
+                'contrats as contrats_actifs_count' => fn ($q) => $q->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value])->whereDate('date_fin', '>=', today()),
                 'contrats',
             ])
             ->when($this->search !== '', fn ($q) => $q->where('nom', 'like', '%'.$this->search.'%'));
