@@ -36,6 +36,9 @@
                 @if ($canCancel)
                     <x-ui.button variant="secondary" :icon="$f->estMemoire() ? 'x-circle' : 'receipt-refund'" wire:click="confirmCancel">{{ $f->estMemoire() ? __('factures.memoire.cancel') : __('factures.cancel') }}</x-ui.button>
                 @endif
+                @if ($canSupprimer)
+                    <x-ui.button variant="danger-soft" icon="trash" wire:click="confirmSupprimer">{{ $piece === 'avoir' && $f->avoir ? __('factures.suppression.button_avoir') : __('factures.suppression.button') }}</x-ui.button>
+                @endif
             </div>
         </header>
     </div>
@@ -281,6 +284,34 @@
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
                 <x-ui.button variant="danger" :icon="$f->estMemoire() ? 'x-circle' : 'receipt-refund'" wire:click="cancel" loading="cancel">{{ $f->estMemoire() ? __('factures.memoire.cancel') : __('factures.cancel_confirm') }}</x-ui.button>
+            </x-slot:footer>
+        </x-ui.modal>
+    @endif
+
+    {{-- Suppression d'une pièce émise par erreur : administrateur, mot de passe + « erreur » --}}
+    @if ($canSupprimer)
+        <x-ui.modal wire:model="showSupprimerModal" :title="__('factures.suppression.title', ['numero' => $piece === 'avoir' && $f->avoir ? $f->avoir->numero : $f->numero])"
+            :description="$piece === 'avoir' && $f->avoir ? __('factures.suppression.text_avoir', ['facture' => $f->numero]) : __('factures.suppression.text')" icon="trash" tone="danger" width="max-w-lg">
+            @if ($refusSuppression)
+                <div class="rounded-xl bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-200 dark:bg-red-500/10 dark:text-red-200 dark:ring-red-500/30" role="alert">
+                    <p class="font-semibold">{{ __('factures.suppression.impossible') }}</p>
+                    <p class="mt-1">{{ $refusSuppression }}</p>
+                </div>
+            @else
+                <div class="space-y-4">
+                    <x-ui.field :label="__('factures.suppression.password')" for="supp-password" error="suppressionMotDePasse" required>
+                        <x-ui.input id="supp-password" type="password" wire:model="suppressionMotDePasse" autocomplete="current-password" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('factures.suppression.confirmation')" for="supp-confirmation" error="suppressionConfirmation" :hint="__('factures.suppression.confirmation_hint')" required>
+                        <x-ui.input id="supp-confirmation" wire:model="suppressionConfirmation" autocomplete="off" placeholder="erreur" wire:keydown.enter="supprimer" />
+                    </x-ui.field>
+                </div>
+            @endif
+            <x-slot:footer>
+                <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
+                @if (! $refusSuppression)
+                    <x-ui.button variant="danger" icon="trash" wire:click="supprimer" loading="supprimer">{{ __('factures.suppression.confirm') }}</x-ui.button>
+                @endif
             </x-slot:footer>
         </x-ui.modal>
     @endif

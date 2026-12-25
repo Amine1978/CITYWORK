@@ -6,6 +6,7 @@ use App\Actions\Facturation\AnnulerMemoire;
 use App\Actions\Facturation\EditerFacture;
 use App\Actions\Facturation\EmettreAvoir;
 use App\Actions\Facturation\EnregistrerReglement;
+use App\Actions\Facturation\SupprimerPiece;
 use App\Actions\Facturation\SupprimerReglement;
 use App\Enums\ModeleFacture;
 use App\Enums\Permission;
@@ -22,6 +23,7 @@ use App\Support\Fmt;
 use App\Support\RetenueSource;
 use DomainException;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -57,6 +59,12 @@ class FactureShow extends Component
     public bool $showEditerModal = false;
 
     public string $motif = '';
+
+    public bool $showSupprimerModal = false;
+
+    public string $suppressionMotDePasse = '';
+
+    public string $suppressionConfirmation = '';
 
     public function mount(Facture $facture): void
     {
@@ -224,6 +232,77 @@ class FactureShow extends Component
         $this->toast('success', __('factures.cancelled', ['numero' => $avoir->numero]));
     }
 
+    // --- Suppression d'une pièce émise par erreur (administrateur) ------------
+
+    public function confirmSupprimer(): void
+    {
+        $this->authorize('supprimer', $this->facture);
+        $this->reset('suppressionMotDePasse', 'suppressionConfirmation');
+        $this->resetErrorBag();
+        $this->showSupprimerModal = true;
+    }
+
+    public function supprimer(SupprimerPiece $action): void
+    {
+        $this->authorize('supprimer', $this->facture);
+
+        $cle = 'supprimer-piece:'.auth()->id();
+        if (RateLimiter::tooManyAttempts($cle, 5)) {
+            $this->addError('suppressionMotDePasse', __('factures.suppression.trop_essais', ['secondes' => RateLimiter::availableIn($cle)]));
+
+            return;
+        }
+        RateLimiter::hit($cle, 60);
+
+        $this->suppressionConfirmation = mb_strtolower(trim($this->suppressionConfirmation));
+        $this->validate([
+            'suppressionMotDePasse' => ['required', 'string', 'current_password:web'],
+            'suppressionConfirmation' => ['required', 'in:erreur'],
+        ], [
+            'suppressionConfirmation.in' => __('factures.suppression.confirmation_invalide'),
+        ], [
+            'suppressionMotDePasse' => __('factures.suppression.password'),
+            'suppressionConfirmation' => __('factures.suppression.confirmation'),
+        ]);
+        RateLimiter::clear($cle);
+
+        $avoir = $this->piece === 'avoir' ? $this->facture->avoir : null;
+        try {
+            if ($avoir !== null) {
+                $action->supprimerAvoir($avoir);
+            } else {
+                $action->supprimerFacture($this->facture);
+            }
+        } catch (DomainException $e) {
+            $this->showSupprimerModal = false;
+            $this->toast('error', __('factures.suppression.impossible'), $e->getMessage());
+
+            return;
+        }
+
+        if ($avoir !== null) {
+            session()->flash('toast', ['type' => 'success', 'title' => __('factures.suppression.done_avoir', ['numero' => $avoir->numero]),
+                'message' => __('factures.suppression.done_avoir_text', ['facture' => $this->facture->numero])]);
+            $this->redirectRoute('factures.show', $this->facture);
+
+            return;
+        }
+
+        session()->flash('toast', ['type' => 'success', 'title' => __('factures.suppression.done', ['numero' => $this->facture->numero]),
+            'message' => __('factures.suppression.done_text', ['numero' => $this->facture->numero])]);
+        $this->redirectRoute('factures.index');
+    }
+
+    /**
+     * Raison du refus de suppression de la pièce affichée (null : supprimable).
+     */
+    private function refusSuppression(?Avoir $avoir): ?string
+    {
+        $action = app(SupprimerPiece::class);
+
+        return $avoir !== null ? $action->refusAvoir($avoir) : $action->refusFacture($this->facture);
+    }
+
     private function lienPaiement(): ?string
     {
         $paiements = app(PaiementsEnLigne::class);
@@ -253,6 +332,8 @@ class FactureShow extends Component
             'echeanceLabel' => Fmt::date($this->facture->echeance),
             'electroniques' => collect([$this->facture->electronique()->first(), $this->facture->avoir?->electronique()->first()])->filter()->values(),
             'canTtn' => auth()->user()->can(Permission::ElFatooraEnvoyer->value),
+            'canSupprimer' => $canSupprimer = auth()->user()->can('supprimer', $this->facture),
+            'refusSuppression' => $canSupprimer && $this->showSupprimerModal ? $this->refusSuppression($avoir) : null,
         ])->title($this->facture->numero);
     }
 

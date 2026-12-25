@@ -49,6 +49,51 @@ class Numerotation
     }
 
     /**
+     * Le numéro est-il le dernier attribué de sa série (type, année) ? Le compteur est
+     * verrouillé jusqu'à la fin de la transaction appelante.
+     */
+    public function estDernier(TypeDocument $type, string $numero): bool
+    {
+        $partie = self::decomposer($type, $numero);
+        if ($partie === null) {
+            return false;
+        }
+
+        $sequence = DB::table('document_sequences')
+            ->where('type', $type->value)->where('annee', $partie['annee'])
+            ->lockForUpdate()->first();
+
+        return $sequence !== null && (int) $sequence->dernier_numero === $partie['numero'];
+    }
+
+    /**
+     * Rend le dernier numéro de la série (suppression de la pièce) : il sera réattribué à
+     * la prochaine pièce, la série reste sans trou. À appeler après estDernier().
+     */
+    public function rendre(TypeDocument $type, string $numero): void
+    {
+        if (DB::transactionLevel() === 0 || ! $this->estDernier($type, $numero)) {
+            throw new LogicException('Seul le dernier numéro de la série peut être rendu, dans une transaction.');
+        }
+
+        $partie = self::decomposer($type, $numero);
+        DB::table('document_sequences')->where('type', $type->value)->where('annee', $partie['annee'] ?? 0)
+            ->update(['dernier_numero' => ($partie['numero'] ?? 1) - 1, 'updated_at' => now()]);
+    }
+
+    /**
+     * @return array{annee: int, numero: int}|null
+     */
+    private static function decomposer(TypeDocument $type, string $numero): ?array
+    {
+        if (preg_match('/^'.preg_quote($type->prefixe(), '/').'-(\d{4})-(\d+)$/', $numero, $m) !== 1) {
+            return null;
+        }
+
+        return ['annee' => (int) $m[1], 'numero' => (int) $m[2]];
+    }
+
+    /**
      * Crée le compteur à zéro hors de la transaction en cours (ignoré s'il existe déjà).
      */
     private function creerCompteur(TypeDocument $type, int $annee): void

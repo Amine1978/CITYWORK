@@ -891,3 +891,14 @@ Choix validés : document de résiliation seul (sans récapitulatif financier), 
 - **« Automatiquement »** : le document n'est pas stocké ; il est disponible dès que le statut du contrat est « Résilié » (droit `resiliation` de la ContratPolicy = contrat résilié + droit de voir le contrat), et il est rendu à la demande avec le modèle en vigueur. Il est daté du jour de la résiliation (`resilie_le`) ; le contrat y figure avec sa période d'origine (`date_fin_initiale`).
 - **Aperçu du modèle** : tous les contrats sont proposés, les résiliés d'abord ; pour un contrat non résilié, les dates de résiliation sont simulées.
 - Le texte d'origine reste à faire valider par un juriste, comme les autres actes.
+
+## Après la phase 6 — Suppression d'une pièce émise par erreur (25/12/2026)
+
+Choix validés : seule la dernière pièce de la série peut être supprimée ; confirmation par le mot de passe de l'administrateur et le mot « erreur ».
+
+- **Exception encadrée à l'immuabilité** (§ 4 du cahier des charges) : la suppression rend le numéro (`Numerotation::rendre`, compteur verrouillé), la série reste donc sans trou ni doublon. Les modèles `Facture` et `Avoir` interdisent toujours `delete()` ; seule l'action `SupprimerPiece` supprime, par requête directe, dans une transaction.
+- **Réservée au rôle Admin** (`FacturePolicy::supprimer`), pas à un droit attribuable : c'est une opération exceptionnelle.
+- **Conditions** : dernier numéro de la série (et, pour une facture éditée d'un mémoire, dernier numéro des mémoires aussi) ; aucun règlement ; El Fatoora non reçue (statuts envoyée, validée ou erreur exclus : en cas d'erreur technique, TTN a pu recevoir la pièce) ; aucune relance envoyée ou en file ; aucun paiement en ligne payé ou à vérifier ; carnets non activés ni utilisés ; pas d'avoir partiel de résiliation (il a modifié la caution).
+- **Avoir supprimé** : la facture redevient à payer et reprend ses mois et ses consommations. Pour retrouver ces dernières, l'annulation garde désormais la trace de la pièce (`consommations.facture_annulee_id`, migration `2026_12_25_000500`). Les annulations faites avant cette migration n'ont pas cette trace.
+- **Confirmation** : mot de passe courant (`current_password`) et mot « erreur » (casse et espaces ignorés), limité à 5 essais par minute. Journal d'audit : événement `deleted` du journal `factures`, avec le numéro, le client et le montant.
+- En pratique, quand El Fatoora est actif, une facture est transmise dès son émission et ne peut plus être supprimée. La suppression sert donc surtout aux mémoires de règlement et aux pièces encore à signer ou à compléter.

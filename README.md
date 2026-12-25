@@ -79,6 +79,14 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Suppression d'une pièce émise par erreur
+
+- **Qui** : l'administrateur seulement (rôle Admin, pas un droit attribuable). Bouton **Supprimer (erreur)** sur la fiche de la facture ou du mémoire, et **Supprimer l'avoir (erreur)** quand l'avoir est affiché. Il faut ressaisir son mot de passe et taper le mot « erreur » (5 essais par minute).
+- **Quoi** : seulement la **dernière pièce de sa série** (factures, mémoires ou avoirs, par année). Son numéro est rendu et sera attribué à la pièce suivante : la numérotation reste sans trou ni doublon. Pour toute autre pièce, l'annulation (avoir, ou annulation du mémoire) reste la seule correction.
+- **Refusée** si la pièce a un règlement, a été transmise à El Fatoora (envoyée, validée ou en erreur technique), a fait l'objet d'une relance envoyée, a un paiement en ligne payé ou à vérifier, porte un carnet flex activé ou utilisé, ou s'il s'agit d'un avoir partiel de résiliation. Une facture annulée par un avoir se supprime après l'avoir. La fenêtre de suppression indique la raison du refus.
+- **Effets défaits** : les mois d'abonnement, les consommations de services et les réservations de salle redeviennent à facturer, le devis redevient convertible, et les carnets non utilisés sont supprimés. Si l'on supprime un avoir, la facture qu'il annulait redevient à payer et reprend ses mois et ses services, sauf s'ils ont été refacturés entre-temps (refus).
+- **Trace** : chaque suppression est inscrite au journal d'audit, avec le numéro, le client et le montant.
+
 ## Services (impression, photocopies, nettoyage, pause café…)
 
 Page **Facturation → Services** (onglets Consommations et Catalogue) ; badge « Services à facturer » sur la fiche client.

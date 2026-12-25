@@ -135,7 +135,7 @@ class Consommations
      */
     public static function liberer(Facture $facture): void
     {
-        Consommation::query()->where('facture_id', $facture->id)->update(['facture_id' => null]);
+        Consommation::query()->where('facture_id', $facture->id)->update(['facture_id' => null, 'facture_annulee_id' => $facture->id]);
     }
 
     /**

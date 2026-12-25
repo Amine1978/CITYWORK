@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\Permission;
+use App\Enums\Role;
 use App\Enums\StatutFacture;
 use App\Models\Facture;
 use App\Models\User;
@@ -58,7 +59,16 @@ class FacturePolicy
             && ! $facture->montant_regle->isZero();
     }
 
-    /** Une facture émise ne se modifie ni ne se supprime. */
+    /**
+     * Supprimer une pièce émise par erreur (ou son avoir) : administrateur seulement. Les
+     * conditions (dernier numéro, ni réglée ni transmise…) sont vérifiées par SupprimerPiece.
+     */
+    public function supprimer(User $user, Facture $facture): bool
+    {
+        return $user->hasRoleEnum(Role::Admin);
+    }
+
+    /** Hors de cette exception, une facture émise ne se modifie ni ne se supprime. */
     public function update(User $user, Facture $facture): bool
     {
         return false;
