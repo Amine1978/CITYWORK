@@ -70,6 +70,7 @@ return [
         'parametres.gerer' => ['label' => 'Fiche du centre', 'description' => 'Coordonnées, modèle de facture, réglages, messagerie.'],
         'charte.gerer' => ['label' => 'Logo et charte', 'description' => 'Logo et couleurs de l’application et des documents.'],
         'modeles.gerer' => ['label' => 'Modèles de documents', 'description' => 'Textes du contrat, de l’attestation et du contrat de résiliation.'],
+        'sauvegardes.gerer' => ['label' => 'Sauvegardes', 'description' => 'Sauvegarder, télécharger les archives et régler les destinations (cloud, serveur, PC).'],
         'utilisateurs.gerer' => ['label' => 'Gérer les utilisateurs', 'description' => 'Inviter, activer, changer de rôle, ajuster les droits.'],
         'audit.voir' => ['label' => 'Journal d’audit', 'description' => 'Historique des actions sensibles.'],
         'portail.acces' => ['label' => 'Portail client', 'description' => 'Accès au portail réservé aux clients.'],

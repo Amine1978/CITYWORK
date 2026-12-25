@@ -11,6 +11,7 @@
         'charte' => ['swatch', 'charte.edit', \App\Enums\Permission::CharteGerer],
         'modeles' => ['document-text', 'modeles.edit', \App\Enums\Permission::ModelesGerer],
         'comptabilite' => ['calculator', 'comptabilite.export', \App\Enums\Permission::ComptabiliteExporter],
+        'sauvegardes' => ['server-stack', 'sauvegardes.index', \App\Enums\Permission::SauvegardesGerer],
     ] as $cle => [$icone, $route, $permission]) {
         if ($user->can($permission->value)) {
             $onglets[] = ['cle' => $cle, 'icone' => $icone, 'url' => route($route, $cle === 'comptabilite' ? ['reglages' => 1] : []), 'local' => false];

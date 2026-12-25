@@ -55,9 +55,10 @@ final class Navigation
             'administration' => [
                 // Une seule entrée « Paramètres » (onglets : centre, facturation… charte, modèles) ;
                 // la charte et les modèles n'apparaissent seuls que sans le droit Paramètres.
-                ['parametres', 'cog-6-tooth', Permission::ParametresGerer, 'parametres|centre.*|charte.*|modeles.*'],
+                ['parametres', 'cog-6-tooth', Permission::ParametresGerer, 'parametres|centre.*|charte.*|modeles.*|sauvegardes.*'],
                 ['charte.edit', 'swatch', Permission::CharteGerer, 'charte.*', Permission::ParametresGerer],
                 ['modeles.edit', 'document-text', Permission::ModelesGerer, 'modeles.*', Permission::ParametresGerer],
+                ['sauvegardes.index', 'server-stack', Permission::SauvegardesGerer, 'sauvegardes.*', Permission::ParametresGerer],
                 ['users.index', 'user-group', Permission::UtilisateursGerer, 'users.*'],
                 ['audit.index', 'finger-print', Permission::AuditVoir, 'audit.*'],
             ],

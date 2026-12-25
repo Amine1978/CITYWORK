@@ -7,6 +7,7 @@ use App\Http\Controllers\DossierPieceController;
 use App\Http\Controllers\ElFatooraController;
 use App\Http\Controllers\LogoController;
 use App\Http\Controllers\PaiementController;
+use App\Http\Controllers\SauvegardeController;
 use App\Http\Controllers\SignatureController;
 use App\Livewire\Audit\AuditIndex;
 use App\Livewire\Auth\AcceptInvitation;
@@ -31,6 +32,7 @@ use App\Livewire\Factures\FactureShow;
 use App\Livewire\Flex\FlexIndex;
 use App\Livewire\Formules\FormuleIndex;
 use App\Livewire\Parametres\ModelesDocuments;
+use App\Livewire\Parametres\Sauvegardes;
 use App\Livewire\Portal\PortalAvis;
 use App\Livewire\Portal\PortalCourrier;
 use App\Livewire\Portal\PortalDevis;
@@ -59,6 +61,11 @@ Route::get('/', function () {
         ? redirect()->route(auth()->user()->homeRoute())
         : redirect()->route('login');
 })->name('home');
+
+// Sauvegardes : récupération de la dernière archive par un PC (jeton Bearer, script planifié).
+Route::get('/sauvegardes/recuperer', [SauvegardeController::class, 'recuperer'])
+    ->middleware('throttle:20,1')
+    ->name('sauvegardes.recuperer');
 
 Route::get('/marque/{variante}', LogoController::class)
     ->whereIn('variante', ['logo', 'logo_sombre'])
@@ -241,6 +248,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/parametres/centre', EditCentre::class)
             ->middleware('permission:'.Permission::ParametresGerer->value)
             ->name('centre.edit');
+
+        Route::middleware('permission:'.Permission::SauvegardesGerer->value)->group(function () {
+            Route::get('/parametres/sauvegardes', Sauvegardes::class)->name('sauvegardes.index');
+            Route::get('/parametres/sauvegardes/{sauvegarde}/telecharger', [SauvegardeController::class, 'telecharger'])
+                ->name('sauvegardes.download');
+            Route::get('/parametres/sauvegardes/destinations/{destination}/connecter', [SauvegardeController::class, 'connecter'])
+                ->name('sauvegardes.connecter');
+            Route::get('/parametres/sauvegardes/oauth', [SauvegardeController::class, 'retourOauth'])
+                ->name('sauvegardes.oauth');
+        });
 
         Route::get('/parametres/journal-audit', AuditIndex::class)
             ->middleware('permission:'.Permission::AuditVoir->value)

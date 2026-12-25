@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Listeners\RecordLogin;
 use App\Services\Dossiers;
+use App\Services\Sauvegardes\BaseDeDonnees;
+use App\Services\Sauvegardes\MysqlBase;
 use App\Support\Money;
 use App\Support\Parametres;
 use Carbon\CarbonImmutable;
@@ -26,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Dossiers : catalogue des pièces et formules de domiciliation lus une fois par requête.
         $this->app->scoped(Dossiers::class);
+        // Sauvegardes : export et import de la base par mysqldump / mysql.
+        $this->app->bind(BaseDeDonnees::class, MysqlBase::class);
     }
 
     public function boot(): void

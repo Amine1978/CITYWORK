@@ -902,3 +902,18 @@ Choix validés : seule la dernière pièce de la série peut être supprimée ; 
 - **Avoir supprimé** : la facture redevient à payer et reprend ses mois et ses consommations. Pour retrouver ces dernières, l'annulation garde désormais la trace de la pièce (`consommations.facture_annulee_id`, migration `2026_12_25_000500`). Les annulations faites avant cette migration n'ont pas cette trace.
 - **Confirmation** : mot de passe courant (`current_password`) et mot « erreur » (casse et espaces ignorés), limité à 5 essais par minute. Journal d'audit : événement `deleted` du journal `factures`, avec le numéro, le client et le montant.
 - En pratique, quand El Fatoora est actif, une facture est transmise dès son émission et ne peut plus être supprimée. La suppression sert donc surtout aux mémoires de règlement et aux pièces encore à signer ou à compléter.
+
+## Après la phase 6 — Sauvegardes automatiques et manuelles (25/12/2026)
+
+Choix validés : destinations PC (téléchargement), Google Drive, stockage S3 compatible, SFTP/FTP et cloud ; contenu base + fichiers ; archives chiffrées ; restauration par procédure documentée (commande serveur), pas depuis l'interface.
+
+- **Aucun paquet ajouté** (Composer installe mal sur ce poste) : ZIP AES-256 par l'extension zip (libzip), SFTP/FTP/FTPS par l'extension curl (libssh2), S3 par une signature AWS V4 écrite à la main sur le client HTTP de Laravel, Google Drive / Dropbox / OneDrive par leurs API REST (OAuth 2, envoi par morceaux). Tous les appels HTTP passent par `Http`, donc testables avec `Http::fake`.
+- **« Cloud »** compris comme Google Drive, Dropbox et OneDrive (les trois services grand public), en plus du stockage S3 (OVHcloud, Scaleway, Backblaze, Wasabi, Amazon).
+- **Clé APP_KEY dans l'archive** (réglable, activé par défaut) : le `.env` n'est pas sauvegardé, comme convenu, mais sans APP_KEY les colonnes chiffrées (CIN, matricules, coordonnées figées des factures, réglages chiffrés) sont illisibles après une restauration sur un autre serveur. La clé est protégée par le chiffrement de l'archive.
+- **Mot de passe des archives** : obligatoire avant toute sauvegarde, gardé chiffré par APP_KEY. Changer le mot de passe ne touche pas aux archives déjà faites, qui gardent l'ancien : il faut le noter.
+- **PC** : un serveur ne peut pas écrire sur un PC ; le PC vient chercher la dernière archive (jeton haché en SHA-256, affiché une seule fois, script PowerShell planifié, contrôle d'empreinte). Le téléchargement manuel reste possible depuis la page.
+- **Identifiants des destinations** chiffrés (`encrypted:array`) ; secrets jamais réaffichés (champ vide = inchangé) ; connexion OAuth protégée par un état chiffré et un nonce de session.
+- **Planification** : `citywork:sauvegarder --auto` toutes les 15 minutes, qui ne sauvegarde qu'à l'échéance passée (quotidienne ou hebdomadaire, heure de Tunis). Une seule sauvegarde à la fois (verrou de cache).
+- **mysqldump** : `--single-transaction` sans `--routines` (l'application n'a pas de procédures stockées, et ce droit manque souvent à l'utilisateur de la base). Les identifiants passent par un fichier d'options temporaire, effacé après la commande.
+- **Restauration** : commande `citywork:restaurer` (mot de passe, confirmation, maintenance, fichiers actuels mis de côté). Testée sur la base de test avec un vrai export de la base de dev.
+- `citywork:diagnostic` prend en compte la dernière sauvegarde de l'application.

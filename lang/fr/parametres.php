@@ -18,6 +18,7 @@ return [
         'charte' => 'Charte',
         'modeles' => 'Modèles de documents',
         'comptabilite' => 'Plan comptable',
+        'sauvegardes' => 'Sauvegardes',
     ],
     'cards' => [
         'dossier' => 'Suivi des pièces',

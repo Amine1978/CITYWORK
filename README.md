@@ -79,6 +79,24 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Sauvegardes (automatiques et manuelles)
+
+**Paramètres → Sauvegardes** (droit « Sauvegardes », administrateur par défaut).
+
+- **Archive** : un ZIP chiffré en **AES-256** par le mot de passe des archives, défini sur la page (10 caractères minimum, gardé chiffré). Il contient la base (`base.sql`, export cohérent par mysqldump), les fichiers déposés (`fichiers/private` et `fichiers/public` : dossiers de domiciliation, courrier numérisé, contrats signés, logo, El Fatoora…), un `manifest.json`, et la clé `APP_KEY` dans `cle-application.txt` (réglable ; sans elle, CIN et matricules restent illisibles après restauration). Le `.env` n'est pas inclus. Chaque archive est relue en entier avec le mot de passe avant d'être validée, et son empreinte SHA-256 est notée.
+- **Manuelle** : bouton **Sauvegarder maintenant** (en arrière-plan) ; **Télécharger** pour l'enregistrer sur le PC ; **Renvoyer** aux destinations en échec.
+- **Automatique** : chaque jour ou chaque semaine (jour choisi) à l'heure réglée. La commande `citywork:sauvegarder --auto`, lancée par le planificateur toutes les 15 minutes, ne sauvegarde que si l'échéance est passée. `php artisan citywork:sauvegarder` sauvegarde aussitôt.
+- **Conservation** : nombre d'archives gardées sur le serveur (14 par défaut), durée des copies distantes (90 jours ; 0 = jamais supprimées).
+- **Destinations** (copie après chaque sauvegarde réussie, sans paquet supplémentaire) :
+  - **Dossier du serveur / NAS** (disque ou partage réseau monté) ;
+  - **SFTP**, **FTP / FTPS** (TLS obligatoire par défaut), par l'extension curl ;
+  - **Stockage S3** : Amazon S3, OVHcloud Object Storage, Scaleway, Backblaze B2, Wasabi, MinIO (signature AWS V4, envoi en flux) ;
+  - **Google Drive**, **Dropbox**, **OneDrive** : l'administrateur déclare une application chez le fournisseur avec l'URI de redirection affichée, saisit l'identifiant et le secret, puis clique sur **Connecter**. Le jeton obtenu est gardé chiffré. Les envois se font par morceaux ;
+  - **PC (récupération automatique)** : un jeton secret, affiché une seule fois, et un script PowerShell à planifier sous Windows (`schtasks`). Le script télécharge la dernière archive (`/sauvegardes/recuperer`, jeton Bearer), vérifie son empreinte SHA-256 et garde les 30 dernières.
+- **Tester** vérifie l'accès à une destination. Les échecs s'affichent sur la destination et sur l'archive.
+- **Restauration** (sur le serveur seulement) : `php artisan citywork:restaurer storage/app/private/sauvegardes/citywork-AAAAMMJJ-HHMMSS.zip`. Elle demande le mot de passe et une confirmation, met l'application en maintenance, rejoue la base, remet les fichiers en place (les fichiers actuels sont mis de côté dans `storage/app/avant-restauration-…`) et signale si la clé `APP_KEY` de l'archive diffère. Option `--sans-fichiers`.
+- **Configuration** : `CITYWORK_MYSQLDUMP` et `CITYWORK_MYSQL` si les outils MySQL ne sont pas dans le PATH (sous Laragon : `C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqldump.exe`).
+
 ## Suppression d'une pièce émise par erreur
 
 - **Qui** : l'administrateur seulement (rôle Admin, pas un droit attribuable). Bouton **Supprimer (erreur)** sur la fiche de la facture ou du mémoire, et **Supprimer l'avoir (erreur)** quand l'avoir est affiché. Il faut ressaisir son mot de passe et taper le mot « erreur » (5 essais par minute).
@@ -143,7 +161,7 @@ Salles : « Annuler » dans la liste des réservations ; bureaux : « Annuler »
 Page **Administration → Utilisateurs**, action **Droits** sur chaque membre du personnel.
 
 - **Rôle + ajustements** : chaque utilisateur reçoit les droits de son rôle (Administrateur, Accueil, Comptable) ; la grille permet d'en **ajouter** ou d'en **retirer** pour lui seul, sans toucher aux autres membres du rôle. Les écarts sont signalés (« Ajouté », « Retiré », badge « Droits ajustés (+n / −n) » dans la liste) et tracés dans le journal d'audit.
-- **36 droits** regroupés par rubrique (pilotage ; clients, contrats et formules ; bureaux, salles et courrier ; facturation ; trésorerie et comptabilité ; administration), dont des droits séparés pour les actions sensibles : supprimer un client, signature électronique, gérer les salles, annuler une facture (avoir), gérer les devis, les avis d'échéance, envoyer à El Fatoora, supprimer un règlement, export comptable, logo et charte, modèles de documents.
+- **37 droits** regroupés par rubrique (pilotage ; clients, contrats et formules ; bureaux, salles et courrier ; facturation ; trésorerie et comptabilité ; administration), dont des droits séparés pour les actions sensibles : supprimer un client, signature électronique, gérer les salles, annuler une facture (avoir), gérer les devis, les avis d'échéance, envoyer à El Fatoora, supprimer un règlement, export comptable, logo et charte, modèles de documents, sauvegardes.
 - **Revenir aux droits du rôle** efface les ajustements ; un **changement de rôle** aussi.
 - **Garde-fous** : on ne retire pas son propre droit de gérer les utilisateurs, et il reste toujours un compte actif qui le possède (ni retrait ni désactivation du dernier). Les comptes du portail client n'ont pas de grille.
 - **Technique** : droits ajoutés = permissions directes Spatie ; droits retirés = colonne `users.permissions_retirees`, appliquée par `User::hasPermissionTo` (policies, middleware `permission:`, `@can`, menus). `app/Services/DroitsUtilisateurs.php`.

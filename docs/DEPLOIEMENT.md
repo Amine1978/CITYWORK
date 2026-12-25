@@ -142,6 +142,8 @@ sudo -u citywork -H bash -c 'echo "DISTANT=sauvegarde@serveur:/sauvegardes/cityw
 sudo -u citywork -H /var/www/citywork/bin/sauvegarder.sh     # essai
 ```
 
+**Sauvegardes de l'application** : en plus de ce script, **Paramètres → Sauvegardes** produit des archives ZIP chiffrées (AES-256), automatiques ou manuelles, copiées vers Google Drive, Dropbox, OneDrive, un stockage S3 (OVHcloud…), un serveur SFTP/FTP, un dossier ou un PC. Elles sont dans `shared/storage/app/private/sauvegardes` et se restaurent par `php artisan citywork:restaurer <archive>` (voir le README). Le planificateur doit tourner (cron `schedule:run`, déjà installé).
+
 **Restauration** (par exemple sur un serveur neuf, installé avec `installer-serveur.sh`) :
 
 ```bash

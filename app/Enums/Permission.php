@@ -15,6 +15,7 @@ enum Permission: string
     case ModelesGerer = 'modeles.gerer';
     case UtilisateursGerer = 'utilisateurs.gerer';
     case AuditVoir = 'audit.voir';
+    case SauvegardesGerer = 'sauvegardes.gerer';
 
     case FormulesVoir = 'formules.voir';
     case FormulesGerer = 'formules.gerer';
@@ -73,7 +74,7 @@ enum Permission: string
             self::ReglementsGerer, self::ReglementsSupprimer, self::RapprochementGerer,
             self::JournauxVoir, self::ExportsVoir, self::ComptabiliteExporter => 'tresorerie',
             self::ParametresGerer, self::CharteGerer, self::ModelesGerer,
-            self::UtilisateursGerer, self::AuditVoir => 'administration',
+            self::UtilisateursGerer, self::AuditVoir, self::SauvegardesGerer => 'administration',
             self::PortailAcces => 'portail',
         };
     }

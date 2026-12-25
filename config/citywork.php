@@ -234,9 +234,13 @@ return [
     ],
 
     /*
-    | Sauvegardes du serveur (deploy/sauvegarder.sh) : dossier contrôlé par citywork:diagnostic.
+    | Sauvegardes : dossier du script serveur (deploy/sauvegarder.sh), contrôlé par
+    | citywork:diagnostic, et outils MySQL des sauvegardes de l'application (Paramètres →
+    | Sauvegardes ; chemin complet s'ils ne sont pas dans le PATH).
     */
     'sauvegardes' => [
         'dossier' => env('CITYWORK_SAUVEGARDES'),
+        'mysqldump' => env('CITYWORK_MYSQLDUMP', 'mysqldump'),
+        'mysql' => env('CITYWORK_MYSQL', 'mysql'),
     ],
 ];

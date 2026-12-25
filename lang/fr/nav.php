@@ -29,6 +29,7 @@ return [
     'depots.index' => 'Dépôts de garantie',
     'rapprochement.index' => 'Rapprochement',
     'parametres' => 'Paramètres',
+    'sauvegardes.index' => 'Sauvegardes',
     'centre.edit' => 'Fiche du centre',
     'charte.edit' => 'Logo et charte',
     'modeles.edit' => 'Modèles de documents',

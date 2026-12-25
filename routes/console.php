@@ -46,6 +46,13 @@ Schedule::call(fn () => Cache::forever(Diagnostic::CLE_PLANIFICATEUR, time()))
     ->name('citywork:temoin-planificateur')
     ->everyMinute();
 
+// Sauvegarde automatique : la commande vérifie l'échéance réglée (quotidienne ou
+// hebdomadaire, à l'heure choisie dans Paramètres → Sauvegardes).
+Schedule::command('citywork:sauvegarder', ['--auto'])
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(180)
+    ->onOneServer();
+
 // Ménage quotidien : tâches en échec de plus de 30 jours.
 Schedule::command('queue:prune-failed', ['--hours' => 720])->daily();
 
