@@ -64,6 +64,11 @@ class ParametresForm extends Form
 
     public int|string $salles_periode_max_jours = 31;
 
+    // Coworking flex
+    public int|string $flex_places = 20;
+
+    public int|string $flex_rappel_jours = 15;
+
     // Relances et avis
     public string $avis_heure = '07:00';
 
@@ -107,6 +112,8 @@ class ParametresForm extends Form
             'apres_midi_fin' => (string) ($am[1] ?? '19:00'),
             'salles_horizon_jours' => (int) $v('salles_horizon_jours'),
             'salles_periode_max_jours' => (int) $v('salles_periode_max_jours'),
+            'flex_places' => (int) $v('flex_places'),
+            'flex_rappel_jours' => (int) $v('flex_rappel_jours'),
             'avis_heure' => (string) $v('avis_heure'),
             'relances_automatique' => (bool) $v('relances_automatique'),
             'relances_intervalle_jours' => (int) $v('relances_intervalle_jours'),
@@ -145,6 +152,8 @@ class ParametresForm extends Form
             'apres_midi_fin' => [...$heure, 'after:apres_midi_debut'],
             'salles_horizon_jours' => ['required', 'integer', 'min:7', 'max:730'],
             'salles_periode_max_jours' => ['required', 'integer', 'min:1', 'max:366'],
+            'flex_places' => ['required', 'integer', 'min:0', 'max:1000'],
+            'flex_rappel_jours' => ['required', 'integer', 'min:1', 'max:90'],
             'avis_heure' => $heure,
             'relances_automatique' => ['boolean'],
             'relances_intervalle_jours' => ['required', 'integer', 'min:1', 'max:60'],
@@ -206,6 +215,8 @@ class ParametresForm extends Form
             'salles_apres_midi' => [$this->apres_midi_debut, $this->apres_midi_fin],
             'salles_horizon_jours' => (int) $this->salles_horizon_jours,
             'salles_periode_max_jours' => (int) $this->salles_periode_max_jours,
+            'flex_places' => (int) $this->flex_places,
+            'flex_rappel_jours' => (int) $this->flex_rappel_jours,
             'avis_heure' => $this->avis_heure,
             'relances_automatique' => $this->relances_automatique,
             'relances_intervalle_jours' => (int) $this->relances_intervalle_jours,

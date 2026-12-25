@@ -48,7 +48,7 @@ class EditCentre extends Component
         'facturation' => ['form.modele_facture', 'form.facturation_memoire', 'parametres.tva', 'parametres.timbre', 'parametres.echeance_jours', 'parametres.devis_validite_jours', 'parametres.compte_client_prefixe'],
         'contrats' => ['parametres.alerte_renouvellement_jours', 'parametres.preavis_mois', 'parametres.ville', 'parametres.signature'],
         'dossier' => ['parametres.dossier_alerte_jours', 'parametres.dossier_relance_automatique', 'parametres.dossier_relance_jours'],
-        'reservations' => ['form.annulation', 'parametres.matin', 'parametres.apres_midi', 'parametres.salles'],
+        'reservations' => ['form.annulation', 'parametres.matin', 'parametres.apres_midi', 'parametres.salles', 'parametres.flex'],
         'relances' => ['form.avis', 'parametres.avis_heure', 'parametres.relances'],
         'tresorerie' => ['form.cheque_retard_jours', 'form.retenues', 'parametres.paiement_actif', 'parametres.paiement_lien_emails', 'parametres.paiement_validite_jours'],
         'messagerie' => ['testDestinataire'],

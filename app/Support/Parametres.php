@@ -34,6 +34,8 @@ final class Parametres
         'signature_lien_jours' => 'signature.lien_jours',
         'signature_code_minutes' => 'signature.code_minutes',
         'signature_code_tentatives' => 'signature.code_tentatives',
+        'flex_places' => 'flex.places',
+        'flex_rappel_jours' => 'flex.rappel_jours',
         'salles_matin' => 'salles.horaires.matin',
         'salles_apres_midi' => 'salles.horaires.apres_midi',
         'salles_horizon_jours' => 'salles.horizon_jours',

@@ -236,6 +236,15 @@ Les formules peuvent inclure des demi-journées de salle par mois, déduites aut
 - **Prestataires** (`.env`) : `CITYWORK_PAIEMENT_DRIVER` = `simulation` (page de paiement fictive), `konnect` (`KONNECT_API_KEY`, `KONNECT_WALLET_ID`), `flouci` (`FLOUCI_PUBLIC_KEY`, `FLOUCI_PRIVATE_KEY`) ou `clictopay` (`CLICTOPAY_USER`, `CLICTOPAY_PASSWORD`). URL de notification à déclarer si le prestataire le demande : `https://<domaine>/paiement/webhook/<prestataire>`.
 - **Frais** : à la charge du centre, estimés par `CITYWORK_PAIEMENT_FRAIS_POURCENT` (centièmes de %) et `CITYWORK_PAIEMENT_FRAIS_FIXE` (millimes). **Export comptable** : règlement en ligne au débit du compte **5118** (paiements en ligne à recevoir), frais au débit du **627** ; le virement du prestataire vers la banque solde le 5118.
 
+## Coworking flex (carnets de journées)
+
+- **Modèles** : **Coworking flex → Modèles** (droit « Gérer les carnets flex ») : nombre de journées, demi-journées de salle de réunion offertes, prix HT, validité en mois. Deux modèles de départ : 10 journées (250 TND HT, 3 mois) et 20 journées + 4 demi-journées de salle (450 TND HT, 6 mois). Contenu et prix sont figés sur chaque carnet vendu.
+- **Vente** : bouton **Vendre un carnet** (droit de facturation). La pièce (facture ou mémoire, selon le réglage du centre) est émise tout de suite ; le carnet **s'active au paiement** (saisie, rapprochement ou paiement en ligne), ou tout de suite avec « Activer dès maintenant ». Un carnet **offert** (geste commercial) n'a pas de pièce. Validité : N mois à compter de l'activation ; **Prolonger** reste possible.
+- **Passages** : onglet **Journée** : l'accueil pointe l'arrivée d'un client (une journée décomptée) ou réserve une date ; le client réserve aussi ses journées sur le portail (**Flex**) et peut les annuler tant qu'il n'est pas arrivé. Une seule journée par client et par jour ; capacité réglable (**Paramètres → Réservations → Coworking flex**, 0 = sans limite). Le carnet qui expire le premier est consommé en premier.
+- **Salles** : les demi-journées de salle du carnet s'appliquent automatiquement aux réservations de salle du client, après celles incluses dans sa formule ; elles reviennent au carnet si la réservation est annulée.
+- **Annulation** : un avoir ou l'annulation du mémoire annule le carnet et libère ses journées réservées à venir.
+- **Rappel** : `citywork:carnets` (chaque jour) prévient par e-mail le client dont le carnet expire dans 15 jours (réglable) avec un solde.
+
 ## Signature électronique des contrats
 
 **Contrats → menu Documents → Envoyer pour signature** (aussi depuis la fiche client).
@@ -335,6 +344,7 @@ Le guide complet est dans **[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)**. Les sc
 | `php artisan db:seed --class=RolesAndPermissionsSeeder` | Resynchronise rôles et permissions |
 | `php artisan citywork:mail-test [adresse]` | Affiche la configuration SMTP et envoie un e-mail de test |
 | `php artisan citywork:relances [--dry-run]` | Relances automatiques des factures en retard (planifiée chaque jour si `CITYWORK_RELANCES_AUTO=true`) |
+| `php artisan citywork:carnets` | Rappel aux clients dont un carnet flex expire bientôt avec un solde (planifiée chaque jour) |
 
 En production (VPS) : un worker `php artisan queue:work redis` (supervisor, envoie invitations, courrier et relances), le cron `* * * * * php artisan schedule:run` (relances automatiques) et `php artisan optimize` après chaque déploiement.
 

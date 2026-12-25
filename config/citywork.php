@@ -187,6 +187,11 @@ return [
     /*
     | Salles de réunion : horaires des demi-journées et délai d'annulation sur le portail.
     */
+    'flex' => [
+        'places' => 20, // journées flex par jour (0 : sans limite)
+        'rappel_jours' => 15, // rappel au client avant l'expiration d'un carnet entamé
+    ],
+
     'salles' => [
         'horaires' => [
             'matin' => ['08:00', '13:00'],

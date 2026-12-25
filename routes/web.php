@@ -28,6 +28,7 @@ use App\Livewire\Factures\AvisEcheanceIndex;
 use App\Livewire\Factures\ElFatooraIndex;
 use App\Livewire\Factures\FactureIndex;
 use App\Livewire\Factures\FactureShow;
+use App\Livewire\Flex\FlexIndex;
 use App\Livewire\Formules\FormuleIndex;
 use App\Livewire\Parametres\ModelesDocuments;
 use App\Livewire\Portal\PortalAvis;
@@ -35,6 +36,7 @@ use App\Livewire\Portal\PortalCourrier;
 use App\Livewire\Portal\PortalDevis;
 use App\Livewire\Portal\PortalDossier;
 use App\Livewire\Portal\PortalFactures;
+use App\Livewire\Portal\PortalFlex;
 use App\Livewire\Portal\PortalHome;
 use App\Livewire\Portal\PortalSalles;
 use App\Livewire\Profile\ProfilePage;
@@ -189,6 +191,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->middleware('permission:'.Permission::ComptabiliteExporter->value)
             ->name('comptabilite.export');
 
+        Route::get('/coworking-flex', FlexIndex::class)
+            ->middleware('permission:'.Permission::FlexPointer->value.'|'.Permission::FacturesVoir->value)
+            ->name('flex.index');
+
         Route::get('/services', ServiceIndex::class)
             ->middleware('permission:'.Permission::ServicesVoir->value)
             ->name('services.index');
@@ -254,6 +260,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/salles', PortalSalles::class)->name('salles');
         Route::get('/dossier', PortalDossier::class)->name('dossier');
         Route::get('/courrier', PortalCourrier::class)->name('courrier');
+        Route::get('/flex', PortalFlex::class)->name('flex');
         Route::post('/paiement/{type}/{id}', [PaiementController::class, 'payerPortail'])
             ->whereIn('type', ['facture', 'avis'])->whereNumber('id')->middleware('throttle:20,1')->name('payer');
         Route::get('/courrier/fichiers/{fichier}', CourrierFichierController::class)->name('courrier.fichier');

@@ -9,6 +9,7 @@ use App\Enums\StatutFacture;
 use App\Enums\TypeFacture;
 use App\Exceptions\FactureImmuable;
 use App\Models\Concerns\RestreintAuPortail;
+use App\Services\CarnetsFlex;
 use App\Services\Consommations;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -195,6 +196,8 @@ class Facture extends Model
         $this->moisCouverts()->update(['mois_actif' => null]);
         // Les consommations de services de la pièce redeviennent à facturer.
         Consommations::liberer($this);
+        // Les carnets flex vendus sur la pièce sont annulés.
+        CarnetsFlex::annulerPourFacture($this);
     }
 
     /**
@@ -319,6 +322,11 @@ class Facture extends Model
             default => StatutFacture::APayer,
         };
         $this->save();
+
+        // Pièce payée : les carnets flex vendus dessus s'activent.
+        if ($this->statut === StatutFacture::Payee) {
+            CarnetsFlex::activerPourFacture($this);
+        }
     }
 
     /**

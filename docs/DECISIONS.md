@@ -872,3 +872,13 @@ Choix validés : simulation par défaut avec connecteurs Konnect, Flouci et Clic
 - **API** : Flouci v2 vérifiée sur docs.flouci.com (Bearer `public:private`, millimes, `verify_payment`). Konnect : `init-payment` (payUrl, paymentRef) et lecture `/payments/{ref}` ; ClicToPay : `register.do` / `getOrderStatusExtended.do` (orderStatus 2 = payé, devise 788). Les champs Konnect et ClicToPay seront à confirmer avec la documentation remise à l'ouverture du compte marchand (URL de préproduction réglable dans `.env`).
 - **Comptabilité** : compte d'attente 5118 (prestataire) et frais 627, ajoutés au plan modifiable de l'export comptable.
 
+## Après la phase 6 — Carnets flex (25/12/2026)
+
+Choix validés : journées de coworking et demi-journées de salle ; facture à l'achat, carnet actif au paiement ; pointage par l'accueil et réservation sur le portail ; journées perdues à l'expiration, prolongation possible.
+
+- **Facturation** : nouveau type de pièce « Carnet flex », émis par `EmettreFacture` (mémoire ou facture selon le réglage). L'activation se branche sur `Facture::recalculer()` (statut Payée), donc tout mode de paiement l'active : saisie, rapprochement, paiement en ligne. L'annulation passe par `libererMois()` (avoir ou annulation du mémoire), comme les consommations de services.
+- **Soldes** : jamais stockés ; lus sur les passages non annulés (`withSum`). Les passages sont créés sous verrou du client : deux pointages simultanés ne consomment pas deux fois la même journée. Une journée par client et par jour ; le carnet qui expire le premier est consommé d'abord.
+- **Salles** : le tarif d'une réservation déduit d'abord le forfait de la formule (mensuel), puis le crédit des carnets valables à la date (colonne `demi_journees_carnet`, passage de type « salle » lié à la réservation). L'annulation d'une réservation, quel que soit le chemin (accueil, portail, annulation avec frais), rend le crédit via un événement du modèle.
+- **Validité** : du jour d'activation à la veille du même jour N mois plus tard. Un carnet offert s'active à la vente et n'a pas de pièce (droit « Gérer les carnets flex »).
+- **Droits** : `flex.pointer` (accueil et admin : pointer, réserver, annuler une journée), `flex.gerer` (admin : modèles, carnet offert, prolongation) ; la vente demande le droit de facturation. Le comptable consulte la page sans pointer.
+- **Hypothèses** : pas de remboursement des journées non utilisées ; un carnet annulé garde l'historique de ses passages ; les demi-journées de salle déjà prises sur un carnet annulé restent acquises (réservation inchangée).

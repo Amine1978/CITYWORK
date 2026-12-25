@@ -112,30 +112,34 @@ class SallesReunion
     }
 
     /**
-     * Tarif d'un créneau pour un client, après déduction des demi-journées incluses.
+     * Tarif d'un créneau pour un client, après déduction des demi-journées incluses dans la
+     * formule, puis de celles de ses carnets flex.
      *
-     * @return array{prix: Money, incluses: int, montant: Money}
+     * @return array{prix: Money, incluses: int, carnet: int, montant: Money}
      */
     public function tarif(Salle $salle, Client $client, CarbonImmutable $date, Creneau $creneau): array
     {
-        return $this->montant($salle, $creneau, $this->forfait($client, $date)['restantes']);
+        return $this->montant($salle, $creneau, $this->forfait($client, $date)['restantes'], app(CarnetsFlex::class)->creditSalle($client, $date));
     }
 
     /**
-     * @return array{prix: Money, incluses: int, montant: Money}
+     * @return array{prix: Money, incluses: int, carnet: int, montant: Money}
      */
-    private function montant(Salle $salle, Creneau $creneau, int $restantes): array
+    private function montant(Salle $salle, Creneau $creneau, int $restantes, int $carnet = 0): array
     {
         $prix = $salle->tarif($creneau);
-        $incluses = min($creneau->demiJournees(), $restantes);
+        $demis = $creneau->demiJournees();
+        $incluses = min($demis, $restantes);
+        $carnet = min($demis - $incluses, max(0, $carnet));
+        $offertes = $incluses + $carnet;
         $montant = match (true) {
-            $incluses === 0 => $prix,
-            $incluses >= $creneau->demiJournees() => Money::zero(),
+            $offertes === 0 => $prix,
+            $offertes >= $demis => Money::zero(),
             // Journée dont une demi-journée est offerte : on retire le tarif d'une demi-journée.
             default => Money::ofMillimes(max(0, $prix->millimes - $salle->tarif_demi_journee->millimes)),
         };
 
-        return ['prix' => $prix, 'incluses' => $incluses, 'montant' => $montant];
+        return ['prix' => $prix, 'incluses' => $incluses, 'carnet' => $carnet, 'montant' => $montant];
     }
 
     /**
@@ -182,26 +186,30 @@ class SallesReunion
      * l'ordre des jours, mois par mois.
      *
      * @param  list<CarbonImmutable>  $jours
-     * @return array{jours: list<array{date: CarbonImmutable, prix: Money, incluses: int, montant: Money}>, prix: Money, incluses: int, montant: Money}
+     * @return array{jours: list<array{date: CarbonImmutable, prix: Money, incluses: int, carnet: int, montant: Money}>, prix: Money, incluses: int, carnet: int, montant: Money}
      */
     public function tarifPeriode(Salle $salle, Client $client, array $jours, Creneau $creneau): array
     {
+        $carnets = app(CarnetsFlex::class);
         $restantes = [];
         $detail = [];
         $prix = $montant = 0;
-        $incluses = 0;
+        $incluses = $carnet = 0;
         foreach ($jours as $jour) {
             $mois = $jour->format('Y-m');
             $restantes[$mois] ??= $this->forfait($client, $jour)['restantes'];
-            $t = $this->montant($salle, $creneau, $restantes[$mois]);
+            // Crédit des carnets valables ce jour-là, moins ce que la période a déjà pris.
+            $credit = max(0, $carnets->creditSalle($client, $jour) - $carnet);
+            $t = $this->montant($salle, $creneau, $restantes[$mois], $credit);
             $restantes[$mois] -= $t['incluses'];
             $detail[] = ['date' => $jour] + $t;
             $prix += $t['prix']->millimes;
             $montant += $t['montant']->millimes;
             $incluses += $t['incluses'];
+            $carnet += $t['carnet'];
         }
 
-        return ['jours' => $detail, 'prix' => Money::ofMillimes($prix), 'incluses' => $incluses, 'montant' => Money::ofMillimes($montant)];
+        return ['jours' => $detail, 'prix' => Money::ofMillimes($prix), 'incluses' => $incluses, 'carnet' => $carnet, 'montant' => Money::ofMillimes($montant)];
     }
 
     /**
@@ -283,12 +291,12 @@ class SallesReunion
     }
 
     /**
-     * @param  array{prix: Money, incluses: int, montant: Money}  $tarif
+     * @param  array{prix: Money, incluses: int, carnet?: int, montant: Money}  $tarif
      * @param  array{objet?: string|null, participants?: int|null, origine?: string}  $details
      */
     private function creer(Salle $salle, Client $client, CarbonImmutable $date, Creneau $creneau, array $tarif, array $details, ?string $groupe): ReservationSalle
     {
-        return ReservationSalle::query()->create([
+        $reservation = ReservationSalle::query()->create([
             'salle_id' => $salle->id,
             'client_id' => $client->id,
             'groupe' => $groupe,
@@ -298,10 +306,16 @@ class SallesReunion
             'participants' => $details['participants'] ?? null,
             'prix_ht' => $tarif['prix'],
             'demi_journees_incluses' => $tarif['incluses'],
+            'demi_journees_carnet' => $tarif['carnet'] ?? 0,
             'montant_ht' => $tarif['montant'],
             'origine' => $details['origine'] ?? 'accueil',
             'cree_par' => auth()->id(),
         ]);
+        if ($reservation->demi_journees_carnet > 0) {
+            app(CarnetsFlex::class)->consommerSalle($reservation);
+        }
+
+        return $reservation;
     }
 
     public function annuler(ReservationSalle $reservation): void
@@ -334,7 +348,8 @@ class SallesReunion
                     'date' => Fmt::date($j->date),
                     'creneau' => mb_strtolower($j->creneau->label()),
                     'horaires' => $j->creneau->horaires(),
-                ]).($j->demi_journees_incluses > 0 ? ' '.trans_choice('salles.invoice_included', $j->demi_journees_incluses, ['count' => $j->demi_journees_incluses]) : ''),
+                ]).($j->demi_journees_incluses > 0 ? ' '.trans_choice('salles.invoice_included', $j->demi_journees_incluses, ['count' => $j->demi_journees_incluses]) : '')
+                    .($j->demi_journees_carnet > 0 ? ' '.trans_choice('flex.invoice_salle', $j->demi_journees_carnet, ['count' => $j->demi_journees_carnet]) : ''),
                 'quantite' => 1,
                 'prix_unitaire' => $j->montant_ht,
             ])->values()->all();

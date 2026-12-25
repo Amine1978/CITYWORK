@@ -27,6 +27,13 @@ Schedule::command('citywork:dossiers')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Carnets flex : rappel avant l'expiration d'un carnet qui garde un solde.
+Schedule::command('citywork:carnets')
+    ->dailyAt((string) config('citywork.relances.heure', '08:00'))
+    ->timezone('Africa/Tunis')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // El Fatoora (TTN) : consultation des pièces déposées et reprise des envois.
 Schedule::command('citywork:elfatoora')
     ->cron('*/'.max(1, (int) config('citywork.elfatoora.consultation_minutes', 5)).' * * * *')

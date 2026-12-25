@@ -51,6 +51,7 @@ return [
         'devis' => 'Issue d’un devis',
         'salle' => 'Salle de réunion',
         'services' => 'Services',
+        'carnet' => 'Carnet flex',
     ],
     'statuts' => [
         'a_payer' => 'À payer',

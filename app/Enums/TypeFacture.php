@@ -16,6 +16,9 @@ enum TypeFacture: string
     /** Facture des seules consommations de services (impression, café…) : hors abonnement. */
     case Services = 'services';
 
+    /** Facture de la vente d'un carnet flex : hors abonnement. */
+    case Carnet = 'carnet';
+
     public function label(): string
     {
         return __('factures.types.'.$this->value);

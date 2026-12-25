@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\MoneyCast;
 use App\Enums\Creneau;
 use App\Models\Concerns\RestreintAuPortail;
+use App\Services\CarnetsFlex;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,6 +30,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null $participants
  * @property Money $prix_ht Tarif du créneau.
  * @property int $demi_journees_incluses Demi-journées décomptées du forfait de la formule.
+ * @property int $demi_journees_carnet Demi-journées décomptées d'un carnet flex.
  * @property Money $montant_ht Montant à facturer.
  * @property string $origine accueil ou portail.
  * @property int|null $facture_id
@@ -47,7 +49,7 @@ class ReservationSalle extends Model
 
     protected $fillable = [
         'salle_id', 'client_id', 'groupe', 'date', 'creneau', 'objet', 'participants', 'prix_ht',
-        'demi_journees_incluses', 'montant_ht', 'origine', 'facture_id', 'annulee_le', 'cree_par',
+        'demi_journees_incluses', 'demi_journees_carnet', 'montant_ht', 'origine', 'facture_id', 'annulee_le', 'cree_par',
     ];
 
     protected function casts(): array
@@ -58,6 +60,7 @@ class ReservationSalle extends Model
             'participants' => 'integer',
             'prix_ht' => MoneyCast::class,
             'demi_journees_incluses' => 'integer',
+            'demi_journees_carnet' => 'integer',
             'montant_ht' => MoneyCast::class,
             'annulee_le' => 'immutable_datetime',
         ];
@@ -144,6 +147,16 @@ class ReservationSalle extends Model
 
         // Jusqu'au début du créneau ; des frais s'appliquent après le préavis (Annulations).
         return ! $this->estAnnulee() && $maintenant->lessThan($this->debut());
+    }
+
+    protected static function booted(): void
+    {
+        // Réservation annulée (accueil, portail, annulation avec frais) : le crédit revient au carnet.
+        static::updated(function (ReservationSalle $r) {
+            if ($r->wasChanged('annulee_le') && $r->annulee_le !== null && $r->demi_journees_carnet > 0) {
+                CarnetsFlex::libererReservation($r);
+            }
+        });
     }
 
     public function getActivitylogOptions(): LogOptions

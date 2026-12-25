@@ -31,6 +31,8 @@ enum Permission: string
     case BureauxVoir = 'bureaux.voir';
     case BureauxGerer = 'bureaux.gerer';
     case SallesGerer = 'salles.gerer';
+    case FlexPointer = 'flex.pointer';
+    case FlexGerer = 'flex.gerer';
 
     case CourrierVoir = 'courrier.voir';
     case CourrierGerer = 'courrier.gerer';
@@ -63,7 +65,7 @@ enum Permission: string
             self::ClientsVoir, self::ClientsGerer, self::ClientsSupprimer,
             self::ContratsVoir, self::ContratsGerer, self::ContratsSigner, self::DossiersGerer,
             self::FormulesVoir, self::FormulesGerer => 'clients',
-            self::BureauxVoir, self::BureauxGerer, self::SallesGerer,
+            self::BureauxVoir, self::BureauxGerer, self::SallesGerer, self::FlexPointer, self::FlexGerer,
             self::CourrierVoir, self::CourrierGerer => 'espaces',
             self::FacturesVoir, self::FacturesGerer, self::FacturesAnnuler, self::DevisGerer,
             self::AvisGerer, self::ElFatooraEnvoyer, self::RelancesGerer,

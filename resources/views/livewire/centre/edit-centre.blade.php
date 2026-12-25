@@ -249,6 +249,17 @@
                     </x-ui.field>
                 </div>
             </x-ui.card>
+            {{-- Coworking flex --}}
+            <x-ui.card :title="__('parametres.cards.flex')" :description="__('parametres.cards.flex_hint')">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-ui.field :label="__('parametres.fields.flex_places')" for="parametres.flex_places" error="parametres.flex_places" :hint="__('parametres.hints.flex_places')">
+                        <x-ui.input id="parametres.flex_places" type="number" min="0" max="1000" wire:model="parametres.flex_places" />
+                    </x-ui.field>
+                    <x-ui.field :label="__('parametres.fields.flex_rappel_jours')" for="parametres.flex_rappel_jours" error="parametres.flex_rappel_jours" :hint="__('parametres.hints.flex_rappel_jours')">
+                        <x-ui.input id="parametres.flex_rappel_jours" type="number" min="1" max="90" wire:model="parametres.flex_rappel_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
             {{-- Annulation des réservations --}}
             <x-ui.card :title="__('annulations.rules_title')" :description="__('annulations.rules_text')">
                 <div class="grid gap-4 sm:grid-cols-2">

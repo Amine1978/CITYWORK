@@ -34,6 +34,7 @@ return [
     'modeles.edit' => 'Modèles de documents',
     'comptabilite.export' => 'Export comptable',
     'salles.index' => 'Salles de réunion',
+    'flex.index' => 'Coworking flex',
     'users.index' => 'Utilisateurs',
     'audit.index' => 'Journal d’audit',
     'profile' => 'Mon profil',
