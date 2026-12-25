@@ -38,6 +38,7 @@ return [
         'clients.voir' => ['label' => 'Consulter les clients', 'description' => 'Liste et fiches clients, courrier et pièces du client.'],
         'clients.gerer' => ['label' => 'Créer et modifier les clients', 'description' => 'Nouveau client, coordonnées, compte comptable.'],
         'clients.supprimer' => ['label' => 'Supprimer un client', 'description' => 'Seulement sans facture ni devis ; courrier et réservations supprimés avec lui.'],
+        'prospects.gerer' => ['label' => 'Prospects et visites', 'description' => 'Suivre les prospects, planifier les visites, importer des contacts.'],
         'flex.pointer' => ['label' => 'Pointer les passages flex', 'description' => 'Voir les carnets, pointer une arrivée, réserver ou annuler une journée.'],
         'flex.gerer' => ['label' => 'Gérer les carnets flex', 'description' => 'Modèles de carnets, carnet offert, prolongation.'],
         'dossiers.gerer' => ['label' => 'Gérer les dossiers de domiciliation', 'description' => 'Déposer, valider ou refuser les pièces, relancer le client.'],

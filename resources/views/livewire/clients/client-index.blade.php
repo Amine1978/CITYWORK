@@ -102,6 +102,11 @@
     @if ($canManage)
         <x-ui.drawer wire:model="showDrawer" :title="__('clients.new_title')" :description="__('clients.new_hint')" width="max-w-2xl">
             <form id="client-form" wire:submit="save" class="space-y-8">
+                @if ($prospectId)
+                    <p class="flex items-start gap-2 rounded-xl bg-primary-50 px-4 py-3 text-sm text-primary-900 dark:bg-primary-400/10 dark:text-primary-100">
+                        <x-heroicon-o-user-plus class="mt-0.5 size-5 shrink-0" aria-hidden="true" />{{ __('prospects.conversion_hint') }}
+                    </p>
+                @endif
                 <section>
                     <h3 class="mb-4 flex items-center gap-2 text-sm font-semibold tracking-wide text-ink-muted uppercase dark:text-slate-400">
                         <span class="flex size-6 items-center justify-center rounded-full bg-primary-100 text-xs text-primary-800 dark:bg-primary-400/15 dark:text-primary-200">1</span>{{ __('clients.section_identity') }}

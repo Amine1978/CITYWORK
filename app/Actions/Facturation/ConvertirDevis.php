@@ -27,6 +27,10 @@ class ConvertirDevis
             if ($devis->statut === StatutDevis::Converti) {
                 throw new DomainException(__('devis.errors.already_converted', ['numero' => $devis->numero]));
             }
+            if ($devis->client === null) {
+                // Devis adressé à un prospect : il doit d'abord devenir client.
+                throw new DomainException(__('devis.errors.prospect'));
+            }
             if ($devis->estExpire()) {
                 throw new DomainException(__('devis.errors.expired', ['date' => Fmt::date($devis->valable_jusqu_au)]));
             }

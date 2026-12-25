@@ -90,7 +90,9 @@ final class Documents
      */
     public static function devis(Devis $devis, ?ModeleFacture $modele = null): array
     {
-        $devis->loadMissing(['lignes', 'client']);
+        $devis->loadMissing(['lignes', 'client', 'prospect']);
+        $client = $devis->client;
+        $prospect = $devis->prospect;
 
         return [
             'kind' => 'devis',
@@ -98,13 +100,18 @@ final class Documents
             'modele' => ($modele ?? ModeleFacture::parDefaut())->value,
             'stamp' => null,
             'emetteur' => self::emetteur(self::centreActuel()),
-            'destinataire' => self::destinataire(__('factures.doc.billed_to'), [
-                'raison_sociale' => $devis->client->raison_sociale,
-                'identifiant_fiscal' => $devis->client->identifiant_fiscal,
-                'adresse' => $devis->client->adresse,
-                'telephone' => $devis->client->telephone,
-                'email' => $devis->client->email,
-                'compte_comptable' => $devis->client->compte_comptable,
+            // Destinataire : le client, ou le prospect tant qu'il n'est pas devenu client.
+            'destinataire' => self::destinataire(__('factures.doc.billed_to'), $client !== null ? [
+                'raison_sociale' => $client->raison_sociale,
+                'identifiant_fiscal' => $client->identifiant_fiscal,
+                'adresse' => $client->adresse,
+                'telephone' => $client->telephone,
+                'email' => $client->email,
+                'compte_comptable' => $client->compte_comptable,
+            ] : [
+                'raison_sociale' => $prospect?->libelle(),
+                'telephone' => $prospect?->telephone,
+                'email' => $prospect?->email,
             ]),
             'meta' => [
                 [__('factures.doc.date'), Fmt::date($devis->date)],

@@ -79,6 +79,16 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Prospects et visites
+
+- **Entrées** : saisie par l'accueil (source : téléphone, visite spontanée, réseaux sociaux, salon…), formulaire public `/demande-de-visite` (lien à mettre sur le site et les réseaux sociaux) et import Excel/CSV (colonnes Nom, Société, E-mail, Téléphone, Formule, Source, Postes, Date souhaitée, Budget, Notes). Un prospect en cours avec le même e-mail ou téléphone n'est pas recréé : la demande s'ajoute à son historique.
+- **Formulaire public** : champ piège invisible, délai minimal de saisie, 5 demandes par heure et par adresse IP, consentement obligatoire. Chaque demande crée une tâche « Rappeler » et prévient le centre par e-mail. `CITYWORK_FORMULAIRE_PUBLIC=false` désactive la page.
+- **Étapes en colonnes** : Nouveau → Contacté → Visite prévue → Visite faite → Devis envoyé, puis Gagné ou Perdu (motif obligatoire). Les cartes se glissent d'une colonne à l'autre (ou « Déplacer vers » au clavier). Planifier une visite, enregistrer un appel ou envoyer un devis fait avancer le prospect.
+- **Visites** : date, heure, durée et conseiller, avec un avertissement en cas de chevauchement. Le prospect reçoit la confirmation avec l'invitation de calendrier (.ics), un rappel la veille (`citywork:visites`, planifiée chaque jour à 10 h, `CITYWORK_RAPPEL_VISITES`) et un e-mail en cas de changement ou d'annulation. Après la visite : compte rendu, ou « Absent » avec une tâche pour reprogrammer. L'agenda de la semaine regroupe les visites et les relances à faire.
+- **Devis et conversion** : « Créer le devis » depuis la fiche (formule et date du prospect, numéro DV- habituel). Un devis de prospect ne se convertit pas en facture : à l'acceptation, « Convertir en client » ouvre la fiche client préremplie (coordonnées, formule et période du devis) ; à l'enregistrement le prospect passe « Gagné » et ses devis sont rattachés au client.
+- **Conversion** : taux par source (gagnés ÷ (gagnés + perdus)), délai moyen de signature, visites réalisées et absences, sur 3 à 24 mois.
+- Droit « Prospects et visites » (`prospects.gerer`) : administrateur et accueil par défaut.
+
 ## Sauvegardes (automatiques et manuelles)
 
 **Paramètres → Sauvegardes** (droit « Sauvegardes », administrateur par défaut).
@@ -161,7 +171,7 @@ Salles : « Annuler » dans la liste des réservations ; bureaux : « Annuler »
 Page **Administration → Utilisateurs**, action **Droits** sur chaque membre du personnel.
 
 - **Rôle + ajustements** : chaque utilisateur reçoit les droits de son rôle (Administrateur, Accueil, Comptable) ; la grille permet d'en **ajouter** ou d'en **retirer** pour lui seul, sans toucher aux autres membres du rôle. Les écarts sont signalés (« Ajouté », « Retiré », badge « Droits ajustés (+n / −n) » dans la liste) et tracés dans le journal d'audit.
-- **37 droits** regroupés par rubrique (pilotage ; clients, contrats et formules ; bureaux, salles et courrier ; facturation ; trésorerie et comptabilité ; administration), dont des droits séparés pour les actions sensibles : supprimer un client, signature électronique, gérer les salles, annuler une facture (avoir), gérer les devis, les avis d'échéance, envoyer à El Fatoora, supprimer un règlement, export comptable, logo et charte, modèles de documents, sauvegardes.
+- **38 droits** regroupés par rubrique (pilotage ; clients, contrats et formules ; bureaux, salles et courrier ; facturation ; trésorerie et comptabilité ; administration), dont des droits séparés pour les actions sensibles : supprimer un client, signature électronique, gérer les salles, annuler une facture (avoir), gérer les devis, les avis d'échéance, envoyer à El Fatoora, supprimer un règlement, export comptable, logo et charte, modèles de documents, sauvegardes.
 - **Revenir aux droits du rôle** efface les ajustements ; un **changement de rôle** aussi.
 - **Garde-fous** : on ne retire pas son propre droit de gérer les utilisateurs, et il reste toujours un compte actif qui le possède (ni retrait ni désactivation du dernier). Les comptes du portail client n'ont pas de grille.
 - **Technique** : droits ajoutés = permissions directes Spatie ; droits retirés = colonne `users.permissions_retirees`, appliquée par `User::hasPermissionTo` (policies, middleware `permission:`, `@can`, menus). `app/Services/DroitsUtilisateurs.php`.
@@ -371,6 +381,7 @@ Le guide complet est dans **[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)**. Les sc
 | `php artisan db:seed --class=RolesAndPermissionsSeeder` | Resynchronise rôles et permissions |
 | `php artisan citywork:mail-test [adresse]` | Affiche la configuration SMTP et envoie un e-mail de test |
 | `php artisan citywork:relances [--dry-run]` | Relances automatiques des factures en retard (planifiée chaque jour si `CITYWORK_RELANCES_AUTO=true`) |
+| `php artisan citywork:visites` | Rappel par e-mail, la veille, des visites des locaux prévues le lendemain (planifiée chaque jour) |
 | `php artisan citywork:carnets` | Rappel aux clients dont un carnet flex expire bientôt avec un solde (planifiée chaque jour) |
 
 En production (VPS) : un worker `php artisan queue:work redis` (supervisor, envoie invitations, courrier et relances), le cron `* * * * * php artisan schedule:run` (relances automatiques) et `php artisan optimize` après chaque déploiement.

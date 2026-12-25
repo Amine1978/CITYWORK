@@ -65,9 +65,17 @@ return [
     'empty_filtered' => 'Aucun devis ne correspond à ces critères.',
     'no_client' => 'Créez d’abord le client pour lui adresser un devis.',
     'errors' => [
+        'prospect' => 'Ce devis s’adresse à un prospect : convertissez-le d’abord en client depuis sa fiche.',
         'already_converted' => 'Le devis :numero a déjà été converti en facture.',
         'expired' => 'Ce devis a expiré le :date : créez-en un nouveau.',
         'delete_converted' => 'Un devis converti en facture ne peut pas être supprimé.',
         'period' => 'La fin de période doit suivre le début.',
+    ],
+    'prospect' => [
+        'label' => 'Prospect',
+        'hint' => 'Le devis sera rattaché au client quand le prospect sera converti.',
+        'badge' => 'Prospect',
+        'open' => 'Ouvrir la fiche du prospect',
+        'accepte' => 'Devis accepté : créer le client',
     ],
 ];

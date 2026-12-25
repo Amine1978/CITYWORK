@@ -20,7 +20,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
 /**
  * @property int $id
  * @property string $numero
- * @property int $client_id
+ * @property int|null $client_id null tant que le devis s'adresse à un prospect
+ * @property int|null $prospect_id
  * @property int|null $formule_id
  * @property CarbonImmutable $date
  * @property CarbonImmutable $valable_jusqu_au
@@ -40,7 +41,7 @@ class Devis extends Model
     protected $table = 'devis';
 
     protected $fillable = [
-        'numero', 'client_id', 'formule_id', 'date', 'valable_jusqu_au', 'periode_du', 'periode_au',
+        'numero', 'client_id', 'prospect_id', 'formule_id', 'date', 'valable_jusqu_au', 'periode_du', 'periode_au',
         'taux_tva', 'total_ht', 'tva', 'timbre', 'net', 'statut', 'cree_par',
     ];
 
@@ -70,6 +71,28 @@ class Devis extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /**
+     * Prospect destinataire, tant qu'il n'est pas devenu client.
+     *
+     * @return BelongsTo<Prospect, $this>
+     */
+    public function prospect(): BelongsTo
+    {
+        return $this->belongsTo(Prospect::class);
+    }
+
+    /** Nom du destinataire : le client, ou le prospect. */
+    public function destinataireNom(): string
+    {
+        return $this->client !== null ? $this->client->raison_sociale : ($this->prospect?->libelle() ?? '');
+    }
+
+    /** Devis adressé à un prospect qui n'est pas encore client. */
+    public function pourProspect(): bool
+    {
+        return $this->client_id === null && $this->prospect_id !== null;
     }
 
     /**
@@ -131,7 +154,8 @@ class Devis extends Model
         }
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
         $query->where(fn (Builder $w) => $w->where('numero', 'like', $like)
-            ->orWhereHas('client', fn (Builder $c) => $c->search($term)));
+            ->orWhereHas('client', fn (Builder $c) => $c->search($term))
+            ->orWhereHas('prospect', fn (Builder $p) => $p->search($term)));
     }
 
     public function getActivitylogOptions(): LogOptions

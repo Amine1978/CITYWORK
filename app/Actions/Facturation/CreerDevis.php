@@ -7,7 +7,9 @@ use App\Enums\TypeDocument;
 use App\Models\Client;
 use App\Models\Devis;
 use App\Models\Formule;
+use App\Models\Prospect;
 use App\Services\Numerotation;
+use App\Services\Prospects;
 use App\Support\Fmt;
 use App\Support\Money;
 use App\Support\Totaux;
@@ -62,16 +64,24 @@ class CreerDevis
         return ['unite' => 'mois', 'prix' => $formule->equivalentMensuel()];
     }
 
-    public function handle(Client $client, Formule $formule, CarbonImmutable $du, CarbonImmutable $au, int $quantite, Money $prixUnitaire, string $unite = 'mois'): Devis
+    /**
+     * Destinataire : un client, ou un prospect qui n'est pas encore client ($client null).
+     */
+    public function handle(?Client $client, Formule $formule, CarbonImmutable $du, CarbonImmutable $au, int $quantite, Money $prixUnitaire, string $unite = 'mois', ?Prospect $prospect = null): Devis
     {
-        return DB::transaction(function () use ($client, $formule, $du, $au, $quantite, $prixUnitaire, $unite) {
+        if ($client === null && $prospect === null) {
+            throw new \InvalidArgumentException('Un devis s’adresse à un client ou à un prospect.');
+        }
+
+        return DB::transaction(function () use ($client, $formule, $du, $au, $quantite, $prixUnitaire, $unite, $prospect) {
             $date = CarbonImmutable::today();
             $montant = $prixUnitaire->times($quantite);
             $totaux = Totaux::calculer([$montant]);
 
             $devis = Devis::query()->create([
                 'numero' => $this->numerotation->suivant(TypeDocument::Devis, $date),
-                'client_id' => $client->id,
+                'client_id' => $client?->id,
+                'prospect_id' => $client === null ? $prospect->id : null,
                 'formule_id' => $formule->id,
                 'date' => $date,
                 'valable_jusqu_au' => $date->addDays((int) config('citywork.devis_validite_jours')),
@@ -88,6 +98,10 @@ class CreerDevis
                 'prix_unitaire' => $prixUnitaire,
                 'montant' => $montant,
             ]);
+
+            if ($client === null) {
+                app(Prospects::class)->devisCree($prospect, $devis);
+            }
 
             return $devis;
         });

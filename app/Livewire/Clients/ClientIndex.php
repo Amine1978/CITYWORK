@@ -13,7 +13,9 @@ use App\Models\Bureau;
 use App\Models\Client;
 use App\Models\Facture;
 use App\Models\Formule;
+use App\Models\Prospect;
 use App\Services\ComptesClients;
+use App\Services\Prospects;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -22,6 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -57,6 +60,10 @@ class ClientIndex extends Component
 
     public bool $showDrawer = false;
 
+    /** Conversion d'un prospect : la fiche est préremplie et le prospect passe « Gagné ». */
+    #[Locked]
+    public ?int $prospectId = null;
+
     /** @var list<string> */
     protected array $sortable = ['raison_sociale', 'compte_comptable', 'created_at'];
 
@@ -64,6 +71,37 @@ class ClientIndex extends Component
     {
         $this->authorize('viewAny', Client::class);
         $this->sortField = 'raison_sociale';
+
+        // Depuis la fiche d'un prospect : /clients?prospect=ID ouvre la création préremplie.
+        if (request()->filled('prospect') && auth()->user()->can('create', Client::class)) {
+            $prospect = Prospect::query()->whereIn('etape', Prospect::OUVERTES)->whereNull('client_id')->find(request()->integer('prospect'));
+            if ($prospect !== null) {
+                $this->create(app(ComptesClients::class));
+                $this->preremplir($prospect);
+            }
+        }
+    }
+
+    private function preremplir(Prospect $prospect): void
+    {
+        $this->prospectId = $prospect->id;
+        $this->form->raison_sociale = (string) ($prospect->societe ?: $prospect->nom);
+        $this->form->contact = $prospect->societe ? $prospect->nom : '';
+        $this->form->personne = $prospect->societe ? 'morale' : 'physique';
+        $this->form->email = (string) $prospect->email;
+        $this->form->telephone = (string) $prospect->telephone;
+        $this->form->notes = (string) $prospect->besoin;
+        // Formule et période : celles du dernier devis, sinon celles souhaitées par le prospect.
+        $devis = $prospect->devis()->first();
+        $formule = $devis !== null ? $devis->formule_id : $prospect->formule_id;
+        if ($formule !== null) {
+            $this->contrat->formule_id = (string) $formule;
+        }
+        $debut = $devis !== null ? $devis->periode_du : $prospect->date_souhaitee;
+        if ($debut !== null && ! $debut->isPast()) {
+            $this->contrat->date_debut = $debut->toDateString();
+            $this->contrat->date_fin = $devis !== null ? $devis->periode_au->toDateString() : $debut->addMonthsNoOverflow(12)->subDay()->toDateString();
+        }
     }
 
     public function updating(string $property): void
@@ -115,6 +153,7 @@ class ClientIndex extends Component
     public function create(ComptesClients $comptes): void
     {
         $this->authorize('create', Client::class);
+        $this->prospectId = null;
         $this->form->blank($comptes->suivant());
         $this->contrat->blank();
         $this->contrat->formule_id = (string) ($this->formules->first()->id ?? '');
@@ -170,6 +209,9 @@ class ClientIndex extends Component
         try {
             $client = DB::transaction(function () use ($creer, $facturation, $facturer, $mois, $jusqua, &$piece) {
                 $client = $creer->handle($this->form->payload(), $this->contrat->payload());
+                if ($this->prospectId !== null) {
+                    app(Prospects::class)->convertir(Prospect::query()->lockForUpdate()->findOrFail($this->prospectId), $client);
+                }
                 if ($facturer && $jusqua !== '') {
                     $contrat = $client->contrats()->with('formule')->latest('id')->firstOrFail();
                     $piece = $facturation->facturerPeriode($contrat, CarbonImmutable::parse($mois[0].'-01'), CarbonImmutable::parse($jusqua.'-01'));

@@ -26,6 +26,7 @@ final class Navigation
                 ['dashboard', 'home', Permission::TableauDeBordVoir, 'dashboard'],
             ],
             'gestion' => [
+                ['prospects.index', 'user-plus', Permission::ProspectsGerer, 'prospects.*'],
                 ['clients.index', 'users', Permission::ClientsVoir, 'clients.*'],
                 ['contrats.index', 'document-text', Permission::ContratsVoir, 'contrats.*'],
                 ['formules.index', 'squares-2x2', Permission::FormulesVoir, 'formules.*'],

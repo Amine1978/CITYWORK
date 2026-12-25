@@ -41,8 +41,13 @@
                 </x-ui.td>
                 <x-ui.td class="whitespace-nowrap tabular">@date($d->date)</x-ui.td>
                 <x-ui.td class="min-w-44">
-                    <a href="{{ route('clients.show', $d->client_id) }}" wire:navigate class="font-semibold hover:text-primary-700 dark:hover:text-primary-300">{{ $d->client->raison_sociale }}</a>
-                    <p class="font-mono text-xs text-ink-muted dark:text-slate-400">{{ $d->client->compte_comptable }}</p>
+                    @if ($d->client)
+                        <a href="{{ route('clients.show', $d->client_id) }}" wire:navigate class="font-semibold hover:text-primary-700 dark:hover:text-primary-300">{{ $d->client->raison_sociale }}</a>
+                        <p class="font-mono text-xs text-ink-muted dark:text-slate-400">{{ $d->client->compte_comptable }}</p>
+                    @elseif ($d->prospect)
+                        <a href="{{ route('prospects.show', $d->prospect_id) }}" wire:navigate class="font-semibold hover:text-primary-700 dark:hover:text-primary-300">{{ $d->prospect->libelle() }}</a>
+                        <p class="text-xs text-ink-muted dark:text-slate-400">{{ __('devis.prospect.badge') }}</p>
+                    @endif
                 </x-ui.td>
                 <x-ui.td class="hidden max-w-72 xl:table-cell"><p class="truncate text-sm" title="{{ $d->lignes->first()?->designation }}">{{ $d->lignes->first()?->designation }}</p></x-ui.td>
                 <x-ui.td align="right" class="whitespace-nowrap tabular font-semibold">@money($d->net)</x-ui.td>
@@ -78,14 +83,22 @@
     @if ($canCreate)
         <x-ui.drawer wire:model="showCreateDrawer" :title="__('devis.new')" :description="__('devis.new_hint')">
             <form wire:submit="save" id="devis-form" class="space-y-5">
-                <x-ui.field :label="__('devis.labels.client_id')" for="devis-client" error="form.client_id" required>
-                    <x-ui.select id="devis-client" wire:model.live="form.client_id">
-                        <option value="">{{ __('devis.choose_client') }}</option>
-                        @foreach ($this->clients as $c)
-                            <option value="{{ $c->id }}">{{ $c->raison_sociale }} ({{ $c->compte_comptable }})</option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.field>
+                @if ($this->prospectForm())
+                    <div class="rounded-xl bg-primary-50 px-4 py-3 text-sm dark:bg-primary-400/10">
+                        <p class="text-ink-muted dark:text-slate-400">{{ __('devis.prospect.label') }}</p>
+                        <p class="font-semibold text-ink dark:text-white">{{ $this->prospectForm()->libelle() }}</p>
+                        <p class="mt-1 text-xs text-ink-muted dark:text-slate-400">{{ __('devis.prospect.hint') }}</p>
+                    </div>
+                @else
+                    <x-ui.field :label="__('devis.labels.client_id')" for="devis-client" error="form.client_id" required>
+                        <x-ui.select id="devis-client" wire:model.live="form.client_id">
+                            <option value="">{{ __('devis.choose_client') }}</option>
+                            @foreach ($this->clients as $c)
+                                <option value="{{ $c->id }}">{{ $c->raison_sociale }} ({{ $c->compte_comptable }})</option>
+                            @endforeach
+                        </x-ui.select>
+                    </x-ui.field>
+                @endif
                 <x-ui.field :label="__('devis.labels.formule_id')" for="devis-formule" error="form.formule_id" required>
                     <x-ui.select id="devis-formule" wire:model.live="form.formule_id">
                         <option value="">{{ __('devis.choose_formule') }}</option>

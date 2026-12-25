@@ -238,6 +238,13 @@ return [
     | citywork:diagnostic, et outils MySQL des sauvegardes de l'application (Paramètres →
     | Sauvegardes ; chemin complet s'ils ne sont pas dans le PATH).
     */
+    // Prospects et visites : rappel la veille (heure de Tunis), formulaire public.
+    'prospects' => [
+        'heure_rappel' => env('CITYWORK_RAPPEL_VISITES', '10:00'),
+        'formulaire' => (bool) env('CITYWORK_FORMULAIRE_PUBLIC', true),
+        'visite_heures' => ['debut' => '08:30', 'fin' => '18:00'],
+    ],
+
     'sauvegardes' => [
         'dossier' => env('CITYWORK_SAUVEGARDES'),
         'mysqldump' => env('CITYWORK_MYSQLDUMP', 'mysqldump'),

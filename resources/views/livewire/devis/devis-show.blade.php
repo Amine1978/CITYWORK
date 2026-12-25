@@ -9,7 +9,7 @@
                 <h1 class="font-display text-2xl font-bold text-ink sm:text-3xl dark:text-white">{{ __('devis.quote_n', ['numero' => $devis->numero]) }}</h1>
                 <div class="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-muted dark:text-slate-400">
                     <x-ui.badge :color="$etat->color()" dot>{{ $etat->label() }}</x-ui.badge>
-                    <a href="{{ route('clients.show', $devis->client_id) }}" wire:navigate class="font-medium text-ink hover:text-primary-700 dark:text-slate-200 dark:hover:text-primary-300">{{ $devis->client->raison_sociale }}</a>
+                    @if ($devis->client)<a href="{{ route('clients.show', $devis->client_id) }}" wire:navigate class="font-medium text-ink hover:text-primary-700 dark:text-slate-200 dark:hover:text-primary-300">{{ $devis->client->raison_sociale }}</a>@elseif ($devis->prospect)<a href="{{ route('prospects.show', $devis->prospect_id) }}" wire:navigate class="font-medium text-ink hover:text-primary-700 dark:text-slate-200 dark:hover:text-primary-300">{{ $devis->prospect->libelle() }}</a> <x-ui.badge color="info">{{ __('devis.prospect.badge') }}</x-ui.badge>@endif
                     <span aria-hidden="true">·</span>
                     <span>{{ __('devis.issued_on', ['date' => \App\Support\Fmt::date($devis->date)]) }}</span>
                     <span aria-hidden="true">·</span>
@@ -30,6 +30,13 @@
             </div>
         </header>
     </div>
+
+    @if ($devis->pourProspect() && $devis->estConvertible())
+        <p class="no-print mx-auto mb-4 flex max-w-5xl items-start gap-2 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:bg-sky-400/10 dark:text-sky-100">
+            <x-heroicon-o-information-circle class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <span>{{ __('devis.errors.prospect') }} <a href="{{ route('prospects.show', $devis->prospect_id) }}" wire:navigate class="font-semibold underline">{{ __('devis.prospect.open') }}</a>@can('create', \App\Models\Client::class) · <a href="{{ route('clients.index', ['prospect' => $devis->prospect_id]) }}" wire:navigate class="font-semibold underline">{{ __('devis.prospect.accepte') }}</a>@endcan</span>
+        </p>
+    @endif
 
     <div class="mx-auto max-w-5xl">
         @include('livewire.factures.partials.doc-preview')

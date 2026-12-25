@@ -34,6 +34,13 @@ Schedule::command('citywork:carnets')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Prospects : rappel la veille des visites des locaux prévues le lendemain.
+Schedule::command('citywork:visites')
+    ->dailyAt((string) config('citywork.prospects.heure_rappel', '10:00'))
+    ->timezone('Africa/Tunis')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // El Fatoora (TTN) : consultation des pièces déposées et reprise des envois.
 Schedule::command('citywork:elfatoora')
     ->cron('*/'.max(1, (int) config('citywork.elfatoora.consultation_minutes', 5)).' * * * *')

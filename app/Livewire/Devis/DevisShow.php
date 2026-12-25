@@ -69,7 +69,7 @@ class DevisShow extends Component
 
     public function render(): View
     {
-        $this->devis->loadMissing(['client', 'lignes', 'facture:id,devis_id,numero']);
+        $this->devis->loadMissing(['client', 'prospect', 'lignes', 'facture:id,devis_id,numero']);
         $modele = ModeleFacture::tryFrom($this->modele);
 
         return view('livewire.devis.devis-show', [

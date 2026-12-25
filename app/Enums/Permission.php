@@ -23,6 +23,7 @@ enum Permission: string
     case ClientsVoir = 'clients.voir';
     case ClientsGerer = 'clients.gerer';
     case ClientsSupprimer = 'clients.supprimer';
+    case ProspectsGerer = 'prospects.gerer';
 
     case ContratsVoir = 'contrats.voir';
     case ContratsGerer = 'contrats.gerer';
@@ -63,7 +64,7 @@ enum Permission: string
     {
         return match ($this) {
             self::TableauDeBordVoir => 'pilotage',
-            self::ClientsVoir, self::ClientsGerer, self::ClientsSupprimer,
+            self::ClientsVoir, self::ClientsGerer, self::ClientsSupprimer, self::ProspectsGerer,
             self::ContratsVoir, self::ContratsGerer, self::ContratsSigner, self::DossiersGerer,
             self::FormulesVoir, self::FormulesGerer => 'clients',
             self::BureauxVoir, self::BureauxGerer, self::SallesGerer, self::FlexPointer, self::FlexGerer,

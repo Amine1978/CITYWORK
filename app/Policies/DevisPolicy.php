@@ -30,7 +30,7 @@ class DevisPolicy
 
     public function convert(User $user, Devis $devis): bool
     {
-        return $user->can(Permission::DevisGerer->value) && $devis->estConvertible();
+        return $user->can(Permission::DevisGerer->value) && $devis->estConvertible() && $devis->client_id !== null;
     }
 
     public function delete(User $user, Devis $devis): bool

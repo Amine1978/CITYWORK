@@ -9,6 +9,7 @@ use App\Livewire\Forms\DevisForm;
 use App\Models\Client;
 use App\Models\Devis;
 use App\Models\Formule;
+use App\Models\Prospect;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -51,9 +52,12 @@ class DevisIndex extends Component
             $this->sortDirection = 'desc';
         }
 
-        // Depuis la fiche client : /devis?nouveau=ID ouvre le formulaire pré-rempli.
+        // Depuis la fiche client : /devis?nouveau=ID ouvre le formulaire pré-rempli ;
+        // depuis la fiche d'un prospect : /devis?prospect=ID.
         if (request()->filled('nouveau') && auth()->user()->can('create', Devis::class)) {
             $this->create(request()->integer('nouveau') ?: null);
+        } elseif (request()->filled('prospect') && auth()->user()->can('create', Devis::class)) {
+            $this->create(null, request()->integer('prospect') ?: null);
         }
     }
 
@@ -64,16 +68,24 @@ class DevisIndex extends Component
         }
     }
 
-    public function create(?int $clientId = null): void
+    public function create(?int $clientId = null, ?int $prospectId = null): void
     {
         $this->authorize('create', Devis::class);
-        $this->form->blank($clientId && Client::query()->whereKey($clientId)->exists() ? $clientId : null);
+        $prospect = $prospectId ? Prospect::query()->whereIn('etape', Prospect::OUVERTES)->find($prospectId) : null;
+        $this->form->blank($clientId && Client::query()->whereKey($clientId)->exists() ? $clientId : null, $prospect);
         $this->showCreateDrawer = true;
     }
 
     public function updatedFormFormuleId(): void
     {
         $this->form->proposer();
+    }
+
+    /** Le prospect lié au formulaire (affiché à la place du choix du client). */
+    #[Computed]
+    public function prospectForm(): ?Prospect
+    {
+        return $this->form->prospect_id !== '' ? Prospect::query()->find((int) $this->form->prospect_id) : null;
     }
 
     public function updatedFormClientId(): void
@@ -96,14 +108,16 @@ class DevisIndex extends Component
         $this->authorize('create', Devis::class);
         $this->form->validate();
 
+        $prospect = $this->form->prospect_id !== '' ? Prospect::query()->findOrFail((int) $this->form->prospect_id) : null;
         $devis = $action->handle(
-            Client::query()->findOrFail((int) $this->form->client_id),
+            $prospect !== null ? null : Client::query()->findOrFail((int) $this->form->client_id),
             Formule::query()->findOrFail((int) $this->form->formule_id),
             CarbonImmutable::parse($this->form->periode_du),
             CarbonImmutable::parse($this->form->periode_au),
             (int) $this->form->quantite,
             Money::parse($this->form->prix_unitaire),
             in_array($this->form->unite, ['mois', 'jour'], true) ? $this->form->unite : 'mois',
+            $prospect,
         );
 
         $this->showCreateDrawer = false;
@@ -138,7 +152,7 @@ class DevisIndex extends Component
         $today = today()->toDateString();
 
         return Devis::query()
-            ->with(['client:id,raison_sociale,compte_comptable', 'lignes' => fn ($q) => $q->where('position', 1), 'facture:id,devis_id,numero'])
+            ->with(['client:id,raison_sociale,compte_comptable', 'prospect:id,nom,societe', 'lignes' => fn ($q) => $q->where('position', 1), 'facture:id,devis_id,numero'])
             ->search($this->search)
             ->when($this->etat === 'converti', fn (Builder $q) => $q->where('statut', 'converti'))
             ->when($this->etat === 'en_attente', fn (Builder $q) => $q->where('statut', 'en_attente')->whereDate('valable_jusqu_au', '>=', $today))

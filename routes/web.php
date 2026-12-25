@@ -42,6 +42,10 @@ use App\Livewire\Portal\PortalFlex;
 use App\Livewire\Portal\PortalHome;
 use App\Livewire\Portal\PortalSalles;
 use App\Livewire\Profile\ProfilePage;
+use App\Livewire\Prospects\DemandeVisite;
+use App\Livewire\Prospects\ProspectIndex;
+use App\Livewire\Prospects\ProspectShow;
+use App\Livewire\Prospects\VisitesAgenda;
 use App\Livewire\Rapprochement\RapprochementIndex;
 use App\Livewire\Rapprochement\ReleveShow;
 use App\Livewire\Relances\RelanceIndex;
@@ -91,6 +95,11 @@ Route::get('/signature/{jeton}', SignerContrat::class)
 Route::get('/signature/{jeton}/pdf', [SignatureController::class, 'parJeton'])
     ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('signature.pdf');
 
+// Formulaire public « Demande d'information / Réserver une visite » (sans compte).
+Route::get('/demande-de-visite', DemandeVisite::class)
+    ->middleware('throttle:30,1')
+    ->name('demande.visite');
+
 Route::get('/invitation/{token}', AcceptInvitation::class)
     ->middleware(['guest', 'throttle:20,1'])
     ->name('invitation.accept');
@@ -103,6 +112,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tableau-de-bord', Dashboard::class)
             ->middleware('permission:'.Permission::TableauDeBordVoir->value)
             ->name('dashboard');
+
+        // Prospects et visites.
+        Route::middleware('permission:'.Permission::ProspectsGerer->value)->group(function () {
+            Route::get('/prospects', ProspectIndex::class)->name('prospects.index');
+            Route::get('/prospects/visites', VisitesAgenda::class)->name('prospects.visites');
+            Route::get('/prospects/{prospect}', ProspectShow::class)->whereNumber('prospect')->name('prospects.show');
+        });
 
         // Référentiels.
         Route::get('/clients', ClientIndex::class)
