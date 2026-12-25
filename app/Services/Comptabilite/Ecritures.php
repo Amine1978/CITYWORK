@@ -6,6 +6,7 @@ use App\Enums\ModeReglement;
 use App\Models\Avoir;
 use App\Models\DepotMouvement;
 use App\Models\Facture;
+use App\Models\PaiementEnLigne;
 use App\Models\Reglement;
 use App\Support\Fmt;
 use Carbon\CarbonImmutable;
@@ -102,6 +103,19 @@ final class Ecritures
                 }
             });
 
+        // Paiements en ligne : frais du prestataire (charge du centre) imputés sur le compte d'attente.
+        PaiementEnLigne::query()->whereIn('statut', [PaiementEnLigne::PAYE, PaiementEnLigne::A_VERIFIER])->where('frais', '>', 0)
+            ->whereBetween('paye_le', [$du->startOfDay(), $au->endOfDay()])->with(['facture:id,numero', 'client:id,raison_sociale'])->orderBy('paye_le')
+            ->each(function (PaiementEnLigne $p) use ($ecritures, $r) {
+                $base = [
+                    'journal' => $r['journaux']['banque'], 'date' => $p->paye_le->startOfDay(), 'piece' => $p->facture->numero ?? $p->uuid,
+                    'libelle' => __('comptabilite.labels.frais_en_ligne', ['prestataire' => __('paiements.providers.'.$p->prestataire), 'client' => $p->client->raison_sociale]),
+                    'tiers' => null, 'echeance' => null,
+                ];
+                $ecritures->push($base + ['compte' => $r['comptes']['frais_bancaires'], 'debit' => $p->frais->millimes, 'credit' => 0]);
+                $ecritures->push($base + ['compte' => $r['comptes']['en_ligne'], 'debit' => 0, 'credit' => $p->frais->millimes]);
+            });
+
         if ($r['comptes_attente']) {
             Reglement::query()->whereIn('mode', [ModeReglement::Cheque->value, ModeReglement::Traite->value])
                 ->whereBetween('rapproche_le', $periode)->with('facture.client:id,compte_comptable,raison_sociale')
@@ -180,6 +194,7 @@ final class Ecritures
             $mode === ModeReglement::Especes => [$r['journaux']['caisse'], $r['comptes']['caisse']],
             $mode === ModeReglement::RetenueSource => [$r['journaux']['od'], $r['comptes']['retenues']],
             $mode === ModeReglement::Caution => [$r['journaux']['od'], $r['comptes']['cautions']],
+            $mode === ModeReglement::EnLigne => [$r['journaux']['banque'], $r['comptes']['en_ligne']],
             $mode === ModeReglement::Cheque && $r['comptes_attente'] => [$r['journaux']['banque'], $r['comptes']['cheques']],
             $mode === ModeReglement::Traite && $r['comptes_attente'] => [$r['journaux']['banque'], $r['comptes']['effets']],
             default => [$r['journaux']['banque'], $r['comptes']['banque']],

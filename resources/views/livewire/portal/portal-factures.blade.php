@@ -44,6 +44,12 @@
                 </x-ui.td>
                 <x-ui.td align="right" class="whitespace-nowrap">
                     <div class="inline-flex gap-1">
+                        @if (in_array($f->id, $payables, true))
+                            <form method="POST" action="{{ route('portal.payer', ['type' => 'facture', 'id' => $f->id]) }}">
+                                @csrf
+                                <x-ui.button type="submit" size="sm" icon="credit-card" :title="__('paiements.pay_amount', ['montant' => $f->reste()->format()])">{{ __('paiements.pay_online') }}</x-ui.button>
+                            </form>
+                        @endif
                         <x-ui.button variant="ghost" size="sm" icon="banknotes" wire:click="basculer({{ $f->id }})" :aria-expanded="$ouverte === $f->id ? 'true' : 'false'" :title="__('portal.factures.show_payments')">
                             <span class="sr-only">{{ __('portal.factures.show_payments') }}</span>
                         </x-ui.button>

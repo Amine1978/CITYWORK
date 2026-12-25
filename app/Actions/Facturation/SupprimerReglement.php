@@ -21,6 +21,9 @@ class SupprimerReglement
             if ($reglement->rapproche_le !== null) {
                 throw new DomainException(__('factures.errors.reconciled'));
             }
+            if ($reglement->mode->estEnLigne()) {
+                throw new DomainException(__('paiements.errors.delete_online'));
+            }
 
             $reglement->delete();
             $facture->recalculer();

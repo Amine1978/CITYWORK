@@ -327,6 +327,29 @@
                     </x-ui.field>
                 </div>
             </x-ui.card>
+            {{-- Paiement en ligne --}}
+            <x-ui.card :title="__('paiements.settings.title')" :description="__('paiements.settings.description')" class="xl:col-span-2">
+                <div class="grid gap-4 lg:grid-cols-3">
+                    <label class="flex gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                        <input type="checkbox" wire:model="parametres.paiement_actif" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                        <span><span class="block font-semibold text-ink dark:text-white">{{ __('paiements.settings.actif') }}</span>
+                            <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('paiements.settings.actif_hint') }}</span></span>
+                    </label>
+                    <label class="flex gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                        <input type="checkbox" wire:model="parametres.paiement_lien_emails" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                        <span><span class="block font-semibold text-ink dark:text-white">{{ __('paiements.settings.lien_emails') }}</span>
+                            <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('paiements.settings.lien_emails_hint') }}</span></span>
+                    </label>
+                    <x-ui.field :label="__('paiements.settings.validite')" for="parametres.paiement_validite_jours" error="parametres.paiement_validite_jours">
+                        <x-ui.input id="parametres.paiement_validite_jours" type="number" min="1" max="90" wire:model="parametres.paiement_validite_jours" :suffix="__('centre.days')" />
+                    </x-ui.field>
+                </div>
+                <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                    <span class="text-ink-muted dark:text-slate-400">{{ __('paiements.settings.provider') }}</span>
+                    <x-ui.badge :color="$paiement['nom'] === 'simulation' ? 'warning' : ($paiement['pret'] ? 'success' : 'danger')">{{ __('paiements.providers.'.$paiement['nom']) }}{{ $paiement['nom'] !== 'simulation' && ! $paiement['pret'] ? ' · '.__('paiements.settings.not_configured') : '' }}</x-ui.badge>
+                </div>
+                <p class="mt-2 text-xs text-ink-muted dark:text-slate-400">{{ __('paiements.settings.env_hint') }}</p>
+            </x-ui.card>
         </div>
 
         <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'messagerie'])>

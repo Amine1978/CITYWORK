@@ -107,9 +107,16 @@
 
             {{-- Règlements --}}
             <x-ui.card :title="__('factures.payments')" :padding="false">
-                @if ($canPay)
+                @if ($canPay || $lienPaiement)
                     <x-slot:actions>
-                        <x-ui.button variant="soft" size="sm" icon="plus" wire:click="openPayment">{{ __('factures.pay') }}</x-ui.button>
+                        @if ($lienPaiement)
+                            <x-ui.button variant="ghost" size="sm" icon="link" :title="__('paiements.link_hint', ['jours' => config('citywork.paiement.validite_lien_jours')])"
+                                data-lien="{{ $lienPaiement }}" data-ok="{{ __('paiements.link_copied') }}"
+                                x-data x-on:click="navigator.clipboard.writeText($el.dataset.lien).then(() => $store.toasts.push({ type: 'success', title: $el.dataset.ok, message: '' }))">{{ __('paiements.copy_link') }}</x-ui.button>
+                        @endif
+                        @if ($canPay)
+                            <x-ui.button variant="soft" size="sm" icon="plus" wire:click="openPayment">{{ __('factures.pay') }}</x-ui.button>
+                        @endif
                     </x-slot:actions>
                 @endif
                 @if ($f->reglements->isEmpty())

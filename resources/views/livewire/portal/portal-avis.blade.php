@@ -24,9 +24,17 @@
                     @if ($piece)<p class="mt-1 text-xs text-ink-muted dark:text-slate-400">{{ __('avis.portal.billed', ['numero' => $piece->numero]) }}</p>@endif
                 </x-ui.td>
                 <x-ui.td align="right">
+                    <div class="inline-flex gap-1">
+                    @if (isset($payables[$a->id]))
+                        <form method="POST" action="{{ route('portal.payer', ['type' => 'avis', 'id' => $a->id]) }}">
+                            @csrf
+                            <x-ui.button type="submit" size="sm" icon="credit-card" :title="__('paiements.pay_amount', ['montant' => $payables[$a->id]->format()])">{{ __('paiements.pay_online') }}</x-ui.button>
+                        </form>
+                    @endif
                     <x-ui.button variant="secondary" size="sm" icon="arrow-down-tray" :href="route('portal.avis.download', [$a, 'pdf'])" target="_blank" :title="__('portal.download_pdf', ['numero' => $a->numero])">
                         {{ __('portal.pdf') }}<span class="sr-only"> {{ $a->numero }}</span>
                     </x-ui.button>
+                    </div>
                 </x-ui.td>
             </tr>
         @empty

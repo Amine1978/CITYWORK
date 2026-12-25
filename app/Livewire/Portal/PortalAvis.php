@@ -4,6 +4,7 @@ namespace App\Livewire\Portal;
 
 use App\Models\AvisEcheance;
 use App\Services\AvisEcheances;
+use App\Services\PaiementsEnLigne;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
@@ -32,7 +33,15 @@ class PortalAvis extends Component
 
     public function render(AvisEcheances $service): View
     {
-        return view('livewire.portal.portal-avis', ['pieces' => $service->pieces($this->avis->items())])
+        $enLigne = app(PaiementsEnLigne::class);
+
+        return view('livewire.portal.portal-avis', [
+            'pieces' => $service->pieces($this->avis->items()),
+            // Avis dont la pièce du mois n'existe pas encore : payable en ligne (la pièce est créée au paiement).
+            'payables' => $enLigne->actif()
+                ? collect($this->avis->items())->filter(fn (AvisEcheance $a) => $enLigne->montantDu($a) !== null)->mapWithKeys(fn (AvisEcheance $a) => [$a->id => $enLigne->montantDu($a)])->all()
+                : [],
+        ])
             ->layout('components.layouts.portal');
     }
 }

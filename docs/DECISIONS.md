@@ -861,3 +861,14 @@ Choix validés : simulation par défaut avec connecteurs prêts ; numérisation 
 - **Numérisation** : `scan_statut` sur le courrier (`demande`, `fait`), fichiers dans `courrier_fichiers` (plusieurs pages). Le scan est facturé **une fois par pli**, à la première numérisation, par une consommation du service « Numérisation de courrier » (créé par la migration, 2,000 TND HT) sauf si la formule l'inclut (`formules.numerisation_incluse`, cochée pour « Domiciliation Premium »). Retirer un scan supprime la consommation tant qu'elle n'est pas facturée ; ensuite le retrait est refusé.
 - **Sécurité** : fichiers sur le disque privé, servis par contrôleur avec `nosniff` et CSP `sandbox` ; le portail ne trouve que les scans de ses propres plis (portée `RestreintAuPortail` via le courrier).
 
+## Après la phase 6 — Paiement en ligne (25/12/2026)
+
+Choix validés : simulation par défaut avec connecteurs Konnect, Flouci et ClicToPay ; factures, mémoires et avis ; portail et lien dans les e-mails ; frais à la charge du centre.
+
+- **Vérification côté serveur** : ni la redirection du client ni le contenu d'un webhook ne valent preuve. Seule la référence sert à retrouver le paiement ; son état est relu par l'API du prestataire (`verifier`). La finalisation verrouille la ligne du paiement : un retour et un webhook simultanés ne créent qu'un règlement.
+- **Montant** : toujours le reste exact (pas de partiel en ligne) ; le règlement passe par `EnregistrerReglement` (mêmes contrôles que la saisie : jamais plus que le reste). Encaissé ≠ attendu ou trop-perçu ⇒ « À vérifier » avec le motif ; le règlement est limité au reste.
+- **Avis d'échéance** : la pièce du mois n'est créée qu'au paiement confirmé (pas de mémoire numéroté pour un clic abandonné).
+- **Lien sans connexion** : URL signée temporaire (Laravel `temporarySignedRoute`), page publique sans donnée sensible (numéro, raison sociale, montant) ; le bouton envoie un POST sur la même URL signée, protégé CSRF. Webhooks exclus du CSRF, limités en débit.
+- **API** : Flouci v2 vérifiée sur docs.flouci.com (Bearer `public:private`, millimes, `verify_payment`). Konnect : `init-payment` (payUrl, paymentRef) et lecture `/payments/{ref}` ; ClicToPay : `register.do` / `getOrderStatusExtended.do` (orderStatus 2 = payé, devise 788). Les champs Konnect et ClicToPay seront à confirmer avec la documentation remise à l'ouverture du compte marchand (URL de préproduction réglable dans `.env`).
+- **Comptabilité** : compte d'attente 5118 (prestataire) et frais 627, ajoutés au plan modifiable de l'export comptable.
+

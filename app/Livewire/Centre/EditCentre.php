@@ -7,6 +7,7 @@ use App\Livewire\Forms\ParametresForm;
 use App\Models\Centre;
 use App\Services\Messagerie;
 use App\Services\Mobile\Messager;
+use App\Services\PaiementsEnLigne;
 use App\Support\ImageSignature;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
@@ -49,7 +50,7 @@ class EditCentre extends Component
         'dossier' => ['parametres.dossier_alerte_jours', 'parametres.dossier_relance_automatique', 'parametres.dossier_relance_jours'],
         'reservations' => ['form.annulation', 'parametres.matin', 'parametres.apres_midi', 'parametres.salles'],
         'relances' => ['form.avis', 'parametres.avis_heure', 'parametres.relances'],
-        'tresorerie' => ['form.cheque_retard_jours', 'form.retenues'],
+        'tresorerie' => ['form.cheque_retard_jours', 'form.retenues', 'parametres.paiement_actif', 'parametres.paiement_lien_emails', 'parametres.paiement_validite_jours'],
         'messagerie' => ['testDestinataire'],
     ];
 
@@ -242,6 +243,7 @@ class EditCentre extends Component
         return view('livewire.centre.edit-centre', [
             'ongletsEnErreur' => self::ongletsEnErreur($this->getErrorBag()->keys()),
             'mail' => app(Messagerie::class)->configuration(),
+            'paiement' => ['nom' => app(PaiementsEnLigne::class)->nomPrestataire(), 'pret' => app(PaiementsEnLigne::class)->prestataire()->pret()],
             'mobile' => collect([Messager::SMS, Messager::WHATSAPP])
                 ->mapWithKeys(fn (string $c) => [$c => [app(Messager::class)->fournisseur($c), app(Messager::class)->pret($c)]])->all(),
             'elfatoora' => [

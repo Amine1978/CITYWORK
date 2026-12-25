@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Models\Centre;
 use App\Models\Relance;
 use App\Services\Documents\PdfRenderer;
+use App\Services\PaiementsEnLigne;
 use App\Support\Documents;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Attachment;
@@ -41,8 +42,17 @@ class RelanceMail extends Mailable
             with: [
                 'paragraphes' => preg_split('/\R{2,}/', trim($this->relance->message)) ?: [],
                 'centre' => Centre::current(),
+                'lienPaiement' => $this->lienPaiement(),
             ],
         );
+    }
+
+    private function lienPaiement(): ?string
+    {
+        $paiements = app(PaiementsEnLigne::class);
+        $facture = $this->relance->facture;
+
+        return $paiements->lienDansEmails() && $paiements->payable($facture) ? $paiements->lien($facture) : null;
     }
 
     /**

@@ -65,6 +65,7 @@ return [
         'cheque' => 'Chèque',
         'virement' => 'Virement bancaire',
         'carte' => 'Carte bancaire',
+        'en_ligne' => 'Paiement en ligne',
         'traite' => 'Traite',
         'retenue' => 'Retenue à la source',
         'caution' => 'Dépôt de garantie',

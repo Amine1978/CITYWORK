@@ -8,6 +8,7 @@ enum ModeReglement: string
     case Cheque = 'cheque';
     case Virement = 'virement';
     case Carte = 'carte';
+    case EnLigne = 'en_ligne';
     case Traite = 'traite';
     case RetenueSource = 'retenue';
     case Caution = 'caution';
@@ -25,6 +26,7 @@ enum ModeReglement: string
             self::Cheque => 'pencil-square',
             self::Virement => 'arrows-right-left',
             self::Carte => 'credit-card',
+            self::EnLigne => 'globe-alt',
             self::Traite => 'document-text',
             self::RetenueSource => 'receipt-percent',
             self::Caution => 'shield-check',
@@ -57,13 +59,22 @@ enum ModeReglement: string
     }
 
     /**
+     * Paiement en ligne (Konnect, Flouci, ClicToPay…) : créé seulement à la confirmation du
+     * prestataire, jamais saisi à la main.
+     */
+    public function estEnLigne(): bool
+    {
+        return $this === self::EnLigne;
+    }
+
+    /**
      * Modes proposés à la saisie d'un règlement.
      *
      * @return list<self>
      */
     public static function saisissables(): array
     {
-        return array_values(array_filter(self::cases(), fn (self $m) => $m !== self::Caution));
+        return array_values(array_filter(self::cases(), fn (self $m) => $m !== self::Caution && $m !== self::EnLigne));
     }
 
     public function exigeEcheance(): bool

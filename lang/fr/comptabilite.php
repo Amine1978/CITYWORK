@@ -42,6 +42,8 @@ return [
         'effets' => 'Effets à recevoir (traites)',
         'retenues' => 'État, retenues à la source',
         'cautions' => 'Dépôts et cautionnements reçus',
+        'en_ligne' => 'Paiements en ligne à recevoir',
+        'frais_bancaires' => 'Frais du prestataire de paiement',
     ],
     'journals' => [
         'ventes' => 'Ventes',
@@ -87,6 +89,7 @@ return [
         'solde' => 'Solde',
     ],
     'labels' => [
+        'frais_en_ligne' => 'Frais de paiement en ligne :prestataire – :client',
         'depot_encaissement' => 'Dépôt de garantie reçu – :client',
         'depot_remboursement' => 'Dépôt de garantie remboursé – :client',
         'depot_trop_percu' => 'Trop-perçu remboursé – :client',

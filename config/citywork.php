@@ -71,6 +71,38 @@ return [
     // Préavis de résiliation des contrats (mois).
     'preavis_mois' => 1,
 
+    // Paiement en ligne. « simulation » : page de paiement fictive pour tester le parcours.
+    // Connecteurs : konnect, flouci, clictopay. Les frais du prestataire sont à la charge
+    // du centre : estimés ici (pourcentage en centièmes de %, fixe en millimes) et passés en
+    // charge (compte 627) dans l'export comptable.
+    'paiement' => [
+        'actif' => false,
+        'lien_emails' => true,
+        'validite_lien_jours' => 30,
+        'prestataire' => env('CITYWORK_PAIEMENT_DRIVER', 'simulation'),
+        'frais' => [
+            'pourcent' => (int) env('CITYWORK_PAIEMENT_FRAIS_POURCENT', 0), // 150 = 1,50 %
+            'fixe' => (int) env('CITYWORK_PAIEMENT_FRAIS_FIXE', 0), // millimes
+        ],
+        'konnect' => [
+            'url' => env('KONNECT_URL', 'https://api.konnect.network/api/v2'), // préproduction : https://api.preprod.konnect.network/api/v2
+            'api_key' => env('KONNECT_API_KEY'),
+            'wallet_id' => env('KONNECT_WALLET_ID'),
+            'moyens' => ['bank_card', 'wallet', 'e-DINAR'],
+        ],
+        'flouci' => [
+            'url' => env('FLOUCI_URL', 'https://developers.flouci.com/api/v2'),
+            'public' => env('FLOUCI_PUBLIC_KEY'),
+            'private' => env('FLOUCI_PRIVATE_KEY'),
+            'accept_card' => true,
+        ],
+        'clictopay' => [
+            'url' => env('CLICTOPAY_URL', 'https://test.clictopay.com/payment/rest'), // production : https://ipay.clictopay.com/payment/rest
+            'utilisateur' => env('CLICTOPAY_USER'),
+            'mot_de_passe' => env('CLICTOPAY_PASSWORD'),
+        ],
+    ],
+
     // Avis par SMS et WhatsApp (courrier reçu, scan disponible). « simulation » : rien n'est
     // envoyé, le message est journalisé. Connecteurs : twilio, http (passerelle SMS d'un
     // opérateur) pour les SMS ; meta (WhatsApp Cloud API) ou twilio pour WhatsApp.
@@ -139,6 +171,8 @@ return [
             'effets' => '4131',       // Effets à recevoir (traites)
             'retenues' => '4353',     // État, retenues à la source (subies)
             'cautions' => '165',      // Dépôts et cautionnements reçus
+            'en_ligne' => '5118',     // Paiements en ligne à recevoir du prestataire
+            'frais_bancaires' => '627', // Services bancaires (frais du prestataire de paiement)
         ],
         'journaux' => [
             'ventes' => 'VT',

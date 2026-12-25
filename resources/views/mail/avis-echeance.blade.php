@@ -14,6 +14,14 @@
 {{ __('avis.mail.reference', ['numero' => $avis->numero]) }}
 @endif
 
+@if ($lienPaiement)
+{{ __('paiements.mail_line') }}
+
+<x-mail::button :url="$lienPaiement">
+{{ __('paiements.mail_button') }}
+</x-mail::button>
+
+@endif
 {{ __('avis.mail.not_invoice') }}
 
 {{ __('avis.mail.thanks') }}<br>

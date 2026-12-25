@@ -3,6 +3,7 @@
 namespace App\Livewire\Portal;
 
 use App\Models\Facture;
+use App\Services\PaiementsEnLigne;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
@@ -13,6 +14,8 @@ use Livewire\WithPagination;
 
 /**
  * Portail client : toutes ses factures, avec leurs règlements et le PDF.
+ *
+ * @property-read LengthAwarePaginator<int, Facture> $factures
  */
 #[Title('Mes factures')]
 class PortalFactures extends Component
@@ -50,6 +53,12 @@ class PortalFactures extends Component
 
     public function render(): View
     {
-        return view('livewire.portal.portal-factures')->layout('components.layouts.portal');
+        $enLigne = app(PaiementsEnLigne::class);
+
+        return view('livewire.portal.portal-factures', [
+            'payables' => $enLigne->actif()
+                ? collect($this->factures->items())->filter(fn (Facture $f) => $enLigne->montantDu($f) !== null)->pluck('id')->all()
+                : [],
+        ])->layout('components.layouts.portal');
     }
 }

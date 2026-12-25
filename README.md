@@ -226,6 +226,16 @@ Les formules peuvent inclure des demi-journées de salle par mois, déduites aut
 - **Journal des envois** (Courrier → Journal des envois) : chaque avis (e-mail, SMS, WhatsApp) avec le destinataire, le texte, le résultat (envoyé, simulé, échec avec l'erreur du fournisseur) et un bouton **Renvoyer** pour les échecs. Les SMS et WhatsApp partent par la file d'attente : **le worker doit tourner** (`php artisan queue:work`).
 - **Fichiers** : `storage/app/private/courrier` (**à inclure dans les sauvegardes**), servis seulement au personnel du courrier et au client concerné.
 
+## Paiement en ligne
+
+- **Activation** : **Paramètres → Trésorerie → Paiement en ligne** (désactivé par défaut), avec le lien dans les e-mails et la validité du lien (30 jours par défaut).
+- **Ce qui se paie** : le reste à payer d'une facture ou d'un mémoire de règlement, et le montant d'un avis d'échéance. Pas de paiement partiel en ligne. Un avis sans pièce devient un mémoire (ou une facture, selon le réglage de facturation) **au moment où le paiement est confirmé** ; s'il a déjà sa pièce, c'est la pièce qui est payée.
+- **Où** : bouton **Payer en ligne** sur le portail (Factures et Avis d'échéance) ; **lien sécurisé sans connexion** dans les e-mails d'avis d'échéance et de relance ; bouton **Lien de paiement** (copie) sur la fiche facture, à envoyer par WhatsApp ou e-mail.
+- **Confirmation** : le paiement n'est enregistré qu'après **vérification auprès du prestataire** (au retour du client, à la notification du prestataire, et toutes les 15 minutes par `citywork:paiements` pour les paiements restés en attente ; abandon après 2 jours). Un règlement **Paiement en ligne** est alors créé une seule fois et le statut de la facture se met à jour. Un montant encaissé différent ou un trop-perçu (pièce réglée entre-temps) passe en **À vérifier**, à rembourser chez le prestataire.
+- **Suivi** : **Trésorerie → Paiements en ligne** (encaissé et frais du mois, en attente, à vérifier, bouton **Vérifier**). Un règlement en ligne ne se supprime pas : rembourser chez le prestataire puis émettre un avoir.
+- **Prestataires** (`.env`) : `CITYWORK_PAIEMENT_DRIVER` = `simulation` (page de paiement fictive), `konnect` (`KONNECT_API_KEY`, `KONNECT_WALLET_ID`), `flouci` (`FLOUCI_PUBLIC_KEY`, `FLOUCI_PRIVATE_KEY`) ou `clictopay` (`CLICTOPAY_USER`, `CLICTOPAY_PASSWORD`). URL de notification à déclarer si le prestataire le demande : `https://<domaine>/paiement/webhook/<prestataire>`.
+- **Frais** : à la charge du centre, estimés par `CITYWORK_PAIEMENT_FRAIS_POURCENT` (centièmes de %) et `CITYWORK_PAIEMENT_FRAIS_FIXE` (millimes). **Export comptable** : règlement en ligne au débit du compte **5118** (paiements en ligne à recevoir), frais au débit du **627** ; le virement du prestataire vers la banque solde le 5118.
+
 ## Signature électronique des contrats
 
 **Contrats → menu Documents → Envoyer pour signature** (aussi depuis la fiche client).

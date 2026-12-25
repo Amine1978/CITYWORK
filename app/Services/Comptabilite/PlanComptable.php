@@ -10,7 +10,7 @@ use App\Models\Centre;
  */
 final class PlanComptable
 {
-    public const COMPTES = ['ventes', 'tva', 'timbre', 'banque', 'caisse', 'cheques', 'effets', 'retenues', 'cautions'];
+    public const COMPTES = ['ventes', 'tva', 'timbre', 'banque', 'caisse', 'cheques', 'effets', 'retenues', 'cautions', 'en_ligne', 'frais_bancaires'];
 
     public const JOURNAUX = ['ventes', 'banque', 'caisse', 'od'];
 

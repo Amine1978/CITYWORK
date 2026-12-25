@@ -25,6 +25,7 @@ return [
     'effets.index' => 'Chèques et traites',
     'dossiers.index' => 'Dossiers',
     'retenues.index' => 'Retenues à la source',
+    'paiements.index' => 'Paiements en ligne',
     'depots.index' => 'Dépôts de garantie',
     'rapprochement.index' => 'Rapprochement',
     'parametres' => 'Paramètres',

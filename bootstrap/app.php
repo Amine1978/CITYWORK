@@ -28,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [EnsureUserIsActive::class]);
 
+        // Notifications des prestataires de paiement (vérifiées auprès du prestataire).
+        $middleware->validateCsrfTokens(except: ['paiement/webhook/*']);
+
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()?->homeRoute() ?? 'login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

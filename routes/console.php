@@ -41,3 +41,9 @@ Schedule::call(fn () => Cache::forever(Diagnostic::CLE_PLANIFICATEUR, time()))
 
 // Ménage quotidien : tâches en échec de plus de 30 jours.
 Schedule::command('queue:prune-failed', ['--hours' => 720])->daily();
+
+// Paiements en ligne restés en attente (client parti avant le retour, notification perdue).
+Schedule::command('citywork:paiements')
+    ->everyFifteenMinutes()
+    ->when(fn () => (bool) config('citywork.paiement.actif'))
+    ->withoutOverlapping();

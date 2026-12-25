@@ -6,6 +6,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DossierPieceController;
 use App\Http\Controllers\ElFatooraController;
 use App\Http\Controllers\LogoController;
+use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\SignatureController;
 use App\Livewire\Audit\AuditIndex;
 use App\Livewire\Auth\AcceptInvitation;
@@ -46,6 +47,7 @@ use App\Livewire\Signatures\SignerContrat;
 use App\Livewire\Tresorerie\DepotsIndex;
 use App\Livewire\Tresorerie\EffetsIndex;
 use App\Livewire\Tresorerie\JournalCaisse;
+use App\Livewire\Tresorerie\PaiementsIndex;
 use App\Livewire\Tresorerie\RetenuesIndex;
 use App\Livewire\Users\UserIndex;
 use Illuminate\Support\Facades\Route;
@@ -62,6 +64,19 @@ Route::get('/marque/{variante}', LogoController::class)
     ->name('marque.logo');
 
 // Signature d'un contrat par lien personnel (sans compte).
+// Paiement en ligne : lien signé sans connexion, retour du prestataire, webhook, simulation.
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/paiement/{type}/{id}', [PaiementController::class, 'lien'])
+        ->whereIn('type', ['facture', 'avis'])->whereNumber('id')->middleware('signed')->name('paiement.lien');
+    Route::post('/paiement/{type}/{id}', [PaiementController::class, 'payerParLien'])
+        ->whereIn('type', ['facture', 'avis'])->whereNumber('id')->middleware('signed')->name('paiement.payer');
+    Route::get('/paiement/retour/{paiement}', [PaiementController::class, 'retour'])->name('paiement.retour');
+    Route::get('/paiement/simulation/{paiement}', [PaiementController::class, 'simulation'])->name('paiement.simulation');
+    Route::post('/paiement/simulation/{paiement}', [PaiementController::class, 'simuler'])->name('paiement.simuler');
+});
+Route::match(['get', 'post'], '/paiement/webhook/{prestataire}', [PaiementController::class, 'webhook'])
+    ->whereIn('prestataire', ['konnect', 'flouci', 'clictopay', 'simulation'])->middleware('throttle:120,1')->name('paiement.webhook');
+
 Route::get('/signature/{jeton}', SignerContrat::class)
     ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('signature.show');
 Route::get('/signature/{jeton}/pdf', [SignatureController::class, 'parJeton'])
@@ -192,6 +207,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tresorerie/retenues', RetenuesIndex::class)
             ->middleware('permission:'.Permission::JournauxVoir->value)
             ->name('retenues.index');
+        Route::get('/tresorerie/paiements-en-ligne', PaiementsIndex::class)
+            ->middleware('permission:'.Permission::JournauxVoir->value)
+            ->name('paiements.index');
         Route::get('/tresorerie/depots-garantie', DepotsIndex::class)
             ->middleware('permission:'.Permission::JournauxVoir->value)
             ->name('depots.index');
@@ -236,6 +254,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/salles', PortalSalles::class)->name('salles');
         Route::get('/dossier', PortalDossier::class)->name('dossier');
         Route::get('/courrier', PortalCourrier::class)->name('courrier');
+        Route::post('/paiement/{type}/{id}', [PaiementController::class, 'payerPortail'])
+            ->whereIn('type', ['facture', 'avis'])->whereNumber('id')->middleware('throttle:20,1')->name('payer');
         Route::get('/courrier/fichiers/{fichier}', CourrierFichierController::class)->name('courrier.fichier');
         Route::get('/dossier/pieces/{piece}', DossierPieceController::class)->name('dossier.piece');
         Route::get('/signature/{signature}', SignerContrat::class)->name('signature');

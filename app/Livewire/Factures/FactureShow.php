@@ -16,6 +16,7 @@ use App\Livewire\Forms\ReglementForm;
 use App\Models\Avoir;
 use App\Models\Facture;
 use App\Models\Reglement;
+use App\Services\PaiementsEnLigne;
 use App\Support\Documents;
 use App\Support\Fmt;
 use App\Support\RetenueSource;
@@ -223,6 +224,13 @@ class FactureShow extends Component
         $this->toast('success', __('factures.cancelled', ['numero' => $avoir->numero]));
     }
 
+    private function lienPaiement(): ?string
+    {
+        $paiements = app(PaiementsEnLigne::class);
+
+        return auth()->user()->can(Permission::FacturesVoir->value) && $paiements->payable($this->facture) ? $paiements->lien($this->facture) : null;
+    }
+
     public function render(): View
     {
         $this->facture->loadMissing(['reglements.saisiPar:id,name', 'avoir', 'lignes', 'devis:id,numero', 'client:id,raison_sociale,compte_comptable']);
@@ -237,6 +245,7 @@ class FactureShow extends Component
             'modeleCourant' => $modele ?? $this->facture->modele,
             'deleting' => $deleting instanceof Reglement ? $deleting : null,
             'canPay' => auth()->user()->can('pay', $this->facture),
+            'lienPaiement' => $this->lienPaiement(),
             'canManagePayments' => auth()->user()->can('managePayments', $this->facture),
             'canCancel' => auth()->user()->can('cancel', $this->facture),
             'canEditer' => auth()->user()->can('editer', $this->facture),
