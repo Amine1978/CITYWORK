@@ -34,6 +34,7 @@ return [
         'none' => 'Aucun contrat enregistré.',
         'download_contract' => 'Contrat (PDF)',
         'download_attestation' => 'Attestation de domiciliation',
+        'download_resiliation' => 'Contrat de résiliation',
     ],
     'open_invoices' => 'Factures à régler',
     'open_invoices_empty' => 'Aucune facture en attente de règlement.',

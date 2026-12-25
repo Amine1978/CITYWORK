@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Parametres;
 
+use App\Enums\StatutContrat;
 use App\Enums\TypeActe;
 use App\Livewire\Concerns\Toasts;
 use App\Models\Contrat;
@@ -208,12 +209,17 @@ class ModelesDocuments extends Component
     public function contratsApercu(): Collection
     {
         $domiciliation = $this->typeActe !== TypeActe::ContratLocation;
+        $resiliation = $this->typeActe === TypeActe::Resiliation;
 
         // Client complet : l'aperçu reprend son identifiant, son adresse et son compte.
-        return Contrat::query()->with(['client', 'formule', 'bureau'])
-            ->orderByDesc('date_debut')->limit(200)->get()
-            ->filter(fn (Contrat $c) => $c->formule->estDomiciliation() === $domiciliation)
-            ->sortBy('client.raison_sociale')->values()->take(80);
+        $contrats = Contrat::query()->with(['client', 'formule', 'bureau'])
+            ->orderByDesc('date_debut')->limit(200)->get();
+
+        // Résiliation : tous les contrats, les résiliés en premier (dates simulées pour les autres).
+        return $resiliation
+            ? $contrats->sortBy(fn (Contrat $c) => ($c->statut === StatutContrat::Resilie ? '0' : '1').$c->client->raison_sociale)->values()->take(80)
+            : $contrats->filter(fn (Contrat $c) => $c->formule->estDomiciliation() === $domiciliation)
+                ->sortBy('client.raison_sociale')->values()->take(80);
     }
 
     #[Computed]
@@ -226,6 +232,10 @@ class ModelesDocuments extends Component
         $contenu = $this->contenu;
         if ($this->typeActe === TypeActe::Attestation) {
             return view('documents.actes.attestation', ['acte' => Actes::attestation($contrat, CarbonImmutable::today(), $contenu)])->render();
+        }
+
+        if ($this->typeActe === TypeActe::Resiliation) {
+            return view('documents.actes.resiliation', ['acte' => Actes::resiliation($contrat, $contenu)])->render();
         }
 
         return view('documents.actes.contrat', ['acte' => Actes::contrat($contrat, $contenu)])->render();

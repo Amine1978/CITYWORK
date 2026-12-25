@@ -17,7 +17,7 @@ return [
     'deposit_note' => 'Dépôt de garantie : :montant détenus, à solder à la sortie depuis la fiche du client.',
     'confirm' => 'Confirmer la résiliation',
     'done' => 'Contrat résilié',
-    'done_text' => 'Sortie le :date.',
+    'done_text' => 'Sortie le :date. Le contrat de résiliation est disponible dans les documents du contrat.',
     'toast_credit' => 'Avoir :numero : :montant.',
     'toast_rebilled' => 'Refacturé au prorata : :numero.',
     'credit_motif' => 'Résiliation du contrat au :date',

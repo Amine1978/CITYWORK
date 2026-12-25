@@ -8,7 +8,7 @@ use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 /**
- * Aperçu du contrat à signer ou de l'attestation de domiciliation, avec impression,
+ * Aperçu du contrat à signer, de l'attestation de domiciliation ou du contrat de résiliation, avec impression,
  * PDF et Word. Le texte vient des modèles resources/views/documents/actes.
  */
 class ContratDocument extends Component
@@ -19,15 +19,25 @@ class ContratDocument extends Component
 
     public function mount(Contrat $contrat, string $type): void
     {
-        $this->authorize($type === 'attestation' ? 'attestation' : 'document', $contrat);
+        $this->authorize(self::droit($type), $contrat);
         $this->contrat = $contrat;
         $this->type = $type;
+    }
+
+    /** Droit (ContratPolicy) qui ouvre chaque document du contrat. */
+    public static function droit(string $type): string
+    {
+        return match ($type) {
+            'attestation' => 'attestation',
+            'resiliation' => 'resiliation',
+            default => 'document',
+        };
     }
 
     public function render(): View
     {
         $this->contrat->loadMissing(['client', 'formule', 'bureau']);
-        $acte = $this->type === 'attestation' ? Actes::attestation($this->contrat) : Actes::contrat($this->contrat);
+        $acte = Actes::pour($this->contrat, $this->type);
         $user = auth()->user();
 
         return view('livewire.contrats.contrat-document', [
@@ -35,6 +45,7 @@ class ContratDocument extends Component
             'onglets' => array_filter([
                 'contrat' => $user->can('document', $this->contrat) ? __('actes.contrat.label') : null,
                 'attestation' => $user->can('attestation', $this->contrat) ? __('actes.attestation.label') : null,
+                'resiliation' => $user->can('resiliation', $this->contrat) ? __('actes.resiliation.label') : null,
             ]),
             'telechargements' => [
                 'pdf' => route('contrats.download', ['contrat' => $this->contrat->id, 'type' => $this->type, 'format' => 'pdf']),

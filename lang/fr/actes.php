@@ -12,6 +12,10 @@ return [
         'title' => 'Attestation de domiciliation',
         'label' => 'Attestation de domiciliation',
     ],
+    'resiliation' => [
+        'title' => 'Contrat de résiliation',
+        'label' => 'Contrat de résiliation',
+    ],
 
     'page_hint' => 'Aperçu fidèle au PDF. Le texte vient d’un modèle modifiable.',
     'legal_notice' => 'Modèle à faire valider par un juriste avant tout usage : le texte et les clauses sont fournis à titre indicatif.',

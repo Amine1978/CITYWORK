@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  *
  * @phpstan-import-type Contenu from ModelesActes
  *
- * @phpstan-type Acte array{type: string, domiciliation: bool, title: string, reference: string, ville: string, fait_le: string, termine: bool, centre: array<string, string>, client: array<string, string>, formule: string, bureau: string|null, du: string, au: string, duree_mois: int, prix_ht: string, prix_ttc: string, taux_tva: string, timbre: string, majoration: string|null, echeance_jours: int, preavis_mois: int, horaires: string, modele?: array{type: string, version: int}, articles?: list<array{titre: string, html: string}>, corps?: string}
+ * @phpstan-type Acte array{type: string, domiciliation: bool, title: string, reference: string, ville: string, fait_le: string, termine: bool, centre: array<string, string>, client: array<string, string>, formule: string, bureau: string|null, du: string, au: string, duree_mois: int, prix_ht: string, prix_ttc: string, taux_tva: string, timbre: string, majoration: string|null, echeance_jours: int, preavis_mois: int, horaires: string, resiliation?: array{date_demande: string, date_sortie: string, fin_initiale: string, par_client: bool, motif: string}, modele?: array{type: string, version: int}, articles?: list<array{titre: string, html: string}>, corps?: string}
  */
 final class Actes
 {
@@ -39,7 +39,33 @@ final class Actes
     }
 
     /**
-     * Modèle applicable à un acte : domiciliation, location ou attestation.
+     * Contrat de résiliation d'un contrat résilié (daté du jour de la résiliation). Pour l'aperçu
+     * d'un modèle sur un contrat non résilié, les dates de résiliation sont simulées.
+     *
+     * @param  Contenu|null  $contenu  modèle à appliquer (aperçu) ; par défaut, celui en vigueur
+     * @return Acte
+     */
+    public static function resiliation(Contrat $contrat, ?array $contenu = null): array
+    {
+        $today = CarbonImmutable::today();
+        $acte = self::donnees($contrat, 'resiliation', $contrat->resilie_le ?? $today);
+        $finInitiale = $contrat->date_fin_initiale ?? $contrat->date_fin;
+
+        $acte['du'] = Fmt::date($contrat->date_debut);
+        $acte['au'] = Fmt::date($finInitiale);
+        $acte['resiliation'] = [
+            'date_demande' => Fmt::date($contrat->resiliation_demandee_le ?? $contrat->resilie_le ?? $today),
+            'date_sortie' => Fmt::date($contrat->date_fin),
+            'fin_initiale' => Fmt::date($finInitiale),
+            'par_client' => $contrat->resiliation_par_client,
+            'motif' => (string) ($contrat->resiliation_motif ?? ''),
+        ];
+
+        return self::completer($acte, $contenu);
+    }
+
+    /**
+     * Modèle applicable à un acte : domiciliation, location, attestation ou résiliation.
      *
      * @param  array{type: string, domiciliation: bool}  $acte
      */
@@ -47,6 +73,7 @@ final class Actes
     {
         return match (true) {
             $acte['type'] === 'attestation' => TypeActe::Attestation,
+            $acte['type'] === 'resiliation' => TypeActe::Resiliation,
             $acte['domiciliation'] => TypeActe::ContratDomiciliation,
             default => TypeActe::ContratLocation,
         };
@@ -125,19 +152,42 @@ final class Actes
             'reference' => $acte['reference'],
             'domiciliee' => $acte['termine'] ? 'a été domiciliée' : 'est domiciliée',
             'nature_contrat' => $acte['domiciliation'] ? 'contrat de domiciliation' : 'contrat de location d’espace de travail',
+            'domiciliation' => $acte['domiciliation'] ? 'oui' : null,
+            'date_demande' => $acte['resiliation']['date_demande'] ?? null,
+            'date_sortie' => $acte['resiliation']['date_sortie'] ?? null,
+            'fin_initiale' => $acte['resiliation']['fin_initiale'] ?? $acte['au'],
+            'initiative' => isset($acte['resiliation']) ? ($acte['resiliation']['par_client'] ? 'du Client' : 'du Centre') : null,
+            'motif' => ($acte['resiliation']['motif'] ?? '') ?: null,
         ];
     }
 
     /**
-     * Nom de fichier sans extension : Contrat-411001-2026-10-01, Attestation-domiciliation-411001-2026-12-22.
+     * Nom de fichier sans extension : Contrat-411001-2026-10-01, Attestation-domiciliation-411001-2026-12-22,
+     * Resiliation-411001-2027-03-31 (date de sortie).
      */
     public static function nomFichier(Contrat $contrat, string $type, ?CarbonImmutable $le = null): string
     {
         $compte = $contrat->client->compte_comptable;
 
-        return $type === 'attestation'
-            ? 'Attestation-domiciliation-'.$compte.'-'.($le ?? CarbonImmutable::today())->format('Y-m-d')
-            : 'Contrat-'.$compte.'-'.$contrat->date_debut->format('Y-m-d');
+        return match ($type) {
+            'attestation' => 'Attestation-domiciliation-'.$compte.'-'.($le ?? CarbonImmutable::today())->format('Y-m-d'),
+            'resiliation' => 'Resiliation-'.$compte.'-'.$contrat->date_fin->format('Y-m-d'),
+            default => 'Contrat-'.$compte.'-'.$contrat->date_debut->format('Y-m-d'),
+        };
+    }
+
+    /**
+     * Acte d'un contrat selon son type de document (contrat, attestation, resiliation).
+     *
+     * @return Acte
+     */
+    public static function pour(Contrat $contrat, string $type): array
+    {
+        return match ($type) {
+            'attestation' => self::attestation($contrat),
+            'resiliation' => self::resiliation($contrat),
+            default => self::contrat($contrat),
+        };
     }
 
     /**
@@ -157,8 +207,12 @@ final class Actes
         return [
             'type' => $type,
             'domiciliation' => $domiciliation,
-            'title' => $type === 'attestation' ? __('actes.attestation.title') // remplacé par le titre du modèle
-                : ($domiciliation ? __('actes.contrat.title_domiciliation') : __('actes.contrat.title_location')),
+            'title' => match (true) { // remplacé par le titre du modèle
+                $type === 'attestation' => __('actes.attestation.title'),
+                $type === 'resiliation' => __('actes.resiliation.title'),
+                $domiciliation => __('actes.contrat.title_domiciliation'),
+                default => __('actes.contrat.title_location'),
+            },
             'reference' => __('actes.reference', ['compte' => $client->compte_comptable, 'date' => $contrat->date_debut->format('Ymd')]),
             'ville' => (string) config('citywork.ville'),
             'fait_le' => Fmt::date($faitLe),

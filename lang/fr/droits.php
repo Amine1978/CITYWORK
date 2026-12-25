@@ -69,7 +69,7 @@ return [
         'comptabilite.exporter' => ['label' => 'Export comptable', 'description' => 'Écritures pour le logiciel comptable (Sage, Ciel…).'],
         'parametres.gerer' => ['label' => 'Fiche du centre', 'description' => 'Coordonnées, modèle de facture, réglages, messagerie.'],
         'charte.gerer' => ['label' => 'Logo et charte', 'description' => 'Logo et couleurs de l’application et des documents.'],
-        'modeles.gerer' => ['label' => 'Modèles de documents', 'description' => 'Textes du contrat et de l’attestation.'],
+        'modeles.gerer' => ['label' => 'Modèles de documents', 'description' => 'Textes du contrat, de l’attestation et du contrat de résiliation.'],
         'utilisateurs.gerer' => ['label' => 'Gérer les utilisateurs', 'description' => 'Inviter, activer, changer de rôle, ajuster les droits.'],
         'audit.voir' => ['label' => 'Journal d’audit', 'description' => 'Historique des actions sensibles.'],
         'portail.acces' => ['label' => 'Portail client', 'description' => 'Accès au portail réservé aux clients.'],

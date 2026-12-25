@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\Permission;
+use App\Enums\StatutContrat;
 use App\Models\Contrat;
 use App\Models\User;
 use App\Services\Dossiers;
@@ -53,6 +54,14 @@ class ContratPolicy
         }
 
         return $user->can(Permission::ContratsVoir->value);
+    }
+
+    /**
+     * Contrat de résiliation : disponible dès que le contrat est résilié, pour qui voit le contrat.
+     */
+    public function resiliation(User $user, Contrat $contrat): bool
+    {
+        return $contrat->statut === StatutContrat::Resilie && $this->document($user, $contrat);
     }
 
     /**

@@ -1,4 +1,4 @@
-{{-- Menu des documents d'un contrat : contrat à signer, signature électronique et attestation de domiciliation. --}}
+{{-- Menu des documents d'un contrat : contrat à signer, signature électronique, attestation de domiciliation et contrat de résiliation (contrat résilié). --}}
 @php
     $peutContrat = auth()->user()->can('document', $contrat);
     $reponseAttestation = \Illuminate\Support\Facades\Gate::inspect('attestation', $contrat);
@@ -28,6 +28,9 @@
         @if ($peutAttestation)
             <x-ui.dropdown-item :href="route('contrats.document', ['contrat' => $contrat->id, 'type' => 'attestation'])" icon="check-badge" wire:navigate>{{ __('actes.attestation.label') }}</x-ui.dropdown-item>
         @endif
+        @can('resiliation', $contrat)
+            <x-ui.dropdown-item :href="route('contrats.document', ['contrat' => $contrat->id, 'type' => 'resiliation'])" icon="document-minus" wire:navigate>{{ __('actes.resiliation.label') }}</x-ui.dropdown-item>
+        @endcan
         @if ($peutContrat && $sig?->estSignee())
             <x-ui.dropdown-item :href="route('contrats.signature.pdf', $contrat->id)" icon="document-check" target="_blank">{{ __('signatures.download_signed') }}</x-ui.dropdown-item>
         @endif

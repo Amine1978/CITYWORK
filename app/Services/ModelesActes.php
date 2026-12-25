@@ -10,7 +10,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Modèles de documents modifiables (contrat de domiciliation, contrat de location, attestation).
+ * Modèles de documents modifiables (contrat de domiciliation, contrat de location, attestation,
+ * contrat de résiliation).
  *
  * Chaque enregistrement crée une version ; la dernière est en vigueur. Sans version, le texte
  * d'origine ci-dessous s'applique (version 0). Les contrats envoyés pour signature gardent le
@@ -165,6 +166,17 @@ class ModelesActes
                 'texte' => "Je soussigné(e)[si representant], {representant},[/si] agissant en qualité de représentant légal de **{centre}**[si centre_matricule], matricule fiscal {centre_matricule}[/si], dont le siège est situé {centre_adresse},\n\n"
                     ."atteste que la société **{client}**[si client_identifiant], MF / CIN {client_identifiant}[/si], {domiciliee} à l’adresse ci-dessus, en vertu d’un {nature_contrat} (formule « {formule} ») conclu pour la période du **{du}** au **{au}**.\n\n"
                     .'La présente attestation est délivrée à l’intéressée, à sa demande, pour servir et valoir ce que de droit.',
+            ],
+            TypeActe::Resiliation => [
+                'titre' => 'Contrat de résiliation',
+                'articles' => [
+                    ['titre' => 'Objet', 'texte' => 'Les parties constatent la résiliation du {nature_contrat} conclu entre elles (formule « {formule} », {reference}) pour la période du {du} au {fin_initiale}[si bureau], portant sur le bureau « {bureau} »[/si].'],
+                    ['titre' => 'Initiative et date d’effet', 'texte' => 'La résiliation intervient à l’initiative {initiative}, à la suite de la demande du {date_demande}[si motif] (motif : {motif})[/si]. Elle prend effet le **{date_sortie}** : à cette date, le contrat cesse de produire ses effets pour l’avenir.'],
+                    ['titre' => 'Préavis', 'texte' => 'Le préavis de {preavis_mois} mois prévu au contrat a été respecté ou, à défaut, les parties conviennent d’y renoncer d’un commun accord pour retenir la date d’effet ci-dessus.'],
+                    ['titre' => 'Obligations de sortie', 'texte' => '[si domiciliation]Le Client s’engage à transférer son siège social hors de l’adresse du Centre et à en justifier auprès du Centre par la production des formalités modificatives, dans les délais légaux. À compter de la date d’effet, il cesse de faire usage de l’adresse du Centre sur l’ensemble de ses documents. Le courrier reçu après cette date est tenu à sa disposition pendant un mois, puis retourné à l’expéditeur.[sinon]Le Client s’engage à libérer l’espace mis à sa disposition[si bureau] (bureau « {bureau} »)[/si] au plus tard à la date d’effet, à le restituer en bon état et à remettre au Centre les clés, badges et équipements confiés.[/si]'],
+                    ['titre' => 'Sommes dues', 'texte' => 'Les redevances restent dues jusqu’à la date d’effet. La présente résiliation ne dispense aucune des parties du règlement des sommes restant dues au titre de la période antérieure.'],
+                    self::articleLitiges(),
+                ],
             ],
             TypeActe::ContratDomiciliation => [
                 'titre' => 'Contrat de domiciliation d’entreprise',

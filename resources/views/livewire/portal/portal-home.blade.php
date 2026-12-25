@@ -54,6 +54,9 @@
                                     <x-ui.button variant="soft" size="sm" icon="folder-open" :href="route('portal.dossier')" wire:navigate>{{ __('dossiers.portal.tab') }}</x-ui.button>
                                 @endif
                             @endcan
+                            @can('resiliation', $contrat)
+                                <x-ui.button variant="secondary" size="sm" icon="document-minus" :href="route('portal.contrats.download', [$contrat, 'resiliation', 'pdf'])" target="_blank">{{ __('portal.contract.download_resiliation') }}</x-ui.button>
+                            @endcan
                             @can('demanderResiliation', $contrat)
                                 <x-ui.button variant="ghost" size="sm" icon="arrow-right-start-on-rectangle" wire:click="ouvrirResiliation">{{ __('resiliations.portal.action') }}</x-ui.button>
                             @endcan

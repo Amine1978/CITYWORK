@@ -2,13 +2,14 @@
 
 return [
     'title' => 'Modèles de documents',
-    'description' => 'Textes du contrat et de l’attestation de domiciliation. Les documents déjà envoyés pour signature gardent leur texte.',
+    'description' => 'Textes du contrat, de l’attestation de domiciliation et du contrat de résiliation. Les documents déjà envoyés pour signature gardent leur texte.',
     'legal' => 'Toute modification des clauses doit être validée par un juriste avant usage.',
     'edit_link' => 'Modifier le modèle',
     'types' => [
         'contrat_domiciliation' => 'Contrat de domiciliation',
         'contrat_location' => 'Contrat de location',
         'attestation' => 'Attestation de domiciliation',
+        'resiliation' => 'Contrat de résiliation',
     ],
     'version' => 'Version :version',
     'origin' => 'Texte d’origine',
@@ -97,6 +98,12 @@ return [
         'reference' => 'Référence du contrat',
         'domiciliee' => '« est domiciliée » ou « a été domiciliée »',
         'nature_contrat' => '« contrat de domiciliation » ou « contrat de location d’espace de travail »',
+        'domiciliation' => 'Renseigné pour un contrat de domiciliation (à utiliser dans [si domiciliation]…[sinon]…[/si])',
+        'date_demande' => 'Date de la demande de résiliation',
+        'date_sortie' => 'Date d’effet de la résiliation (sortie)',
+        'fin_initiale' => 'Fin prévue du contrat avant la résiliation',
+        'initiative' => '« du Client » ou « du Centre »',
+        'motif' => 'Motif de la résiliation (vide si aucun)',
     ],
     'errors' => [
         'required' => 'Ce texte est obligatoire.',

@@ -180,10 +180,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('contrats.signature.pdf');
 
         Route::get('/contrats/{contrat}/{type}', ContratDocument::class)
-            ->whereIn('type', ['contrat', 'attestation'])
+            ->whereIn('type', ['contrat', 'attestation', 'resiliation'])
             ->name('contrats.document');
         Route::get('/contrats/{contrat}/{type}/telecharger/{format}', [DocumentController::class, 'acte'])
-            ->whereIn('type', ['contrat', 'attestation'])
+            ->whereIn('type', ['contrat', 'attestation', 'resiliation'])
             ->whereIn('format', ['pdf', 'docx'])
             ->name('contrats.download');
 
@@ -277,6 +277,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('format', ['pdf'])->name('avis.download');
         Route::get('/depots-garantie/{depot}/recu', [DocumentController::class, 'recuDepot'])->name('depots.recu');
         Route::get('/contrats/{contrat}/{type}/telecharger/{format}', [DocumentController::class, 'acte'])
-            ->whereIn('type', ['contrat', 'attestation'])->whereIn('format', ['pdf'])->name('contrats.download');
+            ->whereIn('type', ['contrat', 'attestation', 'resiliation'])->whereIn('format', ['pdf'])->name('contrats.download');
     });
 });

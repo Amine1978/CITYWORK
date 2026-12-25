@@ -10,6 +10,7 @@ enum TypeActe: string
     case ContratDomiciliation = 'contrat_domiciliation';
     case ContratLocation = 'contrat_location';
     case Attestation = 'attestation';
+    case Resiliation = 'resiliation';
 
     public function label(): string
     {
@@ -32,8 +33,11 @@ enum TypeActe: string
         $communs = ['centre', 'centre_adresse', 'centre_matricule', 'representant', 'client', 'client_identifiant',
             'client_adresse', 'client_contact', 'formule', 'du', 'au', 'ville', 'fait_le', 'reference'];
 
-        return $this === self::Attestation
-            ? [...$communs, 'domiciliee', 'nature_contrat']
-            : [...$communs, 'bureau', 'duree_mois', 'prix_ht', 'prix_ttc', 'taux_tva', 'timbre', 'majoration', 'echeance_jours', 'preavis_mois', 'horaires'];
+        return match ($this) {
+            self::Attestation => [...$communs, 'domiciliee', 'nature_contrat'],
+            self::Resiliation => [...$communs, 'bureau', 'nature_contrat', 'domiciliation', 'preavis_mois',
+                'date_demande', 'date_sortie', 'fin_initiale', 'initiative', 'motif'],
+            default => [...$communs, 'bureau', 'duree_mois', 'prix_ht', 'prix_ttc', 'taux_tva', 'timbre', 'majoration', 'echeance_jours', 'preavis_mois', 'horaires'],
+        };
     }
 }

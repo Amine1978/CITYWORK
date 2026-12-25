@@ -882,3 +882,12 @@ Choix validés : journées de coworking et demi-journées de salle ; facture à 
 - **Validité** : du jour d'activation à la veille du même jour N mois plus tard. Un carnet offert s'active à la vente et n'a pas de pièce (droit « Gérer les carnets flex »).
 - **Droits** : `flex.pointer` (accueil et admin : pointer, réserver, annuler une journée), `flex.gerer` (admin : modèles, carnet offert, prolongation) ; la vente demande le droit de facturation. Le comptable consulte la page sans pointer.
 - **Hypothèses** : pas de remboursement des journées non utilisées ; un carnet annulé garde l'historique de ses passages ; les demi-journées de salle déjà prises sur un carnet annulé restent acquises (réservation inchangée).
+
+## Après la phase 6 — Contrat de résiliation (25/12/2026)
+
+Choix validés : document de résiliation seul (sans récapitulatif financier), bloc de signatures à imprimer, accessible sur la fiche du contrat et sur le portail.
+
+- **Nouveau type d'acte** `resiliation` (« Contrat de résiliation »), modifiable et versionné comme le contrat et l'attestation. Texte d'origine en six articles : objet, initiative et date d'effet, préavis, obligations de sortie, sommes dues, litiges. Champs propres : `date_demande`, `date_sortie`, `fin_initiale`, `initiative` (« du Client » / « du Centre »), `motif`, et `domiciliation` pour adapter les obligations de sortie (transfert du siège ou restitution du bureau).
+- **« Automatiquement »** : le document n'est pas stocké ; il est disponible dès que le statut du contrat est « Résilié » (droit `resiliation` de la ContratPolicy = contrat résilié + droit de voir le contrat), et il est rendu à la demande avec le modèle en vigueur. Il est daté du jour de la résiliation (`resilie_le`) ; le contrat y figure avec sa période d'origine (`date_fin_initiale`).
+- **Aperçu du modèle** : tous les contrats sont proposés, les résiliés d'abord ; pour un contrat non résilié, les dates de résiliation sont simulées.
+- Le texte d'origine reste à faire valider par un juriste, comme les autres actes.

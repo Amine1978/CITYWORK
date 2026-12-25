@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ModeleFacture;
+use App\Livewire\Contrats\ContratDocument;
 use App\Models\AvisEcheance;
 use App\Models\Avoir;
 use App\Models\Centre;
@@ -106,9 +107,9 @@ class DocumentController extends Controller
 
     public function acte(Contrat $contrat, string $type, string $format): Response
     {
-        Gate::authorize($type === 'attestation' ? 'attestation' : 'document', $contrat);
+        Gate::authorize(ContratDocument::droit($type), $contrat);
 
-        $acte = $type === 'attestation' ? Actes::attestation($contrat) : Actes::contrat($contrat);
+        $acte = Actes::pour($contrat, $type);
         $vue = 'documents.actes.'.$type;
         $fichier = Actes::nomFichier($contrat, $type);
         $this->tracer($contrat, $acte['title'], $format);
