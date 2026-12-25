@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsClient;
 use App\Http\Middleware\EnsureUserIsStaff;
+use App\Http\Middleware\ExigerDeuxFacteurs;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'client' => EnsureUserIsClient::class,
         ]);
 
-        $middleware->web(append: [EnsureUserIsActive::class]);
+        $middleware->web(append: [EnsureUserIsActive::class, ExigerDeuxFacteurs::class]);
 
         // Notifications des prestataires de paiement (vérifiées auprès du prestataire).
         $middleware->validateCsrfTokens(except: ['paiement/webhook/*']);

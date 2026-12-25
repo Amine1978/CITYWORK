@@ -17,12 +17,16 @@ class UserForm extends Form
 
     public string $role = 'accueil';
 
+    /** Double authentification obligatoire (administrateur, comptable). */
+    public bool $deux_facteurs_obligatoire = false;
+
     public function edit(User $user): void
     {
         $this->userId = $user->id;
         $this->name = $user->name;
         $this->email = $user->email;
         $this->role = $user->primaryRole()->value ?? Role::Accueil->value;
+        $this->deux_facteurs_obligatoire = $user->deux_facteurs_obligatoire;
         $this->resetErrorBag();
     }
 
@@ -42,6 +46,7 @@ class UserForm extends Form
             'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($this->userId)],
             // Les comptes clients seront créés depuis la fiche client (portail).
             'role' => ['required', Rule::in(array_map(fn (Role $r) => $r->value, Role::staff()))],
+            'deux_facteurs_obligatoire' => ['boolean'],
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -20,6 +21,8 @@ use Spatie\Permission\Contracts\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
+ * @property bool $deux_facteurs_obligatoire double authentification exigée par l'administrateur
+ * @property CarbonImmutable|null $deux_facteurs_exige_le début du délai d'activation de la double authentification
  * @property list<string>|null $permissions_retirees droits du rôle retirés à cet utilisateur
  */
 #[Fillable(['name', 'email', 'password', 'is_active', 'client_id', 'permissions_retirees'])]
@@ -49,6 +52,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'deux_facteurs_obligatoire' => 'boolean',
+            'deux_facteurs_exige_le' => 'immutable_datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
             'permissions_retirees' => 'array',
@@ -89,6 +94,35 @@ class User extends Authenticatable implements MustVerifyEmail
         $name = $this->getRoleNames()->first();
 
         return $name ? Role::tryFrom($name) : null;
+    }
+
+    /**
+     * Double authentification obligatoire : case cochée par l'administrateur, pour un
+     * rôle à qui elle est proposée (administrateur, comptable).
+     */
+    public function deuxFacteursObligatoire(): bool
+    {
+        return $this->deux_facteurs_obligatoire && (bool) $this->primaryRole()?->offersTwoFactor();
+    }
+
+    /** Double authentification exigée mais pas encore activée (confirmée). */
+    public function doitActiverDeuxFacteurs(): bool
+    {
+        return $this->deuxFacteursObligatoire() && $this->two_factor_confirmed_at === null;
+    }
+
+    /** Date limite d'activation, à partir du moment où elle a été exigée. */
+    public function deuxFacteursEcheance(): ?CarbonImmutable
+    {
+        return $this->deux_facteurs_exige_le?->addDays(max(0, (int) config('citywork.securite.deux_facteurs_delai_jours', 7)));
+    }
+
+    /** Délai dépassé : seule la page d'activation reste accessible. */
+    public function deuxFacteursBloque(): bool
+    {
+        $echeance = $this->deuxFacteursEcheance();
+
+        return $this->doitActiverDeuxFacteurs() && $echeance !== null && ! $echeance->isFuture();
     }
 
     public function roleLabel(): string

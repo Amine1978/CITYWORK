@@ -17,7 +17,8 @@ final class Navigation
      */
     public static function for(?User $user): array
     {
-        if (! $user) {
+        // Sans compte, ou double authentification à activer d'abord : aucun menu.
+        if (! $user || $user->deuxFacteursBloque()) {
             return [];
         }
 

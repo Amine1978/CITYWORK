@@ -68,6 +68,17 @@
                     @else
                         <x-ui.badge color="success" dot>{{ __('users.status.active') }}</x-ui.badge>
                     @endif
+                    @if ($user->two_factor_confirmed_at || $user->deuxFacteursObligatoire())
+                        <span class="mt-1 block text-xs">
+                            @if ($user->two_factor_confirmed_at)
+                                <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300"><x-heroicon-o-shield-check class="size-3.5" aria-hidden="true" />{{ __('securite.deux_facteurs.colonne') }} : {{ __('securite.deux_facteurs.active') }}</span>
+                            @elseif ($user->deuxFacteursBloque())
+                                <span class="inline-flex items-center gap-1 font-semibold text-red-700 dark:text-red-300"><x-heroicon-o-shield-exclamation class="size-3.5" aria-hidden="true" />{{ __('securite.deux_facteurs.en_retard') }}</span>
+                            @else
+                                <span class="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300"><x-heroicon-o-shield-exclamation class="size-3.5" aria-hidden="true" />{{ $user->deuxFacteursEcheance() ? __('securite.deux_facteurs.a_activer', ['date' => $user->deuxFacteursEcheance()->setTimezone('Africa/Tunis')->format('d/m/Y')]) : __('securite.deux_facteurs.jamais') }}</span>
+                            @endif
+                        </span>
+                    @endif
                 </x-ui.td>
                 <x-ui.td class="whitespace-nowrap text-ink-muted dark:text-slate-400">
                     {{ $user->last_login_at ? \App\Support\Fmt::dateTime($user->last_login_at) : __('users.never') }}
@@ -83,6 +94,9 @@
                         @endif
                         @if (! $user->email_verified_at && $user->is_active)
                             <x-ui.dropdown-item icon="paper-airplane" wire:click="resendInvitation({{ $user->id }})">{{ __('users.resend') }}</x-ui.dropdown-item>
+                        @endif
+                        @if ($canReinitialiser && $user->two_factor_secret && ! $user->is(auth()->user()))
+                            <x-ui.dropdown-item icon="key" wire:click="confirmerReinitialisation({{ $user->id }})">{{ __('securite.deux_facteurs.reinitialiser') }}</x-ui.dropdown-item>
                         @endif
                         @unless ($user->is(auth()->user()))
                             <x-ui.dropdown-item :icon="$user->is_active ? 'no-symbol' : 'check-circle'" :tone="$user->is_active ? 'danger' : 'default'" wire:click="confirmToggle({{ $user->id }})">
@@ -124,6 +138,9 @@
                 @if ($form->userId)<p class="text-xs text-ink-muted dark:text-slate-400">{{ __('droits.role_change_hint') }}</p>@endif
                 @error('form.role')<p class="text-xs font-medium text-red-700 dark:text-red-300" role="alert">{{ $message }}</p>@enderror
             </fieldset>
+            <div x-show="['admin', 'comptable'].includes($wire.form.role)" x-cloak>
+                <x-ui.checkbox id="form-deux-facteurs" wire:model="form.deux_facteurs_obligatoire" :label="__('securite.deux_facteurs.case')" :description="__('securite.deux_facteurs.case_hint', ['jours' => config('citywork.securite.deux_facteurs_delai_jours', 7)])" />
+            </div>
         </form>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
@@ -189,6 +206,20 @@
             <x-ui.button :variant="$this->toggling?->is_active ? 'danger' : 'primary'" wire:click="toggleActive" loading="toggleActive">
                 {{ $this->toggling?->is_active ? __('users.deactivate') : __('users.activate') }}
             </x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    {{-- Réinitialisation de la double authentification --}}
+    <x-ui.modal wire:model="showReinitialiser" :title="__('securite.deux_facteurs.reinitialiser')" icon="key" tone="warning">
+        <p class="mb-4 text-sm text-ink-muted dark:text-slate-300">{{ __('securite.deux_facteurs.reinitialiser_texte', ['name' => $this->reinitialisant?->name]) }}</p>
+        <form id="reinit-2fa-form" wire:submit="reinitialiserDeuxFacteurs">
+            <x-ui.field :label="__('securite.deux_facteurs.mot_de_passe')" for="motDePasseAdmin" error="motDePasseAdmin" required>
+                <x-ui.input id="motDePasseAdmin" type="password" wire:model="motDePasseAdmin" autocomplete="current-password" />
+            </x-ui.field>
+        </form>
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>
+            <x-ui.button type="submit" form="reinit-2fa-form" variant="danger" loading="reinitialiserDeuxFacteurs">{{ __('securite.deux_facteurs.reinitialiser') }}</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

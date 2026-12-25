@@ -6,6 +6,16 @@
 <div>
     <x-ui.page-header :title="__('profile.title')" :description="__('profile.description')" icon="user-circle" />
 
+    @if ($u->doitActiverDeuxFacteurs())
+        <div @class(['mb-6 flex items-start gap-3 rounded-2xl px-4 py-3 text-sm', 'bg-red-50 text-red-900 ring-1 ring-red-200 dark:bg-red-400/10 dark:text-red-100 dark:ring-red-400/20' => $u->deuxFacteursBloque(), 'bg-amber-50 text-amber-900 ring-1 ring-amber-200 dark:bg-amber-400/10 dark:text-amber-100 dark:ring-amber-400/20' => ! $u->deuxFacteursBloque()]) role="alert">
+            <x-heroicon-o-shield-exclamation class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <div>
+                <p class="font-semibold">{{ $u->deuxFacteursBloque() ? __('securite.deux_facteurs.bloque_titre') : __('securite.deux_facteurs.rappel_titre', ['date' => $u->deuxFacteursEcheance()?->setTimezone('Africa/Tunis')->format('d/m/Y')]) }}</p>
+                <p class="mt-0.5">{{ __('securite.deux_facteurs.explication') }}</p>
+            </div>
+        </div>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-2">
         {{-- Informations --}}
         <x-ui.card :title="__('profile.info')" :description="__('profile.info_hint')">
@@ -90,10 +100,12 @@
                             <x-ui.button variant="secondary" icon="eye" wire:click="requireTwoFactorAction('show')">{{ __('profile.two_factor.show_codes') }}</x-ui.button>
                         @endunless
                         <x-ui.button variant="secondary" icon="arrow-path" wire:click="requireTwoFactorAction('regenerate')">{{ __('profile.two_factor.regenerate') }}</x-ui.button>
-                        <x-ui.button variant="danger-soft" icon="no-symbol" wire:click="requireTwoFactorAction('disable')">{{ __('profile.two_factor.disable') }}</x-ui.button>
+                        @if (! $u->deuxFacteursObligatoire())
+                            <x-ui.button variant="danger-soft" icon="no-symbol" wire:click="requireTwoFactorAction('disable')">{{ __('profile.two_factor.disable') }}</x-ui.button>
+                        @endif
                     </div>
                 @else
-                    <p class="text-sm text-ink-muted dark:text-slate-300">{{ __('profile.two_factor.off_text') }}</p>
+                    <p class="text-sm text-ink-muted dark:text-slate-300">{{ $u->deuxFacteursObligatoire() ? __('securite.deux_facteurs.obligatoire_texte') : __('profile.two_factor.off_text') }}</p>
                     <x-ui.button class="mt-5" icon="shield-check" wire:click="requireTwoFactorAction('enable')">{{ __('profile.two_factor.enable') }}</x-ui.button>
                 @endif
             </x-ui.card>

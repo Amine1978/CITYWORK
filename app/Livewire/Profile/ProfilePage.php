@@ -130,6 +130,13 @@ class ProfilePage extends Component
     {
         $user = $this->user();
 
+        // Obligatoire pour ce rôle : on peut annuler une activation en cours, pas la désactiver.
+        if ($action === 'disable' && $user->two_factor_confirmed_at !== null && $user->deuxFacteursObligatoire()) {
+            $this->dispatch('toast', type: 'error', title: __('securite.deux_facteurs.desactivation_refusee'));
+
+            return;
+        }
+
         match ($action) {
             'enable' => app(EnableTwoFactorAuthentication::class)($user),
             'disable' => app(DisableTwoFactorAuthentication::class)($user),

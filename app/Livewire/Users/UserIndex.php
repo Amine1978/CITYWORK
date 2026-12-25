@@ -14,7 +14,9 @@ use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -42,6 +44,13 @@ class UserIndex extends Component
     public ?int $confirmingToggle = null;
 
     public bool $showToggleModal = false;
+
+    /** Réinitialisation de la double authentification (téléphone et codes de secours perdus). */
+    public ?int $reinitialiserId = null;
+
+    public bool $showReinitialiser = false;
+
+    public string $motDePasseAdmin = '';
 
     /** Droits : utilisateur ouvert dans la grille et droits cochés. */
     public ?int $droitsUserId = null;
@@ -110,6 +119,7 @@ class UserIndex extends Component
         if ($this->form->userId === null) {
             $this->authorize('create', User::class);
             $user = $invite->handle($data['name'], $data['email'], $role, auth()->user());
+            $this->appliquerDeuxFacteurs($user, $role, (bool) $data['deux_facteurs_obligatoire']);
             $this->toast('success', __('users.invited_title'), __('users.invited_text', ['email' => $user->email]));
         } else {
             $user = User::query()->findOrFail($this->form->userId);
@@ -125,6 +135,7 @@ class UserIndex extends Component
                 $oldRole = $user->primaryRole();
                 $user->update(['name' => trim($data['name']), 'email' => Str::lower(trim($data['email']))]);
                 $user->syncRoles([$role->value]);
+                $this->appliquerDeuxFacteurs($user, $role, (bool) $data['deux_facteurs_obligatoire']);
                 if ($oldRole !== $role) {
                     // Nouveau rôle : on repart de ses droits, sans les ajustements précédents.
                     $droits->retablir($user, auth()->user());
@@ -138,6 +149,21 @@ class UserIndex extends Component
 
         $this->showDrawer = false;
         unset($this->users);
+    }
+
+    /**
+     * Case « Double authentification obligatoire » : cochée, le délai d'activation repart
+     * à la prochaine connexion de la personne ; jamais pour un rôle à qui elle n'est pas proposée.
+     */
+    private function appliquerDeuxFacteurs(User $user, Role $role, bool $obligatoire): void
+    {
+        $obligatoire = $obligatoire && $role->offersTwoFactor();
+        if ($obligatoire === $user->deux_facteurs_obligatoire) {
+            return;
+        }
+        $user->forceFill(['deux_facteurs_obligatoire' => $obligatoire, 'deux_facteurs_exige_le' => null])->save();
+        activity('securite')->performedOn($user)->causedBy(auth()->user())
+            ->log($obligatoire ? 'Double authentification rendue obligatoire' : 'Double authentification rendue facultative');
     }
 
     // --- Droits de l'utilisateur ---------------------------------------------
@@ -220,6 +246,51 @@ class UserIndex extends Component
         unset($this->users);
     }
 
+    public function confirmerReinitialisation(int $id): void
+    {
+        abort_unless(auth()->user()->hasRoleEnum(Role::Admin), 403);
+        $user = User::query()->findOrFail($id);
+        abort_if($user->is(auth()->user()) || $user->two_factor_secret === null, 403);
+        $this->reinitialiserId = $user->id;
+        $this->motDePasseAdmin = '';
+        $this->resetErrorBag('motDePasseAdmin');
+        $this->showReinitialiser = true;
+    }
+
+    public function reinitialiserDeuxFacteurs(DisableTwoFactorAuthentication $desactiver): void
+    {
+        abort_unless(auth()->user()->hasRoleEnum(Role::Admin), 403);
+        $user = User::query()->findOrFail((int) $this->reinitialiserId);
+        abort_if($user->is(auth()->user()), 403);
+
+        $cle = 'reinit-2fa:'.auth()->id();
+        if (RateLimiter::tooManyAttempts($cle, 5)) {
+            $this->addError('motDePasseAdmin', __('auth.throttle', ['seconds' => RateLimiter::availableIn($cle), 'minutes' => (int) ceil(RateLimiter::availableIn($cle) / 60)]));
+
+            return;
+        }
+        RateLimiter::hit($cle, 60);
+        $this->validate(['motDePasseAdmin' => ['required', 'current_password:web']], [], ['motDePasseAdmin' => __('securite.deux_facteurs.mot_de_passe')]);
+
+        $desactiver($user);
+        // Réactivation exigée dès la prochaine connexion, sans nouveau délai.
+        if ($user->deuxFacteursObligatoire()) {
+            $user->forceFill(['deux_facteurs_exige_le' => now()->subDays((int) config('citywork.securite.deux_facteurs_delai_jours', 7))])->saveQuietly();
+        }
+        activity('securite')->performedOn($user)->causedBy(auth()->user())->log('Double authentification réinitialisée par l’administrateur');
+
+        $this->showReinitialiser = false;
+        $this->motDePasseAdmin = '';
+        $this->toast('success', __('securite.deux_facteurs.reinitialisee'), __('securite.deux_facteurs.reinitialisee_texte', ['name' => $user->name]));
+        unset($this->users);
+    }
+
+    #[Computed]
+    public function reinitialisant(): ?User
+    {
+        return $this->reinitialiserId ? User::query()->find($this->reinitialiserId) : null;
+    }
+
     #[Computed]
     public function toggling(): ?User
     {
@@ -245,6 +316,7 @@ class UserIndex extends Component
             'grille' => DroitsUtilisateurs::grille(),
             'droitsRole' => $user ? $droits->duRole($user) : [],
             'ecarts' => $ecarts,
+            'canReinitialiser' => auth()->user()->hasRoleEnum(Role::Admin),
         ]);
     }
 }

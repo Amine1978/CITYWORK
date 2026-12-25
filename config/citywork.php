@@ -238,6 +238,11 @@ return [
     | citywork:diagnostic, et outils MySQL des sauvegardes de l'application (Paramètres →
     | Sauvegardes ; chemin complet s'ils ne sont pas dans le PATH).
     */
+    // Double authentification obligatoire (administrateur, comptable) : délai d'activation.
+    'securite' => [
+        'deux_facteurs_delai_jours' => (int) env('CITYWORK_2FA_DELAI_JOURS', 7),
+    ],
+
     // Prospects et visites : rappel la veille (heure de Tunis), formulaire public.
     'prospects' => [
         'heure_rappel' => env('CITYWORK_RAPPEL_VISITES', '10:00'),

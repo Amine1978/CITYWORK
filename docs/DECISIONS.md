@@ -34,7 +34,7 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
 
 - **Fortify sans Breeze** : Breeze n'est plus maintenu depuis Laravel 12. Fortify fournit la logique (connexion, mot de passe oublié, vérification d'e-mail, double authentification). Les écrans sont écrits en Blade avec notre design system.
 - **Pas d'inscription libre** : les comptes du personnel sont créés **par invitation** (page Utilisateurs). La personne invitée reçoit un lien valable **7 jours** (broker `invitations`, table `user_invitation_tokens` séparée des réinitialisations de mot de passe). Choisir son mot de passe vérifie aussi son adresse e-mail.
-- **Double authentification** (TOTP) proposée aux rôles **admin** et **comptable**, optionnelle. Activer, désactiver ou régénérer les codes demande de confirmer le mot de passe (pendant 3 h).
+- **Double authentification** (TOTP) proposée aux rôles **admin** et **comptable**, optionnelle (rendue obligatoire le 26/12/2026, voir plus bas). Activer, désactiver ou régénérer les codes demande de confirmer le mot de passe (pendant 3 h).
 - **Comptes désactivables** (`is_active`) : un compte désactivé ne peut plus se connecter, et une session ouverte est fermée à la requête suivante. On ne peut ni se désactiver soi-même ni retirer le dernier administrateur actif.
 - **Limitation** : 5 tentatives de connexion par minute (par e-mail et IP).
 - Les **mots de passe** doivent compter au moins 10 caractères, avec des lettres et des chiffres.
@@ -930,3 +930,12 @@ Choix validés : saisie par l'accueil, formulaire public et import Excel ; agend
 - **Visites** : pas de refus en cas de chevauchement du conseiller, seulement un avertissement (deux visites peuvent se suivre ou se faire ensemble). Heures saisies et affichées à l'heure de Tunis. Les e-mails portent une invitation iCalendar (REQUEST, ou CANCEL à l'annulation, même UID) pour que l'agenda du prospect se mette à jour. Le rappel de la veille n'est envoyé qu'une fois par visite et repart si la visite est déplacée. Un échec d'envoi n'empêche pas d'enregistrer la visite.
 - **Taux de conversion** = gagnés ÷ (gagnés + perdus) sur les prospects reçus dans la période ; les prospects en cours ne comptent pas encore, pour ne pas faire baisser le taux des sources récentes.
 - **Droit** `prospects.gerer` (accueil et admin) ; créer un devis ou un client garde ses propres droits (l'accueil prépare le prospect, l'administrateur fait le devis et la conversion).
+
+## Après la phase 6 — Double authentification obligatoire (26/12/2026)
+
+Choix validés : obligatoire pour l'administrateur et le comptable ; délai de 7 jours puis blocage ; réinitialisation par l'administrateur. Puis, à la demande : **obligatoire seulement si l'administrateur coche la case dans la fiche de l'utilisateur** (`users.deux_facteurs_obligatoire`, décochée par défaut) ; sinon elle reste facultative comme avant. Cocher ou décocher remet le délai à zéro et est tracé dans le journal d'audit.
+
+- **Délai à partir de la première connexion où elle est exigée** (`users.deux_facteurs_exige_le`, posé par le middleware), et non à partir de la date où la case est cochée : la personne a ses 7 jours pleins même si elle ne se connecte pas tout de suite.
+- **Blocage par middleware** (`ExigerDeuxFacteurs`, groupe web) : seules restent permises la page Profil, la déconnexion, les routes d'activation de Fortify et la confirmation du mot de passe. Les appels Livewire sont filtrés par le nom du composant (profil seulement), pour qu'un onglet resté ouvert ou la palette de commandes ne contournent pas le blocage.
+- **Désactivation impossible** pour ces rôles : on peut annuler une activation non confirmée, pas retirer une double authentification active. La route Fortify `DELETE /user/two-factor-authentication` est refusée aussi.
+- **Réinitialisation par l'administrateur** : mot de passe de l'administrateur (5 essais par minute), journal d'audit, et réactivation exigée dès la connexion suivante (le délai de 7 jours n'est pas redonné). Pas sur son propre compte : un administrateur qui perd téléphone et codes de secours passe par un second administrateur, ou par une intervention sur le serveur.

@@ -79,6 +79,14 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Double authentification obligatoire (au choix, compte par compte)
+
+- **Facultative par défaut** pour l'administrateur et le comptable (activable depuis Profil). Elle devient **obligatoire** quand l'administrateur coche « Double authentification obligatoire » dans la fiche de l'utilisateur (Paramètres → Utilisateurs). La case n'existe que pour ces deux rôles ; l'accueil et les clients du portail se connectent avec leur mot de passe seul.
+- **Délai** : une fois la case cochée, à la première connexion de la personne, un bandeau demande de l'activer sous 7 jours (`CITYWORK_2FA_DELAI_JOURS`). Passé ce délai, seule la page Profil reste accessible (menu masqué, autres pages redirigées, composants refusés) jusqu'à l'activation avec une application d'authentification (Google Authenticator, Microsoft Authenticator…).
+- **Pas de désactivation** tant que la case est cochée (bouton masqué, route Fortify refusée). Les codes de secours restent consultables et régénérables.
+- **Téléphone et codes de secours perdus** : dans Utilisateurs, l'administrateur choisit « Réinitialiser la double authentification » et confirme avec son mot de passe. L'action est tracée dans le journal d'audit ; la personne doit la réactiver dès sa connexion suivante. Un administrateur ne peut pas réinitialiser son propre compte (il faut un second administrateur, ou les codes de secours).
+- La liste des utilisateurs indique l'état de chaque compte concerné (activée, à activer avant le …, compte bloqué).
+
 ## Prospects et visites
 
 - **Entrées** : saisie par l'accueil (source : téléphone, visite spontanée, réseaux sociaux, salon…), formulaire public `/demande-de-visite` (lien à mettre sur le site et les réseaux sociaux) et import Excel/CSV (colonnes Nom, Société, E-mail, Téléphone, Formule, Source, Postes, Date souhaitée, Budget, Notes). Un prospect en cours avec le même e-mail ou téléphone n'est pas recréé : la demande s'ajoute à son historique.
