@@ -42,6 +42,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $resiliation_refus
  * @property CarbonImmutable|null $resilie_le
  * @property int|null $resilie_par
+ * @property int|null $issu_avenant_id période issue d’un avenant
  */
 class Contrat extends Model
 {
@@ -54,7 +55,7 @@ class Contrat extends Model
         'client_id', 'formule_id', 'bureau_id', 'date_debut', 'date_fin',
         'prix_mensuel', 'statut', 'precedent_id', 'date_fin_initiale', 'resiliation_statut',
         'resiliation_demandee_le', 'resiliation_souhaitee', 'resiliation_par_client', 'resiliation_motif',
-        'resiliation_refus', 'resilie_le', 'resilie_par',
+        'resiliation_refus', 'resilie_le', 'resilie_par', 'issu_avenant_id',
     ];
 
     protected static function booted(): void
@@ -172,6 +173,9 @@ class Contrat extends Model
         if ($this->statut === StatutContrat::Resilie) {
             return EtatContrat::Resilie;
         }
+        if ($this->statut === StatutContrat::Modifie) {
+            return EtatContrat::Modifie;
+        }
         if ($this->date_debut->greaterThan($today)) {
             return EtatContrat::AVenir;
         }
@@ -194,6 +198,7 @@ class Contrat extends Model
             EtatContrat::Expire => trans_choice('contrats.etats.expire', -$jours, ['count' => -$jours]),
             EtatContrat::BientotExpire => trans_choice('contrats.etats.bientot_expire', $jours, ['count' => $jours]),
             EtatContrat::Resilie => __('contrats.etats.resilie', ['date' => $this->date_fin->format('d/m/Y')]),
+            EtatContrat::Modifie => __('contrats.etats.modifie', ['date' => $this->date_fin->format('d/m/Y')]),
             default => __('contrats.etats.'.$etat->value),
         };
     }
@@ -241,7 +246,7 @@ class Contrat extends Model
     public function scopeEnCours(Builder $query): void
     {
         // Un contrat résilié reste en cours jusqu'à sa date de sortie.
-        $query->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value]);
+        $query->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value, StatutContrat::Modifie->value]);
     }
 
     /**
@@ -249,7 +254,76 @@ class Contrat extends Model
      */
     public function signatures(): HasMany
     {
-        return $this->hasMany(SignatureContrat::class);
+        // Signatures du contrat lui-même ; celles des avenants sont rattachées à l'avenant.
+        return $this->hasMany(SignatureContrat::class)->whereNull('avenant_id');
+    }
+
+    /**
+     * Services facturés chaque mois avec la redevance (parking, casier, postes…).
+     *
+     * @return HasMany<ContratService, $this>
+     */
+    public function services(): HasMany
+    {
+        return $this->hasMany(ContratService::class)->orderBy('id');
+    }
+
+    /**
+     * Avenants portant sur ce contrat (cette période).
+     *
+     * @return HasMany<Avenant, $this>
+     */
+    public function avenants(): HasMany
+    {
+        return $this->hasMany(Avenant::class)->orderBy('numero');
+    }
+
+    /**
+     * Avenant dont cette période est issue.
+     *
+     * @return BelongsTo<Avenant, $this>
+     */
+    public function issuAvenant(): BelongsTo
+    {
+        return $this->belongsTo(Avenant::class, 'issu_avenant_id');
+    }
+
+    /** Premier contrat de la chaîne d'avenants (numérotation des avenants, début d'origine). */
+    public function origine(): self
+    {
+        $c = $this;
+        $garde = 0;
+        while ($c->issu_avenant_id !== null && $c->precedent_id !== null && $garde++ < 50) {
+            $precedent = self::query()->find($c->precedent_id);
+            if ($precedent === null) {
+                break;
+            }
+            $c = $precedent;
+        }
+
+        return $c;
+    }
+
+    /** Fin de la dernière période issue d'avenants (la sienne sinon). */
+    public function finDeChaine(): CarbonImmutable
+    {
+        $c = $this;
+        $garde = 0;
+        while ($c->statut === StatutContrat::Modifie && $garde++ < 50) {
+            $suivant = self::query()->where('precedent_id', $c->id)->whereNotNull('issu_avenant_id')->first();
+            if ($suivant === null) {
+                break;
+            }
+            $c = $suivant;
+        }
+
+        return $c->date_fin;
+    }
+
+    /** Total HT des services mensuels. */
+    public function totalServices(): Money
+    {
+        return Money::ofMillimes((int) $this->services->sum(fn (ContratService $s) => $s->prix_unitaire->millimes * $s->quantite));
     }
 
     /**
@@ -259,7 +333,7 @@ class Contrat extends Model
      */
     public function derniereSignature(): HasOne
     {
-        return $this->hasOne(SignatureContrat::class)->latestOfMany();
+        return $this->hasOne(SignatureContrat::class)->ofMany(['id' => 'max'], fn ($q) => $q->whereNull('avenant_id'));
     }
 
     public function getActivitylogOptions(): LogOptions

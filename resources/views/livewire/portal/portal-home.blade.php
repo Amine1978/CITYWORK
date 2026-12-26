@@ -44,8 +44,8 @@
                             @can('document', $contrat)
                                 <x-ui.button variant="secondary" size="sm" icon="arrow-down-tray" :href="route('portal.contrats.download', [$contrat, 'contrat', 'pdf'])" target="_blank">{{ __('portal.contract.download_contract') }}</x-ui.button>
                             @endcan
-                            @if ($contrat->derniereSignature?->estSignee())
-                                <x-ui.button variant="secondary" size="sm" icon="document-check" :href="route('portal.signature.pdf', $contrat->derniereSignature)" target="_blank">{{ __('signatures.download_signed') }}</x-ui.button>
+                            @if ($contratSigne)
+                                <x-ui.button variant="secondary" size="sm" icon="document-check" :href="route('portal.signature.pdf', $contratSigne)" target="_blank">{{ __('signatures.download_signed') }}</x-ui.button>
                             @endif
                             @can('attestation', $contrat)
                                 <x-ui.button variant="soft" size="sm" icon="check-badge" :href="route('portal.contrats.download', [$contrat, 'attestation', 'pdf'])" target="_blank">{{ __('portal.contract.download_attestation') }}</x-ui.button>
@@ -80,6 +80,33 @@
                                 @if ($dg->estSolde())
                                     <x-ui.button variant="ghost" size="sm" icon="document-text" :href="route('portal.depots.recu', $dg)" target="_blank">{{ __('depots.receipt') }}</x-ui.button>
                                 @endif
+                            </div>
+                        @endif
+                        @if ($avenants->isNotEmpty())
+                            <div class="mt-5 border-t border-slate-100 pt-4 dark:border-white/6">
+                                <h3 class="text-sm font-semibold text-ink dark:text-white">{{ __('avenants.portal_title') }}</h3>
+                                <ul class="mt-2 divide-y divide-slate-100 dark:divide-white/6">
+                                    @foreach ($avenants as $a)
+                                        @php $sig = $a->derniereSignature; @endphp
+                                        <li wire:key="pav-{{ $a->id }}" class="flex flex-wrap items-start justify-between gap-2 py-3">
+                                            <div class="min-w-0">
+                                                <p class="flex flex-wrap items-center gap-2 text-sm"><span class="font-semibold">{{ $a->libelle() }}</span>
+                                                    <x-ui.badge :color="$a->statutColor()" dot>{{ $a->statutLabel() }}</x-ui.badge></p>
+                                                <p class="text-xs text-ink-muted dark:text-slate-400">{{ __('avenants.effect_on', ['date' => \App\Support\Fmt::date($a->date_effet)]) }} · {{ implode(' · ', $a->resume()) }}</p>
+                                            </div>
+                                            <div class="flex flex-wrap gap-1">
+                                                @if ($sig?->estSignee())
+                                                    <x-ui.button variant="secondary" size="sm" icon="document-check" :href="route('portal.signature.pdf', $sig)" target="_blank">{{ __('signatures.download_signed') }}</x-ui.button>
+                                                @else
+                                                    <x-ui.button variant="ghost" size="sm" icon="arrow-down-tray" :href="route('portal.avenants.download', [$a, 'pdf'])" target="_blank">{{ __('avenants.portal_download') }}</x-ui.button>
+                                                @endif
+                                                @if ($sig && $sig->statut === \App\Models\SignatureContrat::ENVOYEE && $sig->expire_le->isFuture())
+                                                    <x-ui.button size="sm" icon="pencil-square" :href="route('portal.signature', $sig)" wire:navigate>{{ __('avenants.portal_sign') }}</x-ui.button>
+                                                @endif
+                                            </div>
+                                        </li>
+                                    @endforeach
+                                </ul>
                             </div>
                         @endif
                     @else

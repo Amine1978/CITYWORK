@@ -192,13 +192,15 @@ class FacturerAbonnements
      * de sa période de location. Les contrats annulés sont exclus ; un chevauchement éventuel
      * n'est jamais facturé deux fois.
      *
-     * @return list<array{designation: string, quantite: int, unite: null, prix_unitaire: Money, du: CarbonImmutable, au: CarbonImmutable}>
+     * Les services mensuels du contrat (avenants) suivent chaque ligne, au même prorata.
+     *
+     * @return list<array{designation: string, quantite: int, unite: string|null, prix_unitaire: Money, du: CarbonImmutable, au: CarbonImmutable}>
      */
     public static function lignesDuMois(Contrat $contrat, string $mois): array
     {
         $debutMois = CarbonImmutable::createFromFormat('!Y-m', $mois) ?: CarbonImmutable::parse($mois.'-01');
         $finMois = $debutMois->endOfMonth()->startOfDay();
-        $contrats = Contrat::query()->with('formule')
+        $contrats = Contrat::query()->with(['formule', 'services'])
             ->where('client_id', $contrat->client_id)
             ->where('statut', '!=', StatutContrat::Annule->value)
             ->whereDate('date_debut', '<=', $finMois->toDateString())
@@ -207,7 +209,7 @@ class FacturerAbonnements
             ->get();
         // L'instance reçue remplace celle de la base (dates simulées d'une résiliation).
         $contrats = $contrats->reject(fn (Contrat $c) => $c->id === $contrat->id)
-            ->push($contrat->loadMissing('formule'))
+            ->push($contrat->loadMissing(['formule', 'services']))
             ->sortBy(fn (Contrat $c) => $c->date_debut->toDateString().'-'.str_pad((string) $c->id, 10, '0', STR_PAD_LEFT))
             ->values();
 
@@ -230,6 +232,18 @@ class FacturerAbonnements
                 'du' => $du,
                 'au' => $au,
             ];
+            [$jours, $total] = self::joursLoues($mois, $du, $au);
+            foreach ($c->services as $s) {
+                $texte = __('factures.line_service', ['service' => $s->designation, 'mois' => $mois, 'du' => Fmt::date($du), 'au' => Fmt::date($au)]);
+                $lignes[] = [
+                    'designation' => $jours < $total ? $texte.' '.__('factures.line_prorata', ['jours' => $jours, 'total' => $total]) : $texte,
+                    'quantite' => $s->quantite,
+                    'unite' => $s->unite,
+                    'prix_unitaire' => $jours >= $total ? $s->prix_unitaire : $s->prix_unitaire->multiplyFraction($jours, $total),
+                    'du' => $du,
+                    'au' => $au,
+                ];
+            }
         }
 
         return $lignes;

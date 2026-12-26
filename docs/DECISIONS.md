@@ -963,3 +963,16 @@ Choix validés : saisie par l'accueil et pré-annonce par le client sur le porta
 - **Clôture automatique** : une annonce non honorée la veille passe « Non venu » ; un visiteur resté « présent » d'un jour précédent est marqué parti (départ non pointé), pour que le compteur des présents reste juste.
 - **Portail** : onglets de navigation sur deux lignes sur grand écran (dix onglets), défilement horizontal sur mobile avec l'onglet actif centré.
 
+## Après la phase 6 — Avenants aux contrats (27/12/2026)
+
+Choix validés : prix, bureau, formule et services, date de fin et autres clauses ; date d'effet avec prorata ; document numéroté et signature électronique ; portail en consultation (et signature).
+
+- **Une nouvelle période plutôt qu'une modification sur place** quand l'avenant touche la facturation ou le bureau et prend effet après le début : l'ancien contrat s'arrête la veille (statut `modifie`, compté « en cours » jusqu'à sa fin comme un contrat résilié) et un nouveau contrat lié (`precedent_id`, `issu_avenant_id`) porte les nouvelles conditions. La facturation au prorata (`lignesDuMois`, déjà capable de plusieurs contrats dans un mois), le report du dépôt de garantie et l'historique fonctionnent sans code spécifique, et les factures émises gardent leur contrat d'origine. Prolongation, raccourcissement, clause seule, ou effet dès le premier jour : modification sur place.
+- **Numérotation par chaîne** : `avenants.contrat_origine_id` (premier contrat avant toute scission) + numéro unique ; un renouvellement ouvre une nouvelle chaîne (avenant n° 1 au nouveau contrat). Un seul avenant en cours par contrat.
+- **Instantané « avant »** (formule, prix, bureau, fin, services) enregistré avec l'avenant : le document reste juste après application, et le texte envoyé pour signature est figé comme pour le contrat.
+- **Application à la signature** : la signature électronique (`signatures_contrats.avenant_id`) réutilise tout le circuit du contrat (lien, code, PDF scellé, preuve). Si l'application échoue au moment de signer (bureau pris entre-temps), l'avenant reste « Signé, à appliquer » avec le motif, pour ne pas perdre la signature.
+- **Services mensuels** (`contrat_services`) : une ligne par service et par mois sur la facture d'abonnement, au prorata des mêmes jours que la redevance ; quantité prise en compte dans les avis d'échéance, la facturation à l'avance et la simulation de résiliation. Repris au renouvellement sans majoration (la majoration de la formule ne vise que la redevance).
+- **Changement de formule** : le prix négocié tombe (règle existante) sauf nouvelle redevance saisie ; une formule sans bureau libère le bureau.
+- **Mois déjà facturés** : simple avertissement, jamais de modification automatique des pièces émises (immutabilité) ; la régularisation reste une décision du centre (avoir ou facture complémentaire).
+- **Attestation de domiciliation** : période complète de la chaîne (début d'origine → fin de la dernière période), même après plusieurs avenants.
+

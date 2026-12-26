@@ -58,6 +58,7 @@ return [
         'renouvele' => 'Renouvelé',
         'annule' => 'Annulé',
         'resilie' => 'Résilié (sortie le :date)',
+        'modifie' => 'Modifié par avenant (jusqu’au :date)',
     ],
     'empty_title' => 'Aucun contrat dans cette vue',
     'empty_text' => 'Changez de vue ou de filtre.',

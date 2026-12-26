@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property int $id
  * @property int $contrat_id
+ * @property int|null $avenant_id signature d’un avenant (sinon, du contrat)
  * @property string $statut envoyee, signee, annulee
  * @property string $token_hash
  * @property CarbonImmutable $expire_le
@@ -53,7 +54,7 @@ class SignatureContrat extends Model
     protected $table = 'signatures_contrats';
 
     protected $fillable = [
-        'contrat_id', 'statut', 'token_hash', 'expire_le', 'email', 'envoyee_le', 'relances', 'acte', 'document_html',
+        'contrat_id', 'avenant_id', 'statut', 'token_hash', 'expire_le', 'email', 'envoyee_le', 'relances', 'acte', 'document_html',
         'document_hash', 'code_hash', 'code_expire_le', 'code_envoye_le', 'code_tentatives', 'signee_le',
         'signataire_nom', 'signataire_qualite', 'signature_mode', 'signature_chemin', 'ip', 'user_agent',
         'pdf_chemin', 'pdf_hash', 'journal', 'cree_par',
@@ -82,6 +83,14 @@ class SignatureContrat extends Model
     public function contrat(): BelongsTo
     {
         return $this->belongsTo(Contrat::class);
+    }
+
+    /**
+     * @return BelongsTo<Avenant, $this>
+     */
+    public function avenant(): BelongsTo
+    {
+        return $this->belongsTo(Avenant::class);
     }
 
     /**

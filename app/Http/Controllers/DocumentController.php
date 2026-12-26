@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ModeleFacture;
 use App\Livewire\Contrats\ContratDocument;
+use App\Models\Avenant;
 use App\Models\AvisEcheance;
 use App\Models\Avoir;
 use App\Models\Centre;
@@ -12,6 +13,7 @@ use App\Models\DepotGarantie;
 use App\Models\DepotMouvement;
 use App\Models\Devis;
 use App\Models\Facture;
+use App\Models\SignatureContrat;
 use App\Services\Documents\PdfRenderer;
 use App\Services\Documents\WordActe;
 use App\Services\Documents\WordPiece;
@@ -119,6 +121,27 @@ class DocumentController extends Controller
         }
 
         $html = view($vue, ['acte' => $acte])->render();
+
+        return $this->word->telecharger($this->wordActe->construire($html, $acte['title'], $acte['centre']['nom']), $fichier);
+    }
+
+    /**
+     * Avenant : instantané figé à l'envoi pour signature, sinon texte du modèle en vigueur.
+     */
+    public function avenant(Avenant $avenant, string $format): Response
+    {
+        Gate::authorize('view', $avenant);
+        $avenant->loadMissing(['contrat.client', 'derniereSignature']);
+        $sig = $avenant->derniereSignature;
+        $acte = $sig !== null && $sig->statut !== SignatureContrat::ANNULEE ? $sig->acte : Actes::avenant($avenant);
+        $fichier = Actes::nomFichierAvenant($avenant);
+        $this->tracer($avenant->contrat, $acte['title'], $format);
+
+        if ($format === 'pdf') {
+            return $this->pdf->telecharger('documents.actes.contrat', ['acte' => $acte], $acte['title'], $fichier);
+        }
+
+        $html = view('documents.actes.contrat', ['acte' => $acte])->render();
 
         return $this->word->telecharger($this->wordActe->construire($html, $acte['title'], $acte['centre']['nom']), $fichier);
     }

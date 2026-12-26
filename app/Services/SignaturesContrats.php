@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\CodeSignatureMail;
 use App\Mail\ContratASignerMail;
 use App\Mail\ContratSigneMail;
+use App\Models\Avenant;
 use App\Models\Centre;
 use App\Models\Contrat;
 use App\Models\SignatureContrat;
@@ -52,14 +53,45 @@ class SignaturesContrats
             throw new DomainException(__('signatures.errors.already_signed'));
         }
 
-        [$signature, $jeton] = DB::transaction(function () use ($contrat, $email) {
-            $contrat->signatures()->where('statut', SignatureContrat::ENVOYEE)->update(['statut' => SignatureContrat::ANNULEE]);
-            $acte = Actes::contrat($contrat);
+        return $this->ouvrir($contrat, null, $email);
+    }
+
+    /**
+     * Envoie un avenant pour signature : une fois signé, il s'applique au contrat.
+     *
+     * @return array{0: SignatureContrat, 1: string}
+     */
+    public function envoyerAvenant(Avenant $avenant, ?string $email = null): array
+    {
+        $avenant->loadMissing('contrat.client');
+        $email = trim((string) ($email ?: $avenant->contrat->client->email));
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new DomainException(__('signatures.errors.no_email'));
+        }
+        if (! in_array($avenant->statut, [Avenant::BROUILLON, Avenant::ENVOYE], true)) {
+            throw new DomainException(__('avenants.errors.deja_traite'));
+        }
+
+        $resultat = $this->ouvrir($avenant->contrat, $avenant, $email);
+        $avenant->update(['statut' => Avenant::ENVOYE]);
+
+        return $resultat;
+    }
+
+    /**
+     * @return array{0: SignatureContrat, 1: string}
+     */
+    private function ouvrir(Contrat $contrat, ?Avenant $avenant, string $email): array
+    {
+        [$signature, $jeton] = DB::transaction(function () use ($contrat, $avenant, $email) {
+            ($avenant ? $avenant->signatures() : $contrat->signatures())->where('statut', SignatureContrat::ENVOYEE)->update(['statut' => SignatureContrat::ANNULEE]);
+            $acte = $avenant ? Actes::avenant($avenant) : Actes::contrat($contrat);
             $html = view('documents.actes.contrat', ['acte' => $acte])->render();
             $jeton = Str::random(48);
 
             $signature = SignatureContrat::query()->create([
                 'contrat_id' => $contrat->id,
+                'avenant_id' => $avenant?->id,
                 'statut' => SignatureContrat::ENVOYEE,
                 'token_hash' => hash('sha256', $jeton),
                 'expire_le' => CarbonImmutable::now()->addDays((int) config('citywork.signature.lien_jours')),
@@ -77,7 +109,8 @@ class SignaturesContrats
         });
 
         Mail::to($email)->send(new ContratASignerMail($signature, route('signature.show', $jeton)));
-        activity('signatures')->performedOn($contrat)->withProperties(['email' => $email])->log('Contrat envoyé pour signature');
+        activity('signatures')->performedOn($contrat)->withProperties(['email' => $email, 'avenant' => $avenant?->id])
+            ->log($avenant ? 'Avenant envoyé pour signature' : 'Contrat envoyé pour signature');
 
         return [$signature, $jeton];
     }
@@ -112,6 +145,9 @@ class SignaturesContrats
         }
         $signature->update(['statut' => SignatureContrat::ANNULEE]);
         $this->noter($signature, 'annulee');
+        if ($signature->avenant_id !== null) {
+            Avenant::query()->whereKey($signature->avenant_id)->where('statut', Avenant::ENVOYE)->update(['statut' => Avenant::BROUILLON]);
+        }
         activity('signatures')->performedOn($signature->contrat)->log('Demande de signature annulée');
     }
 
@@ -207,13 +243,27 @@ class SignaturesContrats
         Mail::to($signature->email)->cc(filled($centre->email) ? [(string) $centre->email] : [])->send($mail);
         activity('signatures')->performedOn($signature->contrat)
             ->withProperties(['signataire' => $signature->signataire_nom, 'pdf_hash' => $signature->pdf_hash])
-            ->log('Contrat signé électroniquement');
+            ->log($signature->avenant_id ? 'Avenant signé électroniquement' : 'Contrat signé électroniquement');
+
+        // Avenant signé : ses nouvelles conditions s'appliquent au contrat.
+        if ($signature->avenant_id !== null) {
+            $avenant = Avenant::query()->withoutGlobalScopes()->find($signature->avenant_id);
+            if ($avenant !== null) {
+                app(Avenants::class)->apresSignature($avenant);
+            }
+        }
 
         return $signature;
     }
 
     public function nomFichier(SignatureContrat $signature): string
     {
+        if ($signature->avenant_id !== null) {
+            $avenant = Avenant::query()->withoutGlobalScopes()->findOrFail($signature->avenant_id);
+
+            return Actes::nomFichierAvenant($avenant).'-signe';
+        }
+
         return Actes::nomFichier($signature->contrat, 'contrat').'-signe';
     }
 

@@ -16,4 +16,7 @@ enum StatutContrat: string
 
     /** Contrat résilié : il prend fin à la date de sortie (date_fin), facturé jusque-là. */
     case Resilie = 'resilie';
+
+    /** Période close par un avenant : le contrat se poursuit dans la période suivante (successeur). */
+    case Modifie = 'modifie';
 }

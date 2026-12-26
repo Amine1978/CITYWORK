@@ -73,6 +73,10 @@ class RenouvelerContrat
                 'precedent_id' => $contrat->id,
             ]);
             $contrat->update(['statut' => StatutContrat::Renouvele]);
+            // Services mensuels repris tels quels (la majoration ne porte que sur la redevance).
+            foreach ($contrat->services()->get() as $s) {
+                $nouveau->services()->create(['prix_unitaire' => $s->prix_unitaire] + array_diff_key($s->enTableau(), ['prix_unitaire' => 1]));
+            }
 
             $avertissement = null;
             if ($contrat->bureau) {

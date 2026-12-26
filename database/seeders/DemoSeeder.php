@@ -69,5 +69,6 @@ class DemoSeeder extends Seeder
         $this->call(ProspectsSeeder::class);
         $this->call(DemandesSeeder::class);
         $this->call(VisiteursSeeder::class);
+        $this->call(AvenantsSeeder::class);
     }
 }

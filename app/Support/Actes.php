@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Enums\StatutContrat;
 use App\Enums\TypeActe;
+use App\Models\Avenant;
 use App\Models\Centre;
 use App\Models\Contrat;
 use App\Services\ModelesActes;
@@ -16,7 +18,7 @@ use Carbon\CarbonImmutable;
  *
  * @phpstan-import-type Contenu from ModelesActes
  *
- * @phpstan-type Acte array{type: string, domiciliation: bool, title: string, reference: string, ville: string, fait_le: string, termine: bool, centre: array<string, string>, client: array<string, string>, formule: string, bureau: string|null, du: string, au: string, duree_mois: int, prix_ht: string, prix_ttc: string, taux_tva: string, timbre: string, majoration: string|null, echeance_jours: int, preavis_mois: int, horaires: string, resiliation?: array{date_demande: string, date_sortie: string, fin_initiale: string, par_client: bool, motif: string}, modele?: array{type: string, version: int}, articles?: list<array{titre: string, html: string}>, corps?: string}
+ * @phpstan-type Acte array{avenant?: array<string, string|int|null>, type: string, domiciliation: bool, title: string, reference: string, ville: string, fait_le: string, termine: bool, centre: array<string, string>, client: array<string, string>, formule: string, bureau: string|null, du: string, au: string, duree_mois: int, prix_ht: string, prix_ttc: string, taux_tva: string, timbre: string, majoration: string|null, echeance_jours: int, preavis_mois: int, horaires: string, resiliation?: array{date_demande: string, date_sortie: string, fin_initiale: string, par_client: bool, motif: string}, modele?: array{type: string, version: int}, articles?: list<array{titre: string, html: string}>, corps?: string}
  */
 final class Actes
 {
@@ -35,7 +37,16 @@ final class Actes
      */
     public static function attestation(Contrat $contrat, ?CarbonImmutable $le = null, ?array $contenu = null): array
     {
-        return self::completer(self::donnees($contrat, 'attestation', $le ?? CarbonImmutable::today()), $contenu);
+        $acte = self::donnees($contrat, 'attestation', $le ?? CarbonImmutable::today());
+        // Contrat modifié par avenant(s) : période complète, du début d'origine à la fin de la dernière période.
+        if ($contrat->issu_avenant_id !== null || $contrat->statut === StatutContrat::Modifie) {
+            $acte['du'] = Fmt::date($contrat->origine()->date_debut);
+            $fin = $contrat->finDeChaine();
+            $acte['au'] = Fmt::date($fin);
+            $acte['termine'] = $fin->lessThan(($le ?? CarbonImmutable::today())->startOfDay());
+        }
+
+        return self::completer($acte, $contenu);
     }
 
     /**
@@ -65,6 +76,53 @@ final class Actes
     }
 
     /**
+     * Avenant à un contrat : conditions avant (contrat modifié) et après (champs de l'avenant).
+     * La référence et la date de début sont celles du contrat d'origine de la chaîne d'avenants.
+     *
+     * @param  Contenu|null  $contenu  modèle à appliquer (aperçu) ; par défaut, celui en vigueur
+     * @return Acte
+     */
+    public static function avenant(Avenant $avenant, ?array $contenu = null): array
+    {
+        $avenant->loadMissing(['contrat.client', 'contrat.formule', 'contrat.bureau', 'formule', 'bureau']);
+        $contrat = $avenant->contrat;
+        $origine = $contrat->origine();
+        $acte = self::donnees($contrat, 'avenant', $avenant->created_at->startOfDay());
+        $a = $avenant->avant;
+        $taux = (int) config('citywork.tva_basis_points');
+
+        // Le contrat est déjà modifié une fois l'avenant appliqué sur place : on lit l'instantané « avant ».
+        $acte['formule'] = $a['formule'];
+        $acte['bureau'] = $a['bureau'];
+        $acte['prix_ht'] = Money::ofMillimes($a['prix'])->format();
+        $acte['du'] = Fmt::date($origine->date_debut);
+        $acte['au'] = Fmt::date($a['date_fin']);
+        $acte['reference'] = __('actes.reference', ['compte' => $contrat->client->compte_comptable, 'date' => $origine->date_debut->format('Ymd')]);
+
+        $nouveauPrix = $avenant->change_prix ? $avenant->prix_mensuel : null;
+        $acte['avenant'] = [
+            'numero' => $avenant->numero,
+            'date_effet' => Fmt::date($avenant->date_effet),
+            'ancienne_formule' => $a['formule'],
+            'nouvelle_formule' => $avenant->changeFormule() ? $avenant->nouvelleFormule()?->nom : null,
+            'ancien_prix_ht' => Money::ofMillimes($a['prix'])->format(),
+            'nouveau_prix_ht' => $nouveauPrix?->format(),
+            'nouveau_prix_ttc' => $nouveauPrix?->plus($nouveauPrix->percent($taux))->format(),
+            'prix_formule' => ($avenant->change_prix && $nouveauPrix === null) || (! $avenant->change_prix && $avenant->changeFormule()) ? 'oui' : null,
+            'ancien_bureau' => $a['bureau'] ?? __('avenants.aucun_bureau'),
+            'nouveau_bureau' => $avenant->change_bureau ? (($b = $avenant->nouveauBureau()) !== null ? '« '.$b->intitule.' »' : __('avenants.aucun_bureau')) : null,
+            'ancienne_fin' => Fmt::date($a['date_fin']),
+            'nouvelle_fin' => $avenant->changeDateFin() ? Fmt::date($avenant->date_fin) : null,
+            'services' => $avenant->changeServices() && $avenant->services !== [] ? Avenant::listeServices($avenant->services) : null,
+            'sans_services' => $avenant->changeServices() && $avenant->services === [] ? 'oui' : null,
+            'clause' => filled($avenant->clause) ? trim((string) $avenant->clause) : null,
+            'prorata' => $avenant->date_effet->day !== 1 && $avenant->changeConditions() ? 'oui' : null,
+        ];
+
+        return self::completer($acte, $contenu);
+    }
+
+    /**
      * Modèle applicable à un acte : domiciliation, location, attestation ou résiliation.
      *
      * @param  array{type: string, domiciliation: bool}  $acte
@@ -74,6 +132,7 @@ final class Actes
         return match (true) {
             $acte['type'] === 'attestation' => TypeActe::Attestation,
             $acte['type'] === 'resiliation' => TypeActe::Resiliation,
+            $acte['type'] === 'avenant' => TypeActe::Avenant,
             $acte['domiciliation'] => TypeActe::ContratDomiciliation,
             default => TypeActe::ContratLocation,
         };
@@ -158,7 +217,17 @@ final class Actes
             'fin_initiale' => $acte['resiliation']['fin_initiale'] ?? $acte['au'],
             'initiative' => isset($acte['resiliation']) ? ($acte['resiliation']['par_client'] ? 'du Client' : 'du Centre') : null,
             'motif' => ($acte['resiliation']['motif'] ?? '') ?: null,
-        ];
+        ] + ($acte['avenant'] ?? []);
+    }
+
+    /**
+     * Avenant-411001-2027-03-01-n2 (date du contrat d'origine, numéro de l'avenant).
+     */
+    public static function nomFichierAvenant(Avenant $avenant): string
+    {
+        $avenant->loadMissing('contrat.client');
+
+        return 'Avenant-'.$avenant->contrat->client->compte_comptable.'-'.$avenant->contrat->origine()->date_debut->format('Y-m-d').'-n'.$avenant->numero;
     }
 
     /**
@@ -210,6 +279,7 @@ final class Actes
             'title' => match (true) { // remplacé par le titre du modèle
                 $type === 'attestation' => __('actes.attestation.title'),
                 $type === 'resiliation' => __('actes.resiliation.title'),
+                $type === 'avenant' => __('avenants.title'),
                 $domiciliation => __('actes.contrat.title_domiciliation'),
                 default => __('actes.contrat.title_location'),
             },

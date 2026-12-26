@@ -131,6 +131,7 @@ return [
     'bill_client_done' => ':client est déjà facturé pour :mois (:numero). Pour les mois suivants, utilisez « Facturer à l’avance ».',
     'bill_client_none' => ':client n’a pas de contrat couvrant :mois.',
     'line_subscription' => ':formule – :mois – Période : du :du au :au',
+    'line_service' => ':service – :mois – Période : du :du au :au',
     'credited' => 'Crédité (avoir partiel)',
     'to_refund' => 'Trop-perçu à rembourser',
     'refunded' => 'Trop-perçu remboursé',

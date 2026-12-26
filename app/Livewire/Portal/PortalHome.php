@@ -5,6 +5,7 @@ namespace App\Livewire\Portal;
 use App\Actions\Contrats\ResilierContrat;
 use App\Enums\StatutCourrier;
 use App\Livewire\Concerns\Toasts;
+use App\Models\Avenant;
 use App\Models\Client;
 use App\Models\Contrat;
 use App\Models\Courrier;
@@ -111,10 +112,16 @@ class PortalHome extends Component
     {
         $client = Client::query()->with(['contratCourant.formule', 'contratCourant.bureau', 'contratCourant.derniereSignature', 'contratCourant.depot.mouvements'])->first();
         $ouvertes = Facture::query()->ouvertes()->orderBy('echeance')->get();
+        $contrat = $client?->contratCourant;
+        // Période issue d'un avenant : le contrat signé est celui d'origine.
+        $signe = $contrat?->issu_avenant_id ? $contrat->origine()->derniereSignature : $contrat?->derniereSignature;
 
         return view('livewire.portal.portal-home', [
             'client' => $client,
-            'contrat' => $client?->contratCourant,
+            'contrat' => $contrat,
+            'contratSigne' => $signe?->estSignee() ? $signe : null,
+            'avenants' => Avenant::query()->with('derniereSignature')->whereIn('statut', [Avenant::ENVOYE, Avenant::SIGNE, Avenant::APPLIQUE])
+                ->orderByDesc('id')->limit(10)->get(),
             'ouvertes' => $ouvertes,
             'reste' => Money::ofMillimes($ouvertes->sum(fn (Facture $f) => $f->reste()->millimes)),
             'retard' => $ouvertes->filter(fn (Facture $f) => $f->estEnRetard())->count(),

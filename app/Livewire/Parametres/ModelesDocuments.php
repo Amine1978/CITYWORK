@@ -5,8 +5,10 @@ namespace App\Livewire\Parametres;
 use App\Enums\StatutContrat;
 use App\Enums\TypeActe;
 use App\Livewire\Concerns\Toasts;
+use App\Models\Avenant;
 use App\Models\Contrat;
 use App\Models\ModeleActe;
+use App\Services\Avenants;
 use App\Services\ModelesActes;
 use App\Support\Actes;
 use App\Support\DiffTexte;
@@ -210,6 +212,12 @@ class ModelesDocuments extends Component
     {
         $domiciliation = $this->typeActe !== TypeActe::ContratLocation;
         $resiliation = $this->typeActe === TypeActe::Resiliation;
+        if ($this->typeActe === TypeActe::Avenant) {
+            // Avenant : tous les contrats, ceux qui ont des avenants en premier.
+            return Contrat::query()->with(['client', 'formule', 'bureau'])->withCount('avenants')
+                ->orderByDesc('date_debut')->limit(200)->get()
+                ->sortBy(fn (Contrat $c) => ($c->avenants_count > 0 ? '0' : '1').$c->client->raison_sociale)->values()->take(80);
+        }
 
         // Client complet : l'aperçu reprend son identifiant, son adresse et son compte.
         $contrats = Contrat::query()->with(['client', 'formule', 'bureau'])
@@ -220,6 +228,31 @@ class ModelesDocuments extends Component
             ? $contrats->sortBy(fn (Contrat $c) => ($c->statut === StatutContrat::Resilie ? '0' : '1').$c->client->raison_sociale)->values()->take(80)
             : $contrats->filter(fn (Contrat $c) => $c->formule->estDomiciliation() === $domiciliation)
                 ->sortBy('client.raison_sociale')->values()->take(80);
+    }
+
+    /**
+     * Dernier avenant du contrat, ou avenant fictif (redevance +10 % le mois prochain) pour l'aperçu.
+     */
+    public static function avenantApercu(Contrat $contrat): Avenant
+    {
+        $avenant = $contrat->avenants()->latest('id')->first();
+        if ($avenant !== null) {
+            return $avenant;
+        }
+        $effet = CarbonImmutable::today()->addMonthNoOverflow()->startOfMonth();
+        $avenant = new Avenant([
+            'contrat_id' => $contrat->id,
+            'contrat_origine_id' => $contrat->id,
+            'numero' => 1,
+            'date_effet' => $effet->min($contrat->date_fin)->max($contrat->date_debut),
+            'change_prix' => true,
+            'prix_mensuel' => $contrat->prixMensuelEffectif()->increaseBy(1000),
+            'avant' => Avenants::conditions($contrat),
+        ]);
+        $avenant->created_at = CarbonImmutable::now();
+        $avenant->setRelation('contrat', $contrat);
+
+        return $avenant;
     }
 
     #[Computed]
@@ -236,6 +269,10 @@ class ModelesDocuments extends Component
 
         if ($this->typeActe === TypeActe::Resiliation) {
             return view('documents.actes.resiliation', ['acte' => Actes::resiliation($contrat, $contenu)])->render();
+        }
+
+        if ($this->typeActe === TypeActe::Avenant) {
+            return view('documents.actes.contrat', ['acte' => Actes::avenant(self::avenantApercu($contrat), $contenu)])->render();
         }
 
         return view('documents.actes.contrat', ['acte' => Actes::contrat($contrat, $contenu)])->render();

@@ -117,6 +117,11 @@
                 @endif
             </x-ui.card>
 
+            {{-- Avenants --}}
+            @can('viewAny', \App\Models\Avenant::class)
+                <livewire:contrats.contrat-avenants :client-id="$client->id" :key="'avenants-'.$client->id" />
+            @endcan
+
             {{-- Historique --}}
             @if ($this->contrats->count() > 1)
                 <x-ui.card :title="__('contrats.history')" :description="__('contrats.history_hint')" :padding="false">

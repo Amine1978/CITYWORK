@@ -65,7 +65,7 @@ class ResilierContrat
             $attendu = Money::zero();
             foreach ($mois as $m) {
                 foreach (FacturerAbonnements::lignesDuMois($simule, $m) as $l) {
-                    $attendu = $attendu->plus($l['prix_unitaire']);
+                    $attendu = $attendu->plus($l['prix_unitaire']->times($l['quantite']));
                 }
             }
             $consos = Money::ofMillimes((int) Consommation::query()->where('facture_id', $f->id)->get()->sum(fn (Consommation $c) => $c->montant()->millimes));

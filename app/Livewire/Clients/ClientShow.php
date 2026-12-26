@@ -33,6 +33,7 @@ use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -391,6 +392,13 @@ class ClientShow extends Component
             $compte->update(['is_active' => ! $compte->is_active]);
             $this->toast('info', $compte->is_active ? __('portal.invite.reactivated') : __('portal.invite.suspended'));
         }
+    }
+
+    /** Avenant appliqué : contrat courant, historique et réservations rechargés. */
+    #[On('contrat-modifie')]
+    public function contratModifie(): void
+    {
+        unset($this->contrats, $this->courant, $this->occupations);
     }
 
     public function render(): View

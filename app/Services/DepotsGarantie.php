@@ -138,7 +138,7 @@ class DepotsGarantie
     {
         $today ??= CarbonImmutable::today();
 
-        return ! $client->contrats()->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value])
+        return ! $client->contrats()->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value, StatutContrat::Modifie->value])
             ->whereDate('date_fin', '>', $today->toDateString())->exists();
     }
 

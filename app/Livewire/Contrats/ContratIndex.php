@@ -76,13 +76,13 @@ class ContratIndex extends Component
         $actif = StatutContrat::Actif->value;
 
         return match ($vue) {
-            'en_cours' => $query->whereIn('statut', [$actif, StatutContrat::Resilie->value])->whereDate('date_debut', '<=', $today)->whereDate('date_fin', '>=', $today),
+            'en_cours' => $query->whereIn('statut', [$actif, StatutContrat::Resilie->value, StatutContrat::Modifie->value])->whereDate('date_debut', '<=', $today)->whereDate('date_fin', '>=', $today),
             'a_renouveler' => $query->where('statut', $actif)->whereDate('date_fin', '>=', $today)->whereDate('date_fin', '<=', $alerte),
             'expires' => $query->where('statut', $actif)->whereDate('date_fin', '<', $today),
             'a_venir' => $query->where('statut', $actif)->whereDate('date_debut', '>', $today),
             'resiliations' => $query->where('statut', $actif)->where('resiliation_statut', Contrat::RESILIATION_DEMANDEE),
             'historique' => $query->where(fn (Builder $h) => $h->whereIn('statut', [StatutContrat::Renouvele->value, StatutContrat::Annule->value])
-                ->orWhere(fn (Builder $q) => $q->where('statut', StatutContrat::Resilie->value)->whereDate('date_fin', '<', $today))),
+                ->orWhere(fn (Builder $q) => $q->whereIn('statut', [StatutContrat::Resilie->value, StatutContrat::Modifie->value])->whereDate('date_fin', '<', $today))),
             default => $query,
         };
     }

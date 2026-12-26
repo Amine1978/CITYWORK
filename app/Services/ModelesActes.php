@@ -178,6 +178,23 @@ class ModelesActes
                     self::articleLitiges(),
                 ],
             ],
+            TypeActe::Avenant => [
+                'titre' => 'Avenant n° {numero} au {nature_contrat}',
+                'articles' => [
+                    ['titre' => 'Objet', 'texte' => 'Le présent avenant modifie le {nature_contrat} conclu entre les parties pour la période débutant le {du} ({reference}), selon la formule « {formule} »[si bureau], portant sur le bureau « {bureau} »[/si]. Il prend effet le **{date_effet}**.'],
+                    ['titre' => 'Modifications', 'texte' => "À compter du {date_effet}, les conditions du contrat sont modifiées comme suit :\n\n"
+                        ."[si nouvelle_formule]- la formule « {ancienne_formule} » est remplacée par la formule « {nouvelle_formule} » ;[/si]\n"
+                        ."[si nouveau_prix_ht]- la redevance mensuelle passe de {ancien_prix_ht} à **{nouveau_prix_ht}** hors taxes, soit {nouveau_prix_ttc} toutes taxes comprises (TVA {taux_tva}) ;[/si]\n"
+                        ."[si prix_formule]- la redevance mensuelle devient celle de la nouvelle formule ;[/si]\n"
+                        ."[si nouveau_bureau]- le bureau attribué au Client est désormais : {nouveau_bureau} (précédemment : {ancien_bureau}) ;[/si]\n"
+                        ."[si services]- les services suivants sont fournis et facturés chaque mois avec la redevance : {services} ;[/si]\n"
+                        ."[si sans_services]- les services mensuels prévus jusqu’alors ne sont plus fournis ;[/si]\n"
+                        .'[si nouvelle_fin]- le contrat prend fin le **{nouvelle_fin}** au lieu du {ancienne_fin} ;[/si]'],
+                    ['titre' => 'Facturation', 'texte' => 'Les nouvelles conditions s’appliquent aux redevances dues à compter du {date_effet}.[si prorata] Le mois de la date d’effet est facturé au prorata des jours, selon les conditions antérieures jusqu’à la veille et les nouvelles conditions ensuite.[/si] Les factures déjà émises ne sont pas modifiées ; les éventuelles régularisations font l’objet d’une facture complémentaire ou d’un avoir. Chaque facture reste payable dans un délai de {echeance_jours} jours et supporte le droit de timbre en vigueur ({timbre}).'],
+                    ['titre' => 'Autres dispositions', 'texte' => "[si clause]{clause}\n\n[/si]Toutes les autres clauses et conditions du contrat demeurent inchangées et continuent de s’appliquer. Le présent avenant fait partie intégrante du contrat."],
+                    self::articleLitiges(),
+                ],
+            ],
             TypeActe::ContratDomiciliation => [
                 'titre' => 'Contrat de domiciliation d’entreprise',
                 'articles' => [

@@ -113,7 +113,7 @@ trait WithFacturationAvance
         $prix = [];
         foreach ($mois as $m) {
             foreach (FacturerAbonnements::lignesDuMois($this->avanceContrat, $m) as $l) {
-                $prix[] = $l['prix_unitaire'];
+                $prix[] = $l['prix_unitaire']->times($l['quantite']);
             }
         }
         $totaux = Totaux::calculer($prix);

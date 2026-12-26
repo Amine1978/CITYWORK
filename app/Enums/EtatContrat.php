@@ -14,6 +14,7 @@ enum EtatContrat: string
     case Renouvele = 'renouvele';
     case Annule = 'annule';
     case Resilie = 'resilie';
+    case Modifie = 'modifie';
 
     public function color(): string
     {
@@ -25,6 +26,7 @@ enum EtatContrat: string
             self::Renouvele => 'neutral',
             self::Annule => 'neutral',
             self::Resilie => 'warning',
+            self::Modifie => 'neutral',
         };
     }
 }

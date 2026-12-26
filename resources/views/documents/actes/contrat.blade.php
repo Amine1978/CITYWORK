@@ -1,5 +1,5 @@
 {{--
-    Mise en page du contrat (domiciliation ou location d'espace de travail). Le titre et les
+    Mise en page du contrat (domiciliation ou location d'espace de travail) et de ses avenants. Le titre et les
     articles viennent du modèle modifiable (Paramètres → Modèles de documents), rendus par
     App\Support\Actes ; en-tête, parties et signatures restent fixes ici.
     HTML simple et bien formé (h1, h2, p, ul, strong, em, table), repris dans le fichier Word.
@@ -14,7 +14,11 @@
     @include('documents.actes.en-tete')
 
     <h1>{{ $acte['title'] }}</h1>
-    <p class="acte-subtitle">Formule « {{ $acte['formule'] }} » · du {{ $acte['du'] }} au {{ $acte['au'] }}</p>
+    @if (isset($acte['avenant']))
+        <p class="acte-subtitle">Contrat du {{ $acte['du'] }} (formule « {{ $acte['formule'] }} ») · prise d’effet le {{ $acte['avenant']['date_effet'] }}</p>
+    @else
+        <p class="acte-subtitle">Formule « {{ $acte['formule'] }} » · du {{ $acte['du'] }} au {{ $acte['au'] }}</p>
+    @endif
 
     <p class="acte-entre">Entre les soussignés :</p>
     <table class="acte-parties">

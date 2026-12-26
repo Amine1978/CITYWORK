@@ -72,7 +72,7 @@ class AvisEcheances
             $date = CarbonImmutable::today();
             // Mêmes lignes que la future pièce : prorata, renouvellement en cours de mois.
             $lignes = FacturerAbonnements::lignesDuMois($contrat, $m);
-            $totaux = Totaux::calculer(array_map(fn (array $l) => $l['prix_unitaire'], $lignes));
+            $totaux = Totaux::calculer(array_map(fn (array $l) => $l['prix_unitaire']->times($l['quantite']), $lignes));
 
             return AvisEcheance::query()->create([
                 'numero' => $this->numerotation->suivant(TypeDocument::AvisEcheance, $date),
@@ -85,7 +85,7 @@ class AvisEcheances
                 'periode_du' => $lignes[0]['du'],
                 'periode_au' => $lignes[count($lignes) - 1]['au'],
                 'designation' => implode("\n", array_column($lignes, 'designation')),
-                'lignes' => array_map(fn (array $l) => ['designation' => $l['designation'], 'montant' => $l['prix_unitaire']->millimes], $lignes),
+                'lignes' => array_map(fn (array $l) => ['designation' => $l['designation'].($l['quantite'] > 1 ? ' × '.$l['quantite'] : ''), 'montant' => $l['prix_unitaire']->times($l['quantite'])->millimes], $lignes),
                 'client_snapshot' => EmettreFacture::coordonneesClient($client),
                 'centre_snapshot' => EmettreFacture::coordonneesCentre(),
                 'cree_par' => auth()->id(),

@@ -88,7 +88,7 @@ class Dossiers
         $formules = $this->formulesDomiciliation ??= array_values(Formule::query()->get()->filter->estDomiciliation()->pluck('id')->all());
 
         return Contrat::query()->whereIn('formule_id', $formules ?: [0])
-            ->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value])
+            ->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value, StatutContrat::Modifie->value])
             ->whereDate('date_fin', '>=', CarbonImmutable::today()->toDateString());
     }
 

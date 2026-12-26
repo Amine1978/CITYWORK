@@ -99,6 +99,9 @@
                             <x-ui.button variant="ghost" size="sm" icon="arrow-right-start-on-rectangle" wire:click="confirmResilier({{ $contrat->id }})" :title="__('resiliations.action')" :aria-label="__('resiliations.action')" />
                         @endif
                     @endcan
+                    @can('create', [\App\Models\Avenant::class, $contrat])
+                        <x-ui.button variant="ghost" size="sm" icon="document-plus" :href="route('clients.show', $contrat->client_id).'#avenants'" :title="__('avenants.new')" :aria-label="__('avenants.new')" />
+                    @endcan
                     @can('renew', $contrat)
                         <x-ui.button :variant="in_array($contrat->etat(), [\App\Enums\EtatContrat::BientotExpire, \App\Enums\EtatContrat::Expire], true) ? 'primary' : 'soft'" size="sm" icon="arrow-path" wire:click="confirmRenew({{ $contrat->id }})">
                             {{ __('contrats.renew_short') }}@if ($contrat->formule->majoration > 0) <span class="opacity-80">+{{ $contrat->formule->majorationLabel() }}</span>@endif

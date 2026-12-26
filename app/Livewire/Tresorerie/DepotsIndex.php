@@ -57,7 +57,7 @@ class DepotsIndex extends Component
     private static function aRestituer(Builder $q): void
     {
         $q->ouverts()->whereDoesntHave('client.contrats', fn (Builder $c) => $c
-            ->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value])
+            ->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value, StatutContrat::Modifie->value])
             ->whereDate('date_fin', '>', CarbonImmutable::today()->toDateString()));
     }
 

@@ -18,6 +18,7 @@ use App\Livewire\Centre\EditCentre;
 use App\Livewire\Clients\ClientIndex;
 use App\Livewire\Clients\ClientShow;
 use App\Livewire\Comptabilite\ExportComptable;
+use App\Livewire\Contrats\AvenantDocument;
 use App\Livewire\Contrats\ContratDocument;
 use App\Livewire\Contrats\ContratIndex;
 use App\Livewire\Courrier\CourrierIndex;
@@ -220,6 +221,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('devis.download');
         Route::get('/contrats/{contrat}/signature/pdf', [SignatureController::class, 'contrat'])
             ->name('contrats.signature.pdf');
+        Route::get('/avenants/{avenant}', AvenantDocument::class)->whereNumber('avenant')->name('avenants.document');
+        Route::get('/avenants/{avenant}/telecharger/{format}', [DocumentController::class, 'avenant'])
+            ->whereNumber('avenant')->whereIn('format', ['pdf', 'docx'])->name('avenants.download');
+        Route::get('/avenants/{avenant}/signature/pdf', [SignatureController::class, 'avenant'])
+            ->whereNumber('avenant')->name('avenants.signature.pdf');
 
         Route::get('/contrats/{contrat}/{type}', ContratDocument::class)
             ->whereIn('type', ['contrat', 'attestation', 'resiliation'])
@@ -331,6 +337,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/avis/{avis}/telecharger/{format}', [DocumentController::class, 'avisEcheance'])
             ->whereIn('format', ['pdf'])->name('avis.download');
         Route::get('/depots-garantie/{depot}/recu', [DocumentController::class, 'recuDepot'])->name('depots.recu');
+        Route::get('/avenants/{avenant}/telecharger/{format}', [DocumentController::class, 'avenant'])
+            ->whereNumber('avenant')->whereIn('format', ['pdf'])->name('avenants.download');
         Route::get('/contrats/{contrat}/{type}/telecharger/{format}', [DocumentController::class, 'acte'])
             ->whereIn('type', ['contrat', 'attestation', 'resiliation'])->whereIn('format', ['pdf'])->name('contrats.download');
     });

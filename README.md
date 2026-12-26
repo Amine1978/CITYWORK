@@ -259,6 +259,15 @@ Réglé dans **Fiche du centre → Modèle de facture → Mémoire de règlement
 
 Les formules peuvent inclure des demi-journées de salle par mois, déduites automatiquement. Les clients réservent un jour ou une période, et annulent (jusqu'à 24 h avant chaque jour), depuis l'onglet **Salles** du portail. Les horaires et le délai se règlent dans `config/citywork.php` (`salles`).
 
+## Avenants aux contrats
+
+- **Préparer** (fiche du client → carte **Avenants** → Nouvel avenant, ou icône de la liste des contrats) : date d'effet, puis seulement ce qui change : formule, redevance mensuelle, bureau (parmi les bureaux libres sur la nouvelle période), date de fin (prolonger ou raccourcir), **services mensuels** (catalogue ou service libre : parking, casier…) et une clause particulière libre. L'avenant est numéroté (n° 1, 2… de chaque contrat, renouvellements exclus) et reste un brouillon modifiable.
+- **Document** : aperçu, PDF et Word, même mise en page que le contrat (parties, articles, signatures). Le texte se modifie dans **Paramètres → Modèles de documents → Avenant au contrat** (champs `{numero}`, `{date_effet}`, `{nouveau_prix_ht}`, `{nouveau_bureau}`, `{nouvelle_fin}`, `{services}`, `{clause}`…). Les clauses doivent être validées par un juriste.
+- **Signature** : « Faire signer » envoie un lien personnel comme pour le contrat ; l'avenant **s'applique automatiquement dès la signature**. Signé sur papier : bouton **Valider**. La fenêtre de validation signale les mois déjà facturés après la date d'effet et un bureau devenu indisponible.
+- **Effet** : un avenant qui touche la facturation (prix, formule, bureau, services) clôt la période en cours la veille de la date d'effet (état « Modifié par avenant ») et ouvre une nouvelle période liée jusqu'à la fin du contrat. Le mois de la date d'effet est facturé au **prorata** (anciennes conditions puis nouvelles, sur la même facture) ; la réservation du bureau, le dépôt de garantie et l'historique suivent. Une simple prolongation ou une clause modifie le contrat sur place. **Les factures déjà émises ne changent pas** : une régularisation passe par un avoir ou une facture complémentaire.
+- **Services mensuels** : facturés chaque mois avec la redevance (ligne « Parking – AAAA-MM – Période… »), au même prorata, et repris au renouvellement (sans majoration).
+- **Portail** : le client voit ses avenants envoyés, signés ou appliqués (jamais les brouillons), les télécharge et les signe ; les demandes de modification passent par **Demandes**.
+
 ## Résiliation et dépôt de garantie
 
 - **Dépôt de garantie** : chaque formule indique un nombre de mois de caution (« Dépôt de garantie (mois) », 2 pour les bureaux privés dans la démo). À la création du contrat, la caution demandée vaut ce nombre de mois × le prix mensuel HT. Le montant reste modifiable sur la fiche du client (carte **Dépôt de garantie**). Il s'encaisse en une ou plusieurs fois (espèces, chèque, virement, carte) et suit le contrat renouvelé. La liste se trouve dans **Trésorerie → Dépôts de garantie** (à encaisser, détenus, à restituer, soldés).

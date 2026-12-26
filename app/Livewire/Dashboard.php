@@ -45,7 +45,7 @@ class Dashboard extends Component
         $occupes = Occupation::query()->au($today)->distinct()->count('bureau_id');
 
         return [
-            'clients' => Client::query()->whereHas('contrats', fn ($q) => $q->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value])
+            'clients' => Client::query()->whereHas('contrats', fn ($q) => $q->whereIn('statut', [StatutContrat::Actif->value, StatutContrat::Resilie->value, StatutContrat::Modifie->value])
                 ->whereDate('date_debut', '<=', $today)->whereDate('date_fin', '>=', $today))->count(),
             'occupation' => $bureaux > 0 ? (int) round($occupes * 100 / $bureaux) : null,
             'bureaux' => $bureaux,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Avenant;
 use App\Models\Contrat;
 use App\Models\SignatureContrat;
 use App\Services\SignaturesContrats;
@@ -41,10 +42,19 @@ class SignatureController extends Controller
         return $this->reponse($signature);
     }
 
+    public function avenant(Avenant $avenant): Response
+    {
+        Gate::authorize('view', $avenant);
+        $signature = $avenant->signatures()->where('statut', SignatureContrat::SIGNEE)->latest('signee_le')->first();
+        abort_if($signature === null, 404);
+
+        return $this->reponse($signature);
+    }
+
     private function reponse(SignatureContrat $signature): Response
     {
         $signature->loadMissing('contrat.client');
-        activity('documents')->performedOn($signature->contrat)->log('Contrat signé téléchargé');
+        activity('documents')->performedOn($signature->contrat)->log($signature->avenant_id ? 'Avenant signé téléchargé' : 'Contrat signé téléchargé');
 
         return response($this->service->pdf($signature), 200, [
             'Content-Type' => 'application/pdf',
