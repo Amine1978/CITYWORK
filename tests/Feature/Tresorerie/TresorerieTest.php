@@ -2,6 +2,7 @@
 
 use App\Actions\Facturation\EnregistrerReglement;
 use App\Enums\ModeReglement;
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Exports\EffetsExport;
 use App\Exports\JournalCaisseExport;
@@ -199,6 +200,10 @@ it('importe un relevé depuis la page et le traite ligne par ligne', function ()
 
 it('refuse un fichier illisible ou sans crédit client, et des lignes collées vides', function () {
     $this->travelBack();
+    // Sans le droit de gérer les dépenses, un relevé de débits n'a rien à rapprocher.
+    $agent = userWithRole(Role::Accueil);
+    $agent->givePermissionTo(Permission::RapprochementGerer->value);
+    $this->actingAs($agent);
     Livewire::test(RapprochementIndex::class)
         ->set('fichier', UploadedFile::fake()->createWithContent('releve.csv', "Date;Montant\n01/03/2027;10\n"))
         ->call('importer')

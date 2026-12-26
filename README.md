@@ -79,6 +79,15 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Dépenses et fournisseurs
+
+- **Accès** : menu Dépenses, droits « voir » (`depenses.voir`) et « gérer » (`depenses.gerer`), donnés à l'administrateur et au comptable.
+- **Dépense** : fournisseur (facultatif), catégorie, HT ou total payé, TVA, échéance, justificatifs (photo ou PDF, stockage privé). Paiement total ou partiel ; un petit achat se saisit déjà payé.
+- **Récurrentes** : loyer, internet, salaires… préparés chaque nuit (`citywork:depenses`), à confirmer ou corriger.
+- **Budgets** mensuels par catégorie, avec alerte de dépassement.
+- **Retenues à la source** : retenues au paiement, suivies jusqu'au reversement, attestation PDF (le certificat officiel se fait sur TEJ).
+- **Liens** : débits du relevé bancaire, sorties et solde de caisse dans le journal, écritures d'achat dans l'export comptable, onglet « Résultat » de la direction.
+
 ## Tableau de bord de direction
 
 - **Accès** : menu Direction, droit « Tableau de bord de direction » (`direction.voir`), donné à l'administrateur seul et accordable à une personne ; « Fixer les objectifs » (`objectifs.gerer`) est un droit séparé.
@@ -347,7 +356,7 @@ Le menu « Logiciel comptable » produit aussi :
 - un fichier **Sage 100** au format FEC, à importer avec le modèle FEC de Sage ;
 - un fichier **Ciel Compta** `XIMPORT.TXT`, par Fichier → Importer → Écritures.
 
-Les comptes (plan tunisien : 706, 4366, 4371, 532, 54, 5111, 4131 ; clients 411NNN) et les codes journaux (VT, BQ, CA) se règlent dans « Comptes et journaux ».
+Les comptes (plan tunisien : 706, 4367, 4371, 532, 54, 5111, 4131 ; achats 6xx, 4366, 401, 403, 432 ; clients 411NNN, fournisseurs 401NNN) et les codes journaux (VT, AC, BQ, CA) se règlent dans « Comptes et journaux ».
 
 ## Logo et charte
 
@@ -428,6 +437,7 @@ Le guide complet est dans **[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)**. Les sc
 | `php artisan citywork:mail-test [adresse]` | Affiche la configuration SMTP et envoie un e-mail de test |
 | `php artisan citywork:relances [--dry-run]` | Relances automatiques des factures en retard (planifiée chaque jour si `CITYWORK_RELANCES_AUTO=true`) |
 | `php artisan citywork:visites` | Rappel par e-mail, la veille, des visites des locaux prévues le lendemain (planifiée chaque jour) |
+| `php artisan citywork:depenses` | Prépare les dépenses récurrentes du mois, à confirmer (planifiée chaque nuit) |
 | `php artisan citywork:carnets` | Rappel aux clients dont un carnet flex expire bientôt avec un solde (planifiée chaque jour) |
 
 En production (VPS) : un worker `php artisan queue:work redis` (supervisor, envoie invitations, courrier et relances), le cron `* * * * * php artisan schedule:run` (relances automatiques) et `php artisan optimize` après chaque déploiement.

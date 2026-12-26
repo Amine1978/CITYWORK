@@ -66,6 +66,8 @@ return [
         'services.gerer' => ['label' => 'Gérer le catalogue des services', 'description' => 'Créer, modifier, désactiver un service et son prix.'],
         'elfatoora.envoyer' => ['label' => 'Envoyer à El Fatoora', 'description' => 'Envoyer ou renvoyer à TTN, importer un XML signé.'],
         'relances.gerer' => ['label' => 'Relances', 'description' => 'Relancer les impayés par e-mail.'],
+        'depenses.voir' => ['label' => 'Consulter les dépenses', 'description' => 'Dépenses, fournisseurs, budgets, justificatifs et sorties du journal de caisse.'],
+        'depenses.gerer' => ['label' => 'Gérer les dépenses', 'description' => 'Saisir, payer et supprimer une dépense, gérer fournisseurs, récurrences, budgets et retenues à la source.'],
         'reglements.gerer' => ['label' => 'Enregistrer les règlements', 'description' => 'Saisir un règlement, marquer un chèque ou une traite encaissé.'],
         'reglements.supprimer' => ['label' => 'Supprimer un règlement', 'description' => 'Retirer un règlement saisi (le statut de la pièce est recalculé).'],
         'rapprochement.gerer' => ['label' => 'Rapprochement bancaire', 'description' => 'Importer un relevé, valider les rapprochements.'],

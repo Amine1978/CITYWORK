@@ -1,6 +1,6 @@
 {{-- Rapport de direction (PDF DomPDF) : mise en page en tableaux, barres dessinées en HTML. --}}
 @php
-    $s = $d['synthese']; $rev = $d['revenus']; $rec = $d['recurrent']; $tre = $d['tresorerie']; $act = $d['activite'];
+    $s = $d['synthese']; $res = $d['resultat']; $rev = $d['revenus']; $rec = $d['recurrent']; $tre = $d['tresorerie']; $act = $d['activite'];
     $prim = '#'.$couleurs['primaire'];
     $pct = fn ($v) => $v === null ? '—' : str_replace('.', ',', (string) $v).' %';
     $evo = fn ($v) => $v === null ? __('direction.kpi.no_n1') : __('direction.rapport.evolution', ['signe' => $v > 0 ? '+' : '', 'taux' => str_replace('.', ',', (string) $v)]);
@@ -62,6 +62,25 @@
             <tr><td>{{ $l['libelle'] }}</td><td>{{ $l['passe'] ? $l['ca']->format(false) : '—' }}</td><td>{{ $l['ca_n1']->format(false) }}</td><td>{{ $l['objectif']?->format(false) ?? '—' }}</td><td>{{ $l['ecart']?->format(false) ?? '—' }}</td><td>{{ $pct($l['occupation']) }}</td><td>{{ $l['nouveaux'] ?? '—' }}</td></tr>
         @endforeach
     </table>
+
+    <h2 style="page-break-before: always">{{ __('direction.resultat.evolution', ['annee' => $p->mois->year]) }}</h2>
+    <table class="kpi"><tr>
+        <td><div class="muted">{{ __('direction.resultat.du_mois', ['mois' => mb_strtolower($p->moisLabel())]) }}</div><div class="v">{{ $res['mois']['resultat']->format() }}</div><div class="muted">{{ __('direction.excel.marge') }} : {{ $pct($res['mois']['marge']) }}</div></td>
+        <td><div class="muted">{{ __('direction.resultat.de_annee', ['annee' => $p->mois->year]) }}</div><div class="v">{{ $res['annee']['resultat']->format() }}</div><div class="muted">{{ __('direction.excel.marge') }} : {{ $pct($res['annee']['marge']) }}</div></td>
+        <td><div class="muted">{{ __('direction.resultat.charges_annee', ['annee' => $p->mois->year]) }}</div><div class="v">{{ $res['annee']['charges']->format() }}</div></td>
+    </tr></table>
+    <table class="t" style="margin-top: 6px"><tr><th>{{ __('direction.month') }}</th>@foreach (['ca_ht', 'charges', 'resultat', 'marge'] as $c)<th>{{ __('direction.excel.'.$c) }}</th>@endforeach</tr>
+        @foreach ($res['evolution'] as $l)<tr><td>{{ $l['libelle'] }}</td><td>{{ $l['ca']->format(false) }}</td><td>{{ $l['charges']->format(false) }}</td><td>{{ $l['resultat']->format(false) }}</td><td>{{ $pct($l['marge']) }}</td></tr>@endforeach</table>
+    <p class="muted">{{ __('direction.resultat.note') }}@if ($res['a_confirmer'] > 0) {{ trans_choice('direction.resultat.a_confirmer', $res['a_confirmer'], ['count' => $res['a_confirmer']]) }}@endif</p>
+
+    <h2>{{ __('direction.resultat.categories') }}</h2>
+    <table class="t"><tr><th>{{ $p->vueLabel() }}</th>@foreach (['depense', 'part', 'budget', 'ecart'] as $c)<th>{{ __('direction.excel.'.$c) }}</th>@endforeach</tr>
+        @forelse ($res['categories'] as $l)<tr><td>{{ $l['libelle'] }}</td><td>{{ $l['montant']->format(false) }}</td><td>{{ $pct($l['part']) }}</td><td>{{ $l['budget']?->format(false) ?? '—' }}</td><td>{{ $l['ecart']?->format(false) ?? '—' }}</td></tr>@empty<tr><td colspan="5">{{ __('direction.resultat.aucune') }}</td></tr>@endforelse</table>
+
+    <h2>{{ __('direction.resultat.previsions') }}</h2>
+    <table class="t"><tr><th>{{ __('direction.month') }}</th>@foreach (['entrees', 'depenses', 'recurrentes', 'effets_emis', 'retenues', 'sorties', 'solde'] as $c)<th>{{ __('direction.excel.'.$c) }}</th>@endforeach</tr>
+        @foreach ($res['previsions'] as $l)<tr><td>{{ $l['libelle'] }}</td>@foreach (['entrees', 'depenses', 'recurrentes', 'effets', 'retenues', 'total', 'solde'] as $c)<td>{{ $l[$c]->format(false) }}</td>@endforeach</tr>@endforeach</table>
+    <p class="muted">{{ __('direction.resultat.note_previsions', ['entrees' => $res['retard_entrees']->format(), 'sorties' => $res['retard_sorties']->format()]) }}</p>
 
     <table class="deux" style="page-break-before: always"><tbody><tr>
         @foreach (['activites' => 'g', 'formules' => 'r'] as $cle => $classe)

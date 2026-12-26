@@ -71,5 +71,6 @@ class DemoSeeder extends Seeder
         $this->call(VisiteursSeeder::class);
         $this->call(AvenantsSeeder::class);
         $this->call(ObjectifsSeeder::class);
+        $this->call(DepensesSeeder::class);
     }
 }

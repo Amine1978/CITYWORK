@@ -97,7 +97,7 @@ class RapprochementIndex extends Component
             return;
         }
 
-        if ($lecture->lignes === []) {
+        if ($lecture->lignes === [] && ($lecture->debits === [] || ! auth()->user()->can(Permission::DepensesGerer->value))) {
             $this->addError($this->source === 'collage' ? 'collage' : 'fichier', __('rapprochement.errors.no_credit', [
                 'lues' => $lecture->lignesLues, 'debits' => $lecture->ignoreesDebit, 'autres' => $lecture->ignoreesCompte,
             ]));
@@ -108,7 +108,8 @@ class RapprochementIndex extends Component
         $releve = $rapprochement->importer($lecture, $nom, $format);
         $this->reset('fichier', 'collage');
         session()->flash('toast', ['type' => 'success', 'title' => __('rapprochement.import.done'),
-            'message' => trans_choice('rapprochement.import.done_detail', count($lecture->lignes), ['count' => count($lecture->lignes)])]);
+            'message' => trans_choice('rapprochement.import.done_detail', count($lecture->lignes), ['count' => count($lecture->lignes)])
+                .' · '.trans_choice('rapprochement.kpi.ignored_parts.debits', count($lecture->debits), ['count' => count($lecture->debits)])]);
 
         $this->redirectRoute('rapprochement.show', $releve, navigate: false);
     }

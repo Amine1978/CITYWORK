@@ -234,7 +234,7 @@ it('affiche tous les onglets, le PDF et l’export Excel, même sans données', 
     file_put_contents($chemin, $contenu);
     $classeur = IOFactory::load($chemin);
     unlink($chemin);
-    expect($classeur->getSheetNames())->toHaveCount(10)
+    expect($classeur->getSheetNames())->toHaveCount(13)
         ->and($classeur->getSheetByName('CA et objectifs')->getCell('B4')->getValue())->toEqual(90)
         ->and($classeur->getSheetByName('Par activité')->getCell('C2')->getValue())->toEqual(100);
     $this->get(route('direction.excel'))->assertOk();

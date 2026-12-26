@@ -28,7 +28,7 @@ class DirectionIndex extends Component
 {
     use Toasts;
 
-    public const ONGLETS = ['synthese' => 'presentation-chart-line', 'revenus' => 'chart-pie', 'recurrent' => 'arrow-path-rounded-square',
+    public const ONGLETS = ['synthese' => 'presentation-chart-line', 'resultat' => 'scale', 'revenus' => 'chart-pie', 'recurrent' => 'arrow-path-rounded-square',
         'tresorerie' => 'banknotes', 'activite' => 'building-office-2'];
 
     #[Url(except: '')]
@@ -203,6 +203,7 @@ class DirectionIndex extends Component
         return view('livewire.direction.direction-index', [
             'p' => $p,
             'd' => match ($this->onglet) {
+                'resultat' => $rapport->resultat($p),
                 'revenus' => $rapport->revenus($p),
                 'recurrent' => $rapport->recurrent($p),
                 'tresorerie' => $rapport->tresorerie($p),

@@ -205,6 +205,7 @@ class ReleveShow extends Component
 
         return view('livewire.rapprochement.releve-show', [
             'suggestions' => $suggestions,
+            'voitDebits' => auth()->user()->can(Permission::DepensesGerer->value) && $this->releve->debits()->exists(),
             'resteATraiter' => app(Rapprochement::class)->resteATraiter($this->releve),
             'seuil' => Rapprochement::SEUIL,
         ])->title(__('rapprochement.show_title', ['fichier' => $this->releve->fichier]));

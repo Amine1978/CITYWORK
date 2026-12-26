@@ -20,6 +20,7 @@ final class RapportDirection
         private readonly Encours $encours,
         private readonly Exploitation $exploitation,
         private readonly Objectifs $objectifs,
+        private readonly Resultat $resultat,
     ) {}
 
     /**
@@ -114,12 +115,32 @@ final class RapportDirection
     }
 
     /**
-     * @return array{synthese: array<string, mixed>, revenus: array<string, mixed>, recurrent: array<string, mixed>, tresorerie: array<string, mixed>, activite: array<string, mixed>}
+     * Résultat, dépenses par catégorie et trésorerie à venir (encaissements moins sorties).
+     *
+     * @return array<string, mixed>
+     */
+    public function resultat(PeriodeDirection $p): array
+    {
+        $entrees = $this->encours->previsions($p->aujourdhui);
+        $sorties = $this->resultat->sorties($p->aujourdhui);
+        $previsions = [];
+        foreach ($entrees['mois'] as $i => $e) {
+            $s = $sorties['mois'][$i];
+            $previsions[] = $s + ['entrees' => $e['total'], 'solde' => $e['total']->minus($s['total'])];
+        }
+
+        return $this->resultat->au($p) + ['previsions' => $previsions, 'retard_entrees' => $entrees['retard'], 'retard_sorties' => $sorties['retard'],
+            'total_entrees' => $entrees['total'], 'total_sorties' => $sorties['total']];
+    }
+
+    /**
+     * @return array{synthese: array<string, mixed>, resultat: array<string, mixed>, revenus: array<string, mixed>, recurrent: array<string, mixed>, tresorerie: array<string, mixed>, activite: array<string, mixed>}
      */
     public function complet(PeriodeDirection $p): array
     {
         return [
             'synthese' => $this->synthese($p),
+            'resultat' => $this->resultat($p),
             'revenus' => $this->revenus($p),
             'recurrent' => $this->recurrent($p),
             'tresorerie' => $this->tresorerie($p),

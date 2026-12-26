@@ -59,6 +59,9 @@ return [
     // Série des comptes comptables clients.
     'compte_client_prefixe' => '411',
 
+    // Série des comptes comptables fournisseurs.
+    'compte_fournisseur_prefixe' => '401',
+
     // Retard d'un chèque non encaissé (jours), valeur par défaut des paramètres du centre.
     'cheque_retard_jours' => 10,
 
@@ -171,7 +174,11 @@ return [
     'comptabilite' => [
         'comptes' => [
             'ventes' => '706',        // Prestations de services
-            'tva' => '4366',          // TVA collectée
+            'tva' => '4367',          // TVA collectée
+            'tva_deductible' => '4366', // TVA déductible sur les dépenses
+            'fournisseurs' => '401',  // Fournisseurs (dépense sans fiche fournisseur)
+            'effets_a_payer' => '403', // Traites acceptées, pas encore débitées
+            'retenues_operees' => '432', // État, retenues à la source opérées sur les fournisseurs
             'timbre' => '4371',       // Droit de timbre à reverser
             'banque' => '532',        // Banque
             'caisse' => '54',         // Caisse
@@ -184,6 +191,7 @@ return [
         ],
         'journaux' => [
             'ventes' => 'VT',
+            'achats' => 'AC',
             'banque' => 'BQ',
             'caisse' => 'CA',
             'od' => 'OD',             // Opérations diverses (retenues à la source)

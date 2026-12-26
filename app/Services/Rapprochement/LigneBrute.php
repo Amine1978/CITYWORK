@@ -6,7 +6,7 @@ use App\Support\Money;
 use Carbon\CarbonImmutable;
 
 /**
- * Crédit lu dans un relevé, avant rapprochement.
+ * Opération (crédit ou débit) lue dans un relevé, avant rapprochement.
  */
 final readonly class LigneBrute
 {

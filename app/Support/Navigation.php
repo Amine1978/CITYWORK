@@ -49,6 +49,7 @@ final class Navigation
                 ['relances.index', 'bell-alert', Permission::RelancesGerer, 'relances.*'],
             ],
             'tresorerie' => [
+                ['depenses.index', 'shopping-cart', Permission::DepensesVoir, 'depenses.*'],
                 ['journal.index', 'banknotes', Permission::JournauxVoir, 'journal.*'],
                 ['effets.index', 'credit-card', Permission::JournauxVoir, 'effets.*'],
                 ['retenues.index', 'receipt-percent', Permission::JournauxVoir, 'retenues.*'],

@@ -42,7 +42,7 @@
     </div>
 
     {{-- Contrôle et journaux --}}
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         @php $equilibre = $totalDebit === $totalCredit && $desequilibres === []; @endphp
         <div @class(['card p-5', 'ring-2 ring-red-300 dark:ring-red-400/40' => ! $equilibre])>
             <p class="text-sm font-medium text-ink-muted dark:text-slate-400">{{ __('comptabilite.balance_check') }}</p>
@@ -56,7 +56,7 @@
             <p class="mt-1 text-xs text-ink-muted tabular dark:text-slate-400">{{ __('comptabilite.totals', ['debit' => $fmt($totalDebit), 'credit' => $fmt($totalCredit)]) }}</p>
             @if ($desequilibres)<p class="mt-1 text-xs text-red-700 dark:text-red-300">{{ implode(', ', $desequilibres) }}</p>@endif
         </div>
-        @foreach (['ventes', 'banque', 'caisse'] as $j)
+        @foreach (['ventes', 'achats', 'banque', 'caisse'] as $j)
             @php $code = $journaux[$j]; $info = $parJournal[$code] ?? null; @endphp
             <button type="button" wire:click="$set('journal', '{{ $journal === $code ? '' : $code }}')" aria-pressed="{{ $journal === $code ? 'true' : 'false' }}"
                 @class(['card p-5 text-left transition duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-primary-600', 'ring-2 ring-primary-500' => $journal === $code])>
@@ -106,7 +106,7 @@
                     @forelse ($balance as $b)
                         <tr>
                             <td class="px-4 py-2"><span class="font-mono text-xs font-semibold">{{ $b['compte'] }}</span>
-                                @if ($libelle = array_search($b['compte'], $comptes, true))<span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('comptabilite.accounts.'.$libelle) }}</span>@elseif (str_starts_with($b['compte'], '411'))<span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('comptabilite.client_account') }}</span>@endif
+                                @if ($libelle = array_search($b['compte'], $comptes, true))<span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('comptabilite.accounts.'.$libelle) }}</span>@elseif ($categorie = $categories[$b['compte']] ?? null)<span class="block text-xs text-ink-muted dark:text-slate-400">{{ $categorie }}</span>@elseif (str_starts_with($b['compte'], '401'))<span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('comptabilite.supplier_account') }}</span>@elseif (str_starts_with($b['compte'], '411'))<span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('comptabilite.client_account') }}</span>@endif
                             </td>
                             <td class="px-4 py-2 text-right tabular">{{ $fmt(abs($b['solde'])) }} <span class="text-xs text-ink-muted">{{ $b['solde'] >= 0 ? __('comptabilite.d') : __('comptabilite.c') }}</span></td>
                         </tr>

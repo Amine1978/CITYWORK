@@ -20,7 +20,7 @@
             <div class="w-44"><x-ui.input type="month" wire:model.live="mois" :max="$moisMax" :aria-label="__('direction.month')" /></div>
             <x-ui.button variant="ghost" size="icon" icon="chevron-right" wire:click="decaler(1)" :disabled="$p->enCours()" :aria-label="__('direction.next')" />
         </div>
-        @if (in_array($onglet, ['revenus', 'activite'], true))
+        @if (in_array($onglet, ['resultat', 'revenus', 'activite'], true))
             <div class="w-52">
                 <x-ui.select wire:model.live="vue" :aria-label="__('direction.scope')">
                     @foreach (\App\Services\Direction\PeriodeDirection::VUES as $v)<option value="{{ $v }}">{{ __('direction.vues.'.$v) }}</option>@endforeach

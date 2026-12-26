@@ -16,7 +16,7 @@ use Maatwebsite\Excel\Concerns\WithProperties;
 final class DirectionExport implements Export, WithMultipleSheets, WithProperties
 {
     /**
-     * @param  array{synthese: array<string, mixed>, revenus: array<string, mixed>, recurrent: array<string, mixed>, tresorerie: array<string, mixed>, activite: array<string, mixed>}  $d  RapportDirection::complet()
+     * @param  array{synthese: array<string, mixed>, resultat: array<string, mixed>, revenus: array<string, mixed>, recurrent: array<string, mixed>, tresorerie: array<string, mixed>, activite: array<string, mixed>}  $d  RapportDirection::complet()
      */
     public function __construct(private readonly PeriodeDirection $p, private readonly array $d) {}
 
@@ -25,7 +25,7 @@ final class DirectionExport implements Export, WithMultipleSheets, WithPropertie
         $t = fn (string $cle, array $r = []): string => __('direction.excel.'.$cle, $r);
         $m = fn (int $millimes): Money => Money::ofMillimes($millimes);
         $etendue = [$t('etendue', ['periode' => $this->p->vueLabel()])];
-        ['synthese' => $s, 'revenus' => $rev, 'recurrent' => $rec, 'tresorerie' => $tre, 'activite' => $act] = $this->d;
+        ['synthese' => $s, 'resultat' => $res, 'revenus' => $rev, 'recurrent' => $rec, 'tresorerie' => $tre, 'activite' => $act] = $this->d;
         $part = fn (array $l): array => [$l['libelle'], $l['montant'], $l['part']];
         $com = $act['commercial'];
 
@@ -37,6 +37,17 @@ final class DirectionExport implements Export, WithMultipleSheets, WithPropertie
                 $l['libelle'].' '.substr($l['cle'], 0, 4), $l['passe'] ? $l['ca'] : null, $l['ca_n1'], $l['objectif'], $l['ecart'],
                 $l['occupation'], $l['objectif_occupation'], $l['nouveaux'], $l['objectif_nouveaux'],
             ], $s['suivi']), null, [$t('note_ca'), $t('note_projection', ['montant' => $s['projection']['projection']->format()])]),
+
+            new TableauFeuille($t('resultat'), [[$t('mois'), 'texte'], [$t('ca_ht'), 'montant'], [$t('charges'), 'montant'], [$t('resultat'), 'montant'], [$t('marge'), 'pourcent']],
+                array_map(fn (array $l) => [$l['libelle'], $l['ca'], $l['charges'], $l['resultat'], $l['marge']], $res['evolution']),
+                [$t('total'), $res['annee']['ca'], $res['annee']['charges'], $res['annee']['resultat'], $res['annee']['marge']], [__('direction.resultat.note')]),
+            new TableauFeuille($t('par_categorie'), [[$t('categorie'), 'texte'], [$t('depense'), 'montant'], [$t('part'), 'pourcent'], [$t('budget'), 'montant'], [$t('ecart'), 'montant']],
+                array_map(fn (array $l) => [$l['libelle'], $l['montant'], $l['part'], $l['budget'], $l['ecart']], $res['categories']), null, $etendue),
+            new TableauFeuille($t('sorties_prevues'), [
+                [$t('mois'), 'texte'], [$t('entrees'), 'montant'], [$t('depenses'), 'montant'], [$t('recurrentes'), 'montant'], [$t('effets_emis'), 'montant'],
+                [$t('retenues'), 'montant'], [$t('sorties'), 'montant'], [$t('solde'), 'montant'],
+            ], array_map(fn (array $l) => [$l['libelle'], $l['entrees'], $l['depenses'], $l['recurrentes'], $l['effets'], $l['retenues'], $l['total'], $l['solde']], $res['previsions']), null,
+                [__('direction.resultat.note_previsions', ['entrees' => $res['retard_entrees']->format(), 'sorties' => $res['retard_sorties']->format()])]),
 
             new TableauFeuille($t('repartition'), [[$t('activite'), 'texte'], [$t('ca_ht'), 'montant'], [$t('part'), 'pourcent']],
                 array_map($part, $rev['activites']), [$t('total'), $rev['total'], null], $etendue),

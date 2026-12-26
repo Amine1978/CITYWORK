@@ -39,6 +39,7 @@ return [
         'clients' => 'Clients',
         'factures' => 'Factures',
         'devis' => 'Devis',
+        'depenses' => 'Dépenses',
         'empty' => 'Aucun résultat pour « :query ».',
         'hint_navigate' => 'naviguer',
         'hint_open' => 'ouvrir',

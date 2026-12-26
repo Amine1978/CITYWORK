@@ -5,6 +5,7 @@ namespace App\Livewire\Comptabilite;
 use App\Enums\Permission;
 use App\Exports\EcrituresExport;
 use App\Models\Centre;
+use App\Models\DepenseCategorie;
 use App\Services\Comptabilite\Ecritures;
 use App\Services\Comptabilite\PlanComptable;
 use Carbon\CarbonImmutable;
@@ -201,6 +202,7 @@ class ExportComptable extends Component
             'totalCredit' => (int) $ecritures->sum('credit'),
             'desequilibres' => $service->desequilibres($ecritures),
             'balance' => $service->balance($ecritures),
+            'categories' => DepenseCategorie::query()->orderByDesc('position')->pluck('nom', 'compte')->all(),
             'canEdit' => auth()->user()?->can('update', Centre::current()) ?? false,
         ]);
     }

@@ -33,7 +33,7 @@ final class Rapprochement
 
     public const POINTS = ['numero' => 5, 'compte' => 4, 'montant' => 3, 'nom' => 2];
 
-    public function __construct(private readonly EnregistrerReglement $enregistrer) {}
+    public function __construct(private readonly EnregistrerReglement $enregistrer, private readonly RapprochementDebits $debits) {}
 
     /**
      * Mode déduit du libellé : CHQ / CHEQUE → chèque, EFFET / TRAITE → traite, sinon virement.
@@ -58,7 +58,7 @@ final class Rapprochement
     public function importer(LectureReleve $lecture, string $fichier, string $format): ReleveImporte
     {
         return DB::transaction(function () use ($lecture, $fichier, $format) {
-            $dates = collect($lecture->lignes)->map(fn (LigneBrute $l) => $l->date);
+            $dates = collect([...$lecture->lignes, ...$lecture->debits])->map(fn (LigneBrute $l) => $l->date);
             $releve = ReleveImporte::query()->create([
                 'fichier' => Str::limit($fichier, 180, ''),
                 'format' => $format,
@@ -87,7 +87,7 @@ final class Rapprochement
                     'empreinte' => $empreinte,
                 ]);
 
-                if (isset($vues[$empreinte]) || ReleveLigne::query()->where('empreinte', $empreinte)->exists()) {
+                if (isset($vues[$empreinte]) || ReleveLigne::query()->where('sens', ReleveLigne::CREDIT)->where('empreinte', $empreinte)->exists()) {
                     $ligne->statut = StatutLigneReleve::Doublon;
                 } elseif ($effet = $this->effetSaisi($ligne)) {
                     $effet->update(['rapproche_le' => $brute->date]);
@@ -109,6 +109,7 @@ final class Rapprochement
                 $vues[$empreinte] = true;
                 $releve->lignes()->save($ligne);
             }
+            $this->debits->importer($releve, $lecture->debits);
 
             return $releve;
         });
@@ -240,7 +241,7 @@ final class Rapprochement
     public function valider(ReleveLigne $ligne, ?int $factureId = null): Reglement
     {
         return DB::transaction(function () use ($ligne, $factureId) {
-            $ligne = ReleveLigne::query()->whereKey($ligne->id)->lockForUpdate()->firstOrFail();
+            $ligne = ReleveLigne::query()->whereKey($ligne->id)->where('sens', ReleveLigne::CREDIT)->lockForUpdate()->firstOrFail();
             if ($ligne->statut !== StatutLigneReleve::ATraiter) {
                 throw new DomainException(__('rapprochement.errors.already_done'));
             }

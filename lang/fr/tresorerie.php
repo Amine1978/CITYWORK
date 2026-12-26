@@ -19,6 +19,8 @@ return [
     'sheets' => [
         'journal' => 'Journal',
         'par_mode' => 'Par mode',
+        'sorties' => 'Sorties',
+        'caisse' => 'Caisse',
         'effets' => 'À encaisser',
     ],
     'columns' => [
@@ -43,7 +45,11 @@ return [
     ],
     'journal' => [
         'title' => 'Journal de caisse',
-        'description' => 'Tous les règlements reçus sur la période, par mode de paiement.',
+        'description' => 'Règlements reçus, dépenses payées et caisse de la période.',
+        'views' => ['reglements' => 'Encaissements', 'sorties' => 'Sorties', 'caisse' => 'Caisse (espèces)'],
+        'total_out' => 'Total des sorties',
+        'out_note' => 'Paiements des dépenses, hors retenues à la source.',
+        'empty_out' => 'Aucune dépense payée sur cette période',
         'export' => 'Exporter le journal',
         'export_title' => 'Journal de caisse du :du au :au',
         'exported' => 'Journal de caisse exporté',

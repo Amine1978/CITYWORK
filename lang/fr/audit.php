@@ -48,6 +48,7 @@ return [
         'documents' => 'Documents',
         'exports' => 'Exports',
         'relances' => 'Relances',
+        'depenses' => 'Dépenses',
         'default' => 'Général',
     ],
     'subjects' => [
@@ -62,6 +63,12 @@ return [
         'Bureau' => 'Bureau',
         'Occupation' => 'Réservation',
         'Centre' => 'Centre',
+        'Depense' => 'Dépense',
+        'DepensePaiement' => 'Paiement fournisseur',
+        'DepenseCategorie' => 'Catégorie de dépense',
+        'DepenseRecurrente' => 'Dépense récurrente',
+        'Fournisseur' => 'Fournisseur',
+        'CaisseMouvement' => 'Mouvement de caisse',
         'ReleveImporte' => 'Relevé',
     ],
 ];

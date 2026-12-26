@@ -2,6 +2,7 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\CourrierFichierController;
+use App\Http\Controllers\DepenseController;
 use App\Http\Controllers\DirectionController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DossierPieceController;
@@ -27,6 +28,12 @@ use App\Livewire\Courrier\EnvoisIndex;
 use App\Livewire\Dashboard;
 use App\Livewire\Demandes\DemandeIndex;
 use App\Livewire\Demandes\DemandeShow;
+use App\Livewire\Depenses\BudgetsIndex;
+use App\Livewire\Depenses\DepenseIndex;
+use App\Livewire\Depenses\DepenseShow;
+use App\Livewire\Depenses\FournisseursIndex;
+use App\Livewire\Depenses\RecurrentesIndex;
+use App\Livewire\Depenses\RetenuesOpereesIndex;
 use App\Livewire\Devis\DevisIndex;
 use App\Livewire\Devis\DevisShow;
 use App\Livewire\Direction\DirectionIndex;
@@ -259,6 +266,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/relances', RelanceIndex::class)
             ->middleware('permission:'.Permission::RelancesGerer->value)
             ->name('relances.index');
+
+        // Dépenses.
+        Route::middleware('permission:'.Permission::DepensesVoir->value)->name('depenses.')->group(function () {
+            Route::get('/depenses', DepenseIndex::class)->name('index');
+            Route::get('/depenses/recurrentes', RecurrentesIndex::class)->name('recurrentes');
+            Route::get('/depenses/fournisseurs', FournisseursIndex::class)->name('fournisseurs');
+            Route::get('/depenses/budgets', BudgetsIndex::class)->name('budgets');
+            Route::get('/depenses/retenues', RetenuesOpereesIndex::class)->name('retenues');
+            Route::get('/depenses/retenues/{paiement}/attestation', [DepenseController::class, 'retenue'])->name('retenue-pdf');
+            Route::get('/depenses/justificatifs/{fichier}', [DepenseController::class, 'fichier'])->name('fichier');
+            Route::get('/depenses/{depense}', DepenseShow::class)->whereNumber('depense')->name('show');
+        });
 
         // Trésorerie.
         Route::get('/tresorerie/journal', JournalCaisse::class)

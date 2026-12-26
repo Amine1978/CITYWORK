@@ -17,7 +17,8 @@ use Throwable;
  * Fichier (.xlsx, .xls, .csv) : une feuille avec les colonnes Date opération, Libellé opération,
  * Réf. valeur, COMPTE, Débit, Crédit ; la ligne d'en-tête est cherchée dans les premières lignes
  * (un titre peut la précéder) ; les dates peuvent être des dates Excel ou du texte jj/mm/aaaa.
- * Seuls les crédits d'un COMPTE commençant par le préfixe client (411) sont retenus.
+ * Crédits : seuls ceux d'un COMPTE commençant par le préfixe client (411) sont retenus.
+ * Débits : lus à part, tous comptes confondus, pour les dépenses.
  *
  * Collage : une ligne par opération, « date;libellé;montant » (référence et compte facultatifs
  * en 4e et 5e champs) ; un montant négatif est un débit.
@@ -68,7 +69,7 @@ final class LecteurReleve
         [$entete, $colonnes] = $this->entete($lignes);
         $prefixe = (string) config('citywork.compte_client_prefixe');
 
-        $retenues = [];
+        $retenues = $sorties = [];
         $lues = $debits = $autres = 0;
         foreach ($lignes as $i => $ligne) {
             if ($i <= $entete) {
@@ -88,6 +89,17 @@ final class LecteurReleve
 
             if ($credit === null || ! $credit->isPositive()) {
                 $debits++;
+                $sortie = self::absolu($debit ?? $credit);
+                if ($sortie !== null && $this->estDate($date)) {
+                    $sorties[] = new LigneBrute(
+                        position: $i + 1,
+                        date: $this->date($date, $i),
+                        libelle: Str::limit($this->texte($ligne[$colonnes['libelle']] ?? null) ?? '', 250, ''),
+                        reference: $this->texte($ligne[$colonnes['reference']] ?? null),
+                        compte: $compte,
+                        montant: $sortie,
+                    );
+                }
 
                 continue;
             }
@@ -107,12 +119,12 @@ final class LecteurReleve
             );
         }
 
-        return new LectureReleve($retenues, $lues, $debits, $autres);
+        return new LectureReleve($retenues, $lues, $debits, $autres, $sorties);
     }
 
     public function lireCollage(string $texte): LectureReleve
     {
-        $retenues = [];
+        $retenues = $sorties = [];
         $lues = $debits = 0;
         foreach (preg_split('/\R/', trim($texte)) ?: [] as $i => $brute) {
             if (trim($brute) === '') {
@@ -124,27 +136,39 @@ final class LecteurReleve
             }
             $lues++;
             $montant = $this->montant($champs[2], $i);
-            if ($montant === null || ! $montant->isPositive()) {
-                $debits++;
-
+            $debit = $montant === null || ! $montant->isPositive();
+            $debits += (int) $debit;
+            $valeur = $debit ? self::absolu($montant) : $montant;
+            if ($valeur === null) {
                 continue;
             }
 
-            $retenues[] = new LigneBrute(
+            $brute = new LigneBrute(
                 position: $i + 1,
                 date: $this->date($champs[0], $i),
                 libelle: Str::limit($champs[1], 250, ''),
                 reference: ($champs[3] ?? '') !== '' ? $champs[3] : null,
                 compte: ($champs[4] ?? '') !== '' ? $champs[4] : null,
-                montant: $montant,
+                montant: $valeur,
             );
+            if ($debit) {
+                $sorties[] = $brute;
+            } else {
+                $retenues[] = $brute;
+            }
         }
 
         if ($lues === 0) {
             throw new ReleveIllisible(__('rapprochement.errors.empty'));
         }
 
-        return new LectureReleve($retenues, $lues, $debits, 0);
+        return new LectureReleve($retenues, $lues, $debits, 0, $sorties);
+    }
+
+    /** Montant d'un débit, écrit avec ou sans signe ; null s'il est nul. */
+    private static function absolu(?Money $montant): ?Money
+    {
+        return $montant === null || $montant->isZero() ? null : Money::ofMillimes(abs($montant->millimes));
     }
 
     /**

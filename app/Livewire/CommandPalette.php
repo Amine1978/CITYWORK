@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Enums\Permission;
 use App\Models\Client;
+use App\Models\Depense;
 use App\Models\Devis;
 use App\Models\Facture;
 use App\Models\User;
@@ -78,6 +79,17 @@ class CommandPalette extends Component
                 $groups[] = ['group' => __('ui.palette.devis'), 'items' => $devis->map(fn (Devis $d) => [
                     'label' => $d->numero.' · '.$d->client->raison_sociale, 'hint' => Fmt::money($d->net),
                     'url' => route('devis.show', $d), 'icon' => 'clipboard-document-list',
+                ])->all()];
+            }
+        }
+
+        if (mb_strlen($q) >= 3 && $user->can(Permission::DepensesVoir->value)) {
+            $depenses = Depense::query()->search(trim($this->query))->with('fournisseur:id,nom')
+                ->orderByDesc('date')->orderByDesc('id')->limit(4)->get(['id', 'libelle', 'fournisseur_id', 'date', 'net']);
+            if ($depenses->isNotEmpty()) {
+                $groups[] = ['group' => __('ui.palette.depenses'), 'items' => $depenses->map(fn (Depense $d) => [
+                    'label' => $d->libelle.($d->fournisseur ? ' · '.$d->fournisseur->nom : ''), 'hint' => Fmt::money($d->net),
+                    'url' => route('depenses.show', $d), 'icon' => 'shopping-cart',
                 ])->all()];
             }
         }

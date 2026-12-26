@@ -11,11 +11,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Crédit d'un relevé bancaire, à rapprocher d'une facture.
+ * Ligne d'un relevé bancaire : crédit à rapprocher d'une facture, débit à rapprocher d'une dépense.
  *
  * @property int $id
  * @property int $releve_id
  * @property int $position N° de ligne dans le fichier.
+ * @property string $sens credit ou debit
  * @property CarbonImmutable $date_operation
  * @property string $libelle
  * @property string|null $reference Réf. valeur (n° de chèque ou de traite).
@@ -28,13 +29,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $score Score de la proposition ; null si la facture a été choisie à la main.
  * @property list<string>|null $raisons Raisons du score (numero, compte, montant, nom).
  * @property int|null $reglement_id Règlement créé ou rapproché.
+ * @property int|null $depense_id Débit : dépense proposée, choisie ou créée.
+ * @property int|null $depense_paiement_id Débit : paiement retrouvé ou créé.
  * @property CarbonImmutable|null $traite_le
  * @property int|null $traite_par
  */
 class ReleveLigne extends Model
 {
+    public const CREDIT = 'credit';
+
+    public const DEBIT = 'debit';
+
+    protected $attributes = ['sens' => self::CREDIT];
+
     protected $fillable = [
-        'releve_id', 'position', 'date_operation', 'libelle', 'reference', 'compte', 'montant', 'mode',
+        'sens', 'depense_id', 'depense_paiement_id', 'releve_id', 'position', 'date_operation', 'libelle', 'reference', 'compte', 'montant', 'mode',
         'statut', 'empreinte', 'facture_id', 'score', 'raisons', 'reglement_id', 'traite_le', 'traite_par',
     ];
 
@@ -73,6 +82,22 @@ class ReleveLigne extends Model
     public function reglement(): BelongsTo
     {
         return $this->belongsTo(Reglement::class);
+    }
+
+    /**
+     * @return BelongsTo<Depense, $this>
+     */
+    public function depense(): BelongsTo
+    {
+        return $this->belongsTo(Depense::class);
+    }
+
+    /**
+     * @return BelongsTo<DepensePaiement, $this>
+     */
+    public function depensePaiement(): BelongsTo
+    {
+        return $this->belongsTo(DepensePaiement::class);
     }
 
     /**

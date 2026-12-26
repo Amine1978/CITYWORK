@@ -41,6 +41,13 @@ Schedule::command('citywork:visites')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Dépenses récurrentes du mois, préparées à confirmer.
+Schedule::command('citywork:depenses')
+    ->dailyAt('01:00')
+    ->timezone('Africa/Tunis')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Rapport de direction du mois écoulé : le 1er du mois (rattrapé jusqu'au 7 en cas d'arrêt).
 Schedule::command('citywork:rapport-direction')
     ->dailyAt((string) config('citywork.direction.heure', '08:00'))

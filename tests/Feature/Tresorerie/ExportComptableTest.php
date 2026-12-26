@@ -45,7 +45,7 @@ it('passe la facture au journal des ventes : client, prestations, TVA et timbre'
     expect(mouvements($e, $this->facture->numero))->toBe([
         'VT:411001' => [1_131_500, 0],
         'VT:706' => [0, 950_000],
-        'VT:4366' => [0, 180_500],
+        'VT:4367' => [0, 180_500],
         'VT:4371' => [0, 1_000],
     ]);
 });
@@ -83,7 +83,7 @@ it('contre-passe un avoir et ignore ce qui sort de la période', function () {
 
     expect($s->periode($this->du, $this->au)->pluck('piece'))->not->toContain($avoir->numero)
         ->and($lignes->firstWhere('compte', '706')['debit'])->toBe(100_000)
-        ->and($lignes->firstWhere('compte', '4366')['debit'])->toBe(19_000)
+        ->and($lignes->firstWhere('compte', '4367')['debit'])->toBe(19_000)
         ->and($lignes->sum('debit'))->toBe($lignes->sum('credit'))
         ->and($s->desequilibres($avril))->toBe([]);
 });
@@ -95,7 +95,7 @@ it('suit les comptes et journaux réglés et peut se passer des comptes d’atte
 
     expect($e->pluck('compte'))->toContain('706100')->not->toContain('5111')
         ->and(mouvements($e, $piece))->toBe(['BIA:5321' => [500_000, 0], 'BIA:411001' => [0, 500_000]])
-        ->and($e->firstWhere('compte', '4366'))->not->toBeNull(); // valeurs par défaut conservées
+        ->and($e->firstWhere('compte', '4367'))->not->toBeNull(); // valeurs par défaut conservées
 });
 
 it('exporte en Excel (Écritures et Balance) et en CSV', function () {
@@ -156,7 +156,7 @@ it('produit le fichier Sage 100 au format FEC (tabulations, ANSI, 18 colonnes)',
         ->and($lignes)->toHaveCount($n + 1)
         ->and(collect($lignes)->every(fn ($l) => count($l) === 18))->toBeTrue()
         ->and($client)->toMatchArray([0 => 'VT', 1 => 'Ventes', 2 => '1', 3 => '20270310', 5 => 'Atlas Conseil', 6 => '', 8 => $this->facture->numero, 11 => '1131,500', 12 => '0,000'])
-        ->and(collect($lignes)->first(fn ($l) => $l[4] === '4366')[5])->toBe(mb_convert_encoding('TVA collectée', 'Windows-1252', 'UTF-8'));
+        ->and(collect($lignes)->first(fn ($l) => $l[4] === '4367')[5])->toBe(mb_convert_encoding('TVA collectée', 'Windows-1252', 'UTF-8'));
 
     // Compte collectif : 411000 au général, compte client en tiers.
     Centre::current()->update(['comptabilite' => ['collectif_clients' => '411000']]);

@@ -26,6 +26,22 @@
         </p>
     </div>
 
+    @if ($voitDepenses)
+        <div class="mb-6 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 sm:inline-flex dark:bg-white/5" role="tablist" aria-label="{{ __('tresorerie.journal.title') }}">
+            @foreach (['reglements' => 'arrow-down-left', 'sorties' => 'arrow-up-right', 'caisse' => 'banknotes'] as $cle => $icone)
+                <button type="button" role="tab" aria-selected="{{ $onglet === $cle ? 'true' : 'false' }}" wire:click="$set('vue', '{{ $cle }}')"
+                    @class(['inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition duration-150 sm:flex-none',
+                        'bg-white text-ink shadow-sm dark:bg-white/10 dark:text-white' => $onglet === $cle,
+                        'text-ink-muted hover:text-ink dark:text-slate-400 dark:hover:text-white' => $onglet !== $cle])>
+                    <x-dynamic-component :component="'heroicon-o-'.$icone" class="size-4.5" aria-hidden="true" />{{ __('tresorerie.journal.views.'.$cle) }}
+                </button>
+            @endforeach
+        </div>
+    @endif
+
+    @if ($onglet !== 'reglements')
+        <div wire:key="journal-{{ $onglet }}">@include('livewire.tresorerie.partials.'.$onglet)</div>
+    @else
     <div class="grid gap-6 xl:grid-cols-3">
         {{-- Totaux par mode --}}
         <div class="min-w-0 xl:col-span-1">
@@ -120,4 +136,5 @@
             </x-ui.table>
         </div>
     </div>
+    @endif
 </div>

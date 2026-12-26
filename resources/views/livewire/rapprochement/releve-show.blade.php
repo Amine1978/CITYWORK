@@ -26,8 +26,8 @@
             :hint="__('rapprochement.kpi.reconciled_hint')" />
         <x-ui.stat :label="__('rapprochement.kpi.validated')" :value="$c['validee']" icon="document-check" tone="primary"
             :hint="__('rapprochement.kpi.validated_hint')" />
-        <x-ui.stat :label="__('rapprochement.kpi.ignored')" :value="$releve->ignorees_debit + $releve->ignorees_compte + $c['doublon'] + $c['ignoree']" icon="no-symbol" tone="night"
-            :hint="collect(['debits' => $releve->ignorees_debit, 'autres' => $releve->ignorees_compte, 'doublons' => $c['doublon'], 'ignorees' => $c['ignoree']])
+        <x-ui.stat :label="__('rapprochement.kpi.ignored')" :value="($voitDebits ? 0 : $releve->ignorees_debit) + $releve->ignorees_compte + $c['doublon'] + $c['ignoree']" icon="no-symbol" tone="night"
+            :hint="collect(($voitDebits ? [] : ['debits' => $releve->ignorees_debit]) + ['autres' => $releve->ignorees_compte, 'doublons' => $c['doublon'], 'ignorees' => $c['ignoree']])
                 ->map(fn ($n, $k) => trans_choice('rapprochement.kpi.ignored_parts.'.$k, $n, ['count' => $n]))->implode(' · ')" />
     </div>
 
@@ -120,6 +120,10 @@
             </tr>
         @endforelse
     </x-ui.table>
+
+    @if ($voitDebits)
+        <livewire:rapprochement.debits-releve :releve="$releve" />
+    @endif
 
     {{-- Choix de la facture --}}
     <x-ui.modal wire:model="showChoix" :title="__('rapprochement.choose_title')" icon="document-magnifying-glass" width="max-w-2xl">

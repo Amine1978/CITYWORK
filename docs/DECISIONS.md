@@ -499,7 +499,7 @@ Ce fichier recense les choix techniques et les hypothèses retenues, phase par p
   - Colonnes : Journal, Date, Pièce, Compte, Libellé, Débit, Crédit, Tiers, Échéance.
   - C'est le format que tout cabinet ou logiciel (Sage, Ciel, EBP, Odoo…) importe avec un modèle d'import. Un format propriétaire pourra être ajouté plus tard.
 - **Plan tunisien standard** (choix validé), modifiable dans « Comptes et journaux » (admin ; le comptable consulte) :
-  - prestations `706` ; TVA collectée `4366` ; droit de timbre `4371` ;
+  - prestations `706` ; TVA collectée `4367` (corrigé avec le module Dépenses : `4366` est la TVA déductible) ; droit de timbre `4371` ;
   - banque `532` ; caisse `54` ;
   - chèques à encaisser `5111` ; effets à recevoir `4131` ;
   - journaux `VT`, `BQ`, `CA` ;
@@ -978,7 +978,7 @@ Choix validés : prix, bureau, formule et services, date de fin et autres clause
 
 ## Après la phase 6 — Tableau de bord de direction (26/12/2026)
 
-Choix validés : revenu récurrent, répartition du CA, trésorerie et impayés, occupation et commercial ; objectifs mensuels ; revenus seuls (pas de module de dépenses) ; rapport PDF, envoi mensuel par e-mail et export Excel.
+Choix validés : revenu récurrent, répartition du CA, trésorerie et impayés, occupation et commercial ; objectifs mensuels ; revenus seuls (le module Dépenses a ajouté ensuite l'onglet « Résultat ») ; rapport PDF, envoi mensuel par e-mail et export Excel.
 
 - **CA HT = factures émises**, à leur date, hors factures annulées, moins les avoirs partiels à la date de l'avoir. Les mémoires de règlement ne sont pas du CA : leur total est affiché à part. L'état de facturation, lui, liste les factures sans déduire les avoirs partiels : les deux totaux peuvent différer de ce montant.
 - **Classement des lignes figé à l'émission** (`facture_lignes.activite`, `formule_id`) : renommer une formule ne change pas l'historique. La migration classe les lignes existantes d'après leur désignation et leur contrat. Un avoir partiel diminue l'activité de la première ligne de sa facture, pour que la répartition retombe toujours sur le CA.
@@ -991,3 +991,17 @@ Choix validés : revenu récurrent, répartition du CA, trésorerie et impayés,
 - **Mêmes données partout** : la page, le PDF et l'Excel lisent `RapportDirection` ; la page ne calcule que l'onglet affiché.
 - **Envoi mensuel** désactivé par défaut. Un seul message pour tous les destinataires ; un envoi manqué est rattrapé jusqu'au 7 du mois ; journal dans `rapports_envois` (adresses chiffrées).
 - **Couleurs des séries** fixes et contrôlées pour le daltonisme, indépendantes de la charte ; chaque graphique a son tableau de valeurs.
+
+## Après la phase 6 — Dépenses et fournisseurs (26/12/2026)
+
+Choix validés : factures fournisseurs avec échéance et paiements partiels ; dépenses récurrentes, justificatifs, budgets par catégorie, retenue à la source ; liens avec la direction, l'export comptable, le rapprochement et le journal de caisse ; droits admin et comptable.
+
+- **Une seule table `depenses`**, avec ou sans fournisseur : un achat en espèces est une dépense enregistrée déjà payée, en une étape. La pièce interne `DP-…` vient de l'identifiant (pas de numérotation légale pour un achat) ; le même n° de facture est refusé deux fois pour un fournisseur.
+- **Montants** : saisie du HT ou du total payé, la TVA absorbant l'arrondi pour retomber sur le total. Le coût retenu est le HT + timbre, plus la TVA quand elle n'est pas déductible.
+- **Retenue à la source** : un paiement particulier qui solde la dépense sans sortie d'argent, à reverser à l'État (compte `432`). Les taux proposés sont ceux de `citywork.retenues`, **à confirmer avec le comptable**. L'attestation PDF est informative : le certificat officiel passe par la plateforme TEJ, dont le numéro peut être noté.
+- **Dépenses récurrentes** : préparées en brouillon (`citywork:depenses`, chaque nuit) et à confirmer ; un brouillon ne compte ni dans le résultat, ni dans les budgets, ni en comptabilité. Un brouillon supprimé n'est pas reproposé ; une pause n'est pas rattrapée.
+- **Comptes** : TVA collectée `4367` et déductible `4366`. Le défaut précédent (`4366` pour la TVA collectée) était faux. **Un centre qui a enregistré ses propres comptes garde sa valeur** : à vérifier dans « Comptes et journaux ». Le compte `403` (effets à payer) est à confirmer par le comptable.
+- **Chèques et traites émis** : la dépense est payée à la remise ; le débit en banque est daté à part, à la main ou par le relevé.
+- **Débits du relevé** : importés à côté des crédits (`releve_lignes.sens`), dont les règles ne changent pas. Seul un chèque ou une traite de même numéro et même montant est rapproché d'office ; tout le reste est une proposition à valider. Un relevé importé avant ce module n'a pas de débits.
+- **Caisse** : le solde se calcule depuis le dernier comptage (compté en fin de journée), l'écart étant affiché. Il part de zéro sans comptage.
+- **Résultat de direction** : CA HT − dépenses confirmées, à leur date de facture. Investissements à part ; ni amortissement, ni impôt, ni reversement de TVA. C'est un indicateur de gestion, pas un résultat comptable.

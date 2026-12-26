@@ -40,11 +40,23 @@ class ReleveImporte extends Model
     }
 
     /**
+     * Crédits du relevé, à rapprocher des factures.
+     *
      * @return HasMany<ReleveLigne, $this>
      */
     public function lignes(): HasMany
     {
-        return $this->hasMany(ReleveLigne::class, 'releve_id')->orderBy('position');
+        return $this->hasMany(ReleveLigne::class, 'releve_id')->where('sens', ReleveLigne::CREDIT)->orderBy('position');
+    }
+
+    /**
+     * Débits du relevé, à rapprocher des dépenses.
+     *
+     * @return HasMany<ReleveLigne, $this>
+     */
+    public function debits(): HasMany
+    {
+        return $this->hasMany(ReleveLigne::class, 'releve_id')->where('sens', ReleveLigne::DEBIT)->orderBy('position');
     }
 
     /**
@@ -62,7 +74,24 @@ class ReleveImporte extends Model
      */
     public function compteurs(): array
     {
-        $parStatut = $this->lignes()->reorder()->selectRaw('statut, count(*) as n')->groupBy('statut')->pluck('n', 'statut');
+        return $this->compter($this->lignes());
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function compteursDebits(): array
+    {
+        return $this->compter($this->debits());
+    }
+
+    /**
+     * @param  HasMany<ReleveLigne, $this>  $lignes
+     * @return array<string, int>
+     */
+    private function compter(HasMany $lignes): array
+    {
+        $parStatut = $lignes->reorder()->selectRaw('statut, count(*) as n')->groupBy('statut')->pluck('n', 'statut');
 
         return collect(StatutLigneReleve::cases())
             ->mapWithKeys(fn (StatutLigneReleve $s) => [$s->value => (int) ($parStatut[$s->value] ?? 0)])

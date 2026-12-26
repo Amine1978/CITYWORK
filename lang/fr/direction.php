@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Tableau de bord de direction',
-    'description' => 'Chiffre d’affaires, revenu récurrent, trésorerie et occupation, comparés à l’an dernier et aux objectifs.',
+    'description' => 'Résultat, chiffre d’affaires, revenu récurrent, trésorerie et occupation, comparés à l’an dernier et aux objectifs.',
     'month' => 'Mois',
     'previous' => 'Mois précédent',
     'next' => 'Mois suivant',
@@ -12,7 +12,7 @@ return [
     'objectif' => 'Objectif',
     'ht' => 'HT',
     'exported' => 'Rapport de direction téléchargé',
-    'onglets' => ['synthese' => 'Synthèse', 'revenus' => 'Chiffre d’affaires', 'recurrent' => 'Revenu récurrent', 'tresorerie' => 'Trésorerie', 'activite' => 'Occupation et commercial'],
+    'onglets' => ['synthese' => 'Synthèse', 'resultat' => 'Résultat', 'revenus' => 'Chiffre d’affaires', 'recurrent' => 'Revenu récurrent', 'tresorerie' => 'Trésorerie', 'activite' => 'Occupation et commercial'],
     'vues' => [
         'mois' => 'Le mois', 'annee' => 'Depuis janvier', '12mois' => '12 derniers mois',
         'annee_detail' => 'De janvier à :mois', '12mois_detail' => '12 mois jusqu’à :mois',
@@ -46,6 +46,19 @@ return [
         'formules_hint' => 'Les ventes sans formule sont regroupées par nature.',
         'clients' => 'Premiers clients',
         'clients_hint' => ':n clients sur :total représentent :part % du chiffre d’affaires.',
+    ],
+    'resultat' => [
+        'du_mois' => 'Résultat de :mois', 'de_annee' => 'Résultat cumulé :annee',
+        'charges_mois' => 'Dépenses de :mois', 'charges_annee' => 'Dépenses cumulées :annee',
+        'marge_mois' => 'Marge du mois', 'marge_annee' => 'Marge cumulée', 'marge_hint' => 'Résultat rapporté au CA HT',
+        'sur_ca' => 'pour un CA HT de :montant', 'n1' => 'contre :montant à la même date l’an dernier',
+        'evolution' => 'CA HT et dépenses :annee',
+        'note' => 'Résultat = CA HT moins dépenses confirmées (HT, timbre et TVA non déductible). Hors investissements, amortissements et impôt.',
+        'categories' => 'Dépenses par catégorie', 'aucune' => 'Aucune dépense sur la période', 'investissements' => 'Investissements, hors résultat : :montant.',
+        'budgets' => 'Budgets', 'sans_budget' => 'Aucun budget fixé : ouvrez Dépenses, onglet Budgets.',
+        'previsions' => 'Encaissements attendus et sorties prévues',
+        'note_previsions' => 'Retards non compris : :entrees à recevoir, :sorties à payer. TVA à reverser à l’État non comprise.',
+        'a_confirmer' => ':count dépense récurrente attend d’être confirmée et ne figure pas dans le résultat.|:count dépenses récurrentes attendent d’être confirmées et ne figurent pas dans le résultat.',
     ],
     'recurrent' => [
         'title' => 'Évolution sur 12 mois',
@@ -149,6 +162,9 @@ return [
     'excel' => [
         'ca' => 'CA et objectifs', 'repartition' => 'Par activité', 'formules' => 'Par formule', 'clients' => 'Premiers clients', 'recurrent' => 'Revenu récurrent',
         'impayes' => 'Impayés', 'previsions' => 'Encaissements attendus', 'bureaux' => 'Bureaux', 'salles' => 'Salles', 'prospects' => 'Prospects',
+        'resultat' => 'Résultat', 'par_categorie' => 'Dépenses par catégorie', 'sorties_prevues' => 'Sorties prévues', 'charges' => 'Dépenses', 'marge' => 'Marge',
+        'categorie' => 'Catégorie', 'depense' => 'Dépensé', 'budget' => 'Budget', 'entrees' => 'Encaissements', 'sorties' => 'Sorties', 'solde' => 'Solde',
+        'depenses' => 'Dépenses à payer', 'recurrentes' => 'Dépenses récurrentes', 'effets_emis' => 'Chèques et traites émis', 'retenues' => 'Retenues à reverser',
         'mois' => 'Mois', 'ca_ht' => 'CA HT', 'ca_n1' => 'CA HT N-1', 'objectif' => 'Objectif CA HT', 'ecart' => 'Écart', 'occupation' => 'Occupation',
         'objectif_occupation' => 'Objectif occupation', 'nouveaux' => 'Nouveaux clients', 'objectif_nouveaux' => 'Objectif nouveaux clients',
         'activite' => 'Activité', 'formule' => 'Formule', 'client' => 'Client', 'part' => 'Part', 'total' => 'Total',

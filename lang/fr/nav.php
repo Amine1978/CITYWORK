@@ -25,6 +25,7 @@ return [
     'services.index' => 'Services',
     'elfatoora.index' => 'El Fatoora',
     'relances.index' => 'Relances',
+    'depenses.index' => 'Dépenses',
     'journal.index' => 'Journal de caisse',
     'effets.index' => 'Chèques et traites',
     'dossiers.index' => 'Dossiers',

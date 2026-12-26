@@ -4,6 +4,9 @@ namespace App\Services\Comptabilite;
 
 use App\Enums\ModeReglement;
 use App\Models\Avoir;
+use App\Models\CaisseMouvement;
+use App\Models\Depense;
+use App\Models\DepensePaiement;
 use App\Models\DepotMouvement;
 use App\Models\Facture;
 use App\Models\PaiementEnLigne;
@@ -21,7 +24,9 @@ use Illuminate\Support\Collection;
  * - règlement : client au crédit ; caisse (espèces), banque (virement, carte, autre), ou
  *   compte d'attente pour un chèque (chèques à encaisser) ou une traite (effets à recevoir) ;
  * - encaissement d'un chèque ou d'une traite (date de rapprochement) : banque au débit,
- *   compte d'attente au crédit.
+ *   compte d'attente au crédit ;
+ * - dépense (journal des achats) : charge et TVA déductible au débit, fournisseur au crédit ;
+ * - paiement d'une dépense : fournisseur au débit ; caisse, banque ou effets à payer au crédit.
  *
  * Montants en millimes ; chaque pièce est équilibrée.
  *
@@ -133,11 +138,80 @@ final class Ecritures
                 });
         }
 
+        $this->depenses($ecritures, $r, $periode);
+
         /** @var Collection<int, Ecriture> $triees */
         $triees = $ecritures->sort(fn (array $a, array $b) => [$a['date']->toDateString(), $a['journal'], $a['piece']]
             <=> [$b['date']->toDateString(), $b['journal'], $b['piece']])->values();
 
         return $triees;
+    }
+
+    /**
+     * Dépenses confirmées (journal des achats), paiements, retenues à la source opérées et
+     * reversées, versements et retraits d'espèces.
+     *
+     * @param  Collection<int, Ecriture>  $ecritures
+     * @param  array{comptes: array<string, string>, journaux: array<string, string>, comptes_attente: bool, collectif_clients: string}  $r
+     * @param  array{0: string, 1: string}  $periode
+     */
+    private function depenses(Collection $ecritures, array $r, array $periode): void
+    {
+        $c = $r['comptes'];
+        $compte = fn (Depense $d): string => $d->fournisseur->compte_comptable ?? $c['fournisseurs'];
+
+        Depense::query()->confirmees()->whereBetween('date', $periode)->with(['fournisseur:id,nom,compte_comptable', 'categorie:id,compte'])
+            ->orderBy('date')->orderBy('id')
+            ->each(function (Depense $d) use ($ecritures, $r, $c, $compte) {
+                $base = ['journal' => $r['journaux']['achats'], 'date' => $d->date, 'piece' => $d->piece(), 'tiers' => $d->tiers(),
+                    'libelle' => __('comptabilite.labels.achat', ['piece' => $d->numero_piece ?? $d->piece(), 'fournisseur' => $d->tiers(), 'libelle' => $d->libelle])];
+                $this->ligne($ecritures, $base, $d->categorie->compte, $d->cout->millimes, 0);
+                $this->ligne($ecritures, $base, $c['tva_deductible'], $d->net->minus($d->cout)->millimes, 0);
+                $ecritures->push($base + ['compte' => $compte($d), 'debit' => 0, 'credit' => $d->net->millimes, 'echeance' => $d->echeance]);
+            });
+
+        // Débit puis crédit d'une même pièce, du même montant.
+        $mouvement = function (string $journal, CarbonImmutable $date, string $piece, string $libelle, ?string $tiers, string $debit, string $credit, int $montant, ?CarbonImmutable $echeance = null) use ($ecritures): void {
+            $base = ['journal' => $journal, 'date' => $date, 'piece' => $piece, 'libelle' => $libelle, 'tiers' => $tiers];
+            $ecritures->push($base + ['compte' => $debit, 'debit' => $montant, 'credit' => 0, 'echeance' => null]);
+            $ecritures->push($base + ['compte' => $credit, 'debit' => 0, 'credit' => $montant, 'echeance' => $echeance]);
+        };
+        $avec = ['depense:id,fournisseur_id,libelle', 'depense.fournisseur:id,nom,compte_comptable'];
+
+        DepensePaiement::query()->whereBetween('date', $periode)->with($avec)->orderBy('date')->orderBy('id')
+            ->each(function (DepensePaiement $p) use ($mouvement, $r, $c, $compte) {
+                $tiers = $p->depense->tiers();
+                if ($p->estRetenue()) {
+                    $mouvement($r['journaux']['od'], $p->date, $p->piece(), __('comptabilite.labels.retenue_operee', ['taux' => $p->tauxLabel(), 'fournisseur' => $tiers]),
+                        $tiers, $compte($p->depense), $c['retenues_operees'], $p->montant->millimes);
+
+                    return;
+                }
+                [$journal, $tresorerie] = match (true) {
+                    $p->mode === ModeReglement::Especes => [$r['journaux']['caisse'], $c['caisse']],
+                    $p->mode === ModeReglement::Traite && $r['comptes_attente'] => [$r['journaux']['banque'], $c['effets_a_payer']],
+                    default => [$r['journaux']['banque'], $c['banque']],
+                };
+                $detail = $p->detail();
+                $mouvement($journal, $p->date, $p->piece(), __('comptabilite.labels.paiement', ['mode' => $p->mode->label(), 'detail' => $detail !== '' ? ' '.$detail : '', 'fournisseur' => $tiers]),
+                    $tiers, $compte($p->depense), $tresorerie, $p->montant->millimes, $p->echeance);
+            });
+
+        if ($r['comptes_attente']) {
+            DepensePaiement::query()->where('mode', ModeReglement::Traite->value)->whereBetween('rapproche_le', $periode)->with($avec)->orderBy('id')
+                ->each(fn (DepensePaiement $p) => $mouvement($r['journaux']['banque'], $p->rapproche_le ?? $p->date, $p->piece(),
+                    __('comptabilite.labels.debit_traite', ['numero' => $p->numero, 'fournisseur' => $p->depense->tiers()]), $p->depense->tiers(), $c['effets_a_payer'], $c['banque'], $p->montant->millimes));
+        }
+        DepensePaiement::query()->retenues()->whereBetween('reverse_le', $periode)->with($avec)->orderBy('id')
+            ->each(fn (DepensePaiement $p) => $mouvement($r['journaux']['banque'], $p->reverse_le ?? $p->date, $p->piece(),
+                __('comptabilite.labels.retenue_reversee', ['fournisseur' => $p->depense->tiers()]), $p->depense->tiers(), $c['retenues_operees'], $c['banque'], $p->montant->millimes));
+
+        CaisseMouvement::query()->where('type', '!=', CaisseMouvement::COMPTAGE)->whereBetween('date', $periode)->orderBy('id')
+            ->each(function (CaisseMouvement $m) use ($mouvement, $r, $c) {
+                $versement = $m->type === CaisseMouvement::VERSEMENT;
+                $mouvement($r['journaux']['caisse'], $m->date, 'MC-'.str_pad((string) $m->id, 6, '0', STR_PAD_LEFT), __('comptabilite.labels.caisse_'.$m->type), null,
+                    $versement ? $c['banque'] : $c['caisse'], $versement ? $c['caisse'] : $c['banque'], $m->montant->millimes);
+            });
     }
 
     /**

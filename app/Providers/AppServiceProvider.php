@@ -8,6 +8,7 @@ use App\Services\Direction\Encours;
 use App\Services\Direction\Exploitation;
 use App\Services\Direction\Objectifs;
 use App\Services\Direction\RapportDirection;
+use App\Services\Direction\Resultat;
 use App\Services\Direction\RevenuRecurrent;
 use App\Services\Dossiers;
 use App\Services\Sauvegardes\BaseDeDonnees;
@@ -54,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
                 $app->makeWith(Encours::class, ['recurrent' => $recurrent]),
                 $app->makeWith(Exploitation::class, ['recurrent' => $recurrent]),
                 $app->makeWith(Objectifs::class, ['recurrent' => $recurrent]),
+                $app->make(Resultat::class),
             );
         });
 

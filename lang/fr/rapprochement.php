@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Rapprochement bancaire',
-    'description' => 'Importez le relevé de la banque : les chèques et traites saisis sont reconnus, les autres crédits sont affectés aux factures.',
+    'description' => 'Importez le relevé de la banque : les chèques et traites saisis sont reconnus, les autres crédits sont affectés aux factures, les débits aux dépenses.',
     'show_title' => 'Relevé :fichier',
     'show_description' => 'Importé le :date · :periode',
     'period' => 'Opérations du :du au :au',
@@ -22,7 +22,7 @@ return [
     'filter' => 'Filtrer les lignes',
     'import' => [
         'title' => 'Importer un relevé',
-        'hint' => 'Seuls les crédits des comptes :prefixe… sont retenus.',
+        'hint' => 'Crédits des comptes :prefixe… pour les factures, débits pour les dépenses.',
         'source' => 'Origine du relevé',
         'sources' => [
             'fichier' => 'Fichier',
@@ -45,7 +45,8 @@ return [
     'rules' => [
         'title' => 'Comment les lignes sont-elles rapprochées ?',
         'items' => [
-            'Seuls les crédits dont le COMPTE commence par :prefixe sont retenus ; les débits et les autres comptes sont comptés puis écartés.',
+            'Seuls les crédits dont le COMPTE commence par :prefixe sont retenus ; les crédits des autres comptes sont comptés puis écartés.',
+            'Débits : un chèque ou une traite émis est reconnu par son n° ; sinon, un paiement déjà saisi ou la dépense à payer la plus probable est proposé.',
             'Mode : CHQ ou CHEQUE dans le libellé → chèque (n° = Réf. valeur) ; EFFET ou TRAITE → traite ; sinon virement.',
             'Un chèque ou une traite déjà saisi (même n°, zéros de tête ignorés, et même montant) est marqué encaissé, sans nouveau règlement.',
             'Sinon, la facture ouverte la plus probable est proposée : n° de facture dans le libellé +5, compte du client +4, montant égal au reste +3, nom du client +2 ; à partir de 3 points.',
@@ -117,6 +118,19 @@ return [
     'remove_choice' => 'Retirer la facture',
     'empty_title' => 'Aucune ligne',
     'empty_done' => 'Toutes les lignes de ce relevé sont traitées.',
+    'debits' => [
+        'title' => 'Débits et dépenses',
+        'description' => 'Rapprochez chaque débit d’une dépense, ou créez-la en une étape.',
+        'to_process' => '{1} 1 débit à traiter · :montant|[2,*] :count débits à traiter · :montant',
+        'amount' => 'Débit', 'expense' => 'Dépense', 'paid' => 'Dépense payée',
+        'none' => 'Aucune dépense probable : créez-la.', 'none_chosen' => 'Choisissez une dépense à payer.',
+        'already_entered' => 'Paiement déjà saisi le :date',
+        'reasons' => ['numero' => 'N° de facture +:points', 'montant' => 'Montant = reste +:points', 'nom' => 'Fournisseur +:points'],
+        'create' => 'Créer la dépense', 'create_hint' => 'Le montant débité est le total payé, TVA comprise. La dépense est enregistrée payée.',
+        'created' => 'Dépense créée et payée', 'validated' => 'Débit rapproché',
+        'choose_title' => 'Choisir la dépense', 'no_candidate' => 'Aucune dépense à payer ne couvre ce montant.',
+        'ignore_hint' => 'Ignorez les retraits d’espèces, les virements internes et le reversement des retenues : ils se saisissent dans la caisse et dans « Retenues à reverser ».',
+    ],
     'log' => [
         'reconciled' => 'Règlement rapproché avec le relevé bancaire',
     ],
@@ -129,7 +143,7 @@ return [
         'date' => 'Ligne :ligne : date illisible « :valeur ».',
         'paste_line' => 'Ligne :ligne : il faut au moins date;libellé;montant.',
         'empty' => 'Aucune ligne à importer.',
-        'no_credit' => 'Aucun crédit client à rapprocher : :lues lignes lues, :debits débits, :autres autres comptes.',
+        'no_credit' => 'Aucune ligne à rapprocher : :lues lignes lues, :debits débits, :autres autres comptes.',
         'already_done' => 'Cette ligne a déjà été traitée.',
         'no_invoice' => 'Choisissez une facture ouverte.',
     ],

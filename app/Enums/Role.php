@@ -73,6 +73,8 @@ enum Role: string
                 Permission::CourrierVoir,
                 Permission::FacturesVoir,
                 Permission::ServicesVoir,
+                Permission::DepensesVoir,
+                Permission::DepensesGerer,
                 Permission::ReglementsGerer,
                 Permission::ReglementsSupprimer,
                 Permission::RapprochementGerer,

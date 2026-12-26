@@ -3,6 +3,7 @@
 namespace App\Services\Comptabilite;
 
 use App\Models\Centre;
+use App\Models\DepenseCategorie;
 
 /**
  * Comptes et journaux de l'export comptable : plan tunisien standard (config) complété
@@ -10,9 +11,13 @@ use App\Models\Centre;
  */
 final class PlanComptable
 {
-    public const COMPTES = ['ventes', 'tva', 'timbre', 'banque', 'caisse', 'cheques', 'effets', 'retenues', 'cautions', 'en_ligne', 'frais_bancaires'];
+    public const COMPTES = ['ventes', 'tva', 'timbre', 'banque', 'caisse', 'cheques', 'effets', 'retenues', 'cautions', 'en_ligne', 'frais_bancaires',
+        'tva_deductible', 'fournisseurs', 'effets_a_payer', 'retenues_operees'];
 
-    public const JOURNAUX = ['ventes', 'banque', 'caisse', 'od'];
+    public const JOURNAUX = ['ventes', 'achats', 'banque', 'caisse', 'od'];
+
+    /** @var array<string, string>|null comptes de charge => nom de la catégorie de dépense */
+    private ?array $categories = null;
 
     /**
      * @return array{comptes: array<string, string>, journaux: array<string, string>, comptes_attente: bool, collectif_clients: string}
@@ -48,7 +53,12 @@ final class PlanComptable
     {
         $cle = array_search($compte, $this->reglages()['comptes'], true);
 
-        return $cle !== false ? __('comptabilite.accounts.'.$cle) : ($tiers ?? $compte);
+        if ($cle !== false) {
+            return __('comptabilite.accounts.'.$cle);
+        }
+        $this->categories ??= DepenseCategorie::query()->orderByDesc('position')->pluck('nom', 'compte')->all();
+
+        return $this->categories[$compte] ?? $tiers ?? $compte;
     }
 
     public function compte(string $cle): string
