@@ -53,6 +53,7 @@ return [
         'courrier.voir' => ['label' => 'Consulter le courrier', 'description' => 'Courrier reçu et remis.'],
         'courrier.gerer' => ['label' => 'Gérer le courrier', 'description' => 'Enregistrer une réception, marquer remis, notifier.'],
         'demandes.gerer' => ['label' => 'Demandes et incidents', 'description' => 'Traiter les demandes des clients (internet, climatisation, ménage, badge…), répondre et facturer une intervention.'],
+        'visiteurs.gerer' => ['label' => 'Registre des visiteurs', 'description' => 'Enregistrer l’arrivée et le départ des visiteurs, imprimer les badges, consulter le registre.'],
         'factures.voir' => ['label' => 'Consulter la facturation', 'description' => 'Factures, mémoires, devis, avis d’échéance, El Fatoora (lecture, PDF).'],
         'factures.gerer' => ['label' => 'Facturer', 'description' => 'Facturer les abonnements et les salles, facturer à l’avance, éditer la facture d’un mémoire.'],
         'factures.annuler' => ['label' => 'Annuler une facture', 'description' => 'Émettre un avoir ou annuler un mémoire de règlement.'],

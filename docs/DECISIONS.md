@@ -952,3 +952,14 @@ Choix validés : création depuis le portail et par l'accueil ; priorité et dé
 - **E-mails en file d'attente**, sans bloquer l'action si l'envoi échoue (erreur journalisée). Destinataire côté client : l'e-mail du client, sinon ses comptes du portail ; côté centre : la personne chargée de la demande, sinon l'e-mail du centre.
 - **Référence `DM-AAAA-NNNN`** dérivée de l'identifiant : pas de numérotation légale à garantir pour ces demandes, donc pas de table de séquence.
 
+## Après la phase 6 — Registre des visiteurs (27/12/2026)
+
+Choix validés : saisie par l'accueil et pré-annonce par le client sur le portail ; avis au client par e-mail ou SMS ; pièce d'identité facultative chiffrée, conservation 12 mois ; badge PDF.
+
+- **Table `visiteurs`** distincte des `visites` (visites des locaux par les prospects) : statuts annonce → présent → parti, ou annulé / non venu. `client_id` nul pour une visite du centre ; mis à nul si le client est supprimé, pour garder le registre.
+- **Badge numéroté par jour** (`V-001`) plutôt que par un compteur global : le numéro reste court sur la carte ; calculé sous verrou dans la transaction de l'arrivée.
+- **Avis réutilisant les canaux du courrier** (`Client::canauxAvis`, `EnvoyerAvisMobile`, journal `envoi_notifications` sans courrier lié) : un seul réglage des préférences et du consentement pour le client.
+- **Données personnelles** : téléphone et pièce chiffrés (cast `encrypted`), jamais dans le journal d'audit (seul le statut y est suivi), ni dans l'export ; anonymisation (nom remplacé, champs effacés) par la tâche quotidienne après la durée de conservation, tracée dans le journal.
+- **Clôture automatique** : une annonce non honorée la veille passe « Non venu » ; un visiteur resté « présent » d'un jour précédent est marqué parti (départ non pointé), pour que le compteur des présents reste juste.
+- **Portail** : onglets de navigation sur deux lignes sur grand écran (dix onglets), défilement horizontal sur mobile avec l'onglet actif centré.
+

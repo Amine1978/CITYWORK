@@ -41,6 +41,13 @@ Schedule::command('citywork:visites')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Registre des visiteurs : clôture de la veille (non venus, départs non pointés), anonymisation.
+Schedule::command('citywork:visiteurs')
+    ->dailyAt('00:30')
+    ->timezone('Africa/Tunis')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // El Fatoora (TTN) : consultation des pièces déposées et reprise des envois.
 Schedule::command('citywork:elfatoora')
     ->cron('*/'.max(1, (int) config('citywork.elfatoora.consultation_minutes', 5)).' * * * *')

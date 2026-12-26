@@ -9,6 +9,7 @@
         ['portal.courrier', 'envelope', __('courrier.portal.tab')],
         ['portal.dossier', 'folder-open', __('dossiers.portal.tab')],
         ['portal.demandes', 'wrench-screwdriver', __('demandes.portal.tab')],
+        ['portal.visiteurs', 'identification', __('visiteurs.portal.tab')],
     ];
 @endphp
 <!DOCTYPE html>
@@ -35,11 +36,11 @@
                 </form>
             </div>
         </div>
-        <nav class="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 sm:px-6" aria-label="{{ __('portal.nav.label') }}">
+        <nav class="mx-auto flex max-w-5xl gap-x-1 overflow-x-auto px-4 sm:px-6 lg:flex-wrap lg:overflow-visible" x-init="$el.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' })" aria-label="{{ __('portal.nav.label') }}">
             @foreach ($liens as [$route, $icone, $libelle])
                 @php $actif = request()->routeIs($route); @endphp
                 <a href="{{ route($route) }}" @if ($actif) aria-current="page" @endif
-                    @class(['inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition duration-150',
+                    @class(['inline-flex items-center gap-2 border-b-2 px-2.5 py-2.5 text-sm font-medium whitespace-nowrap transition duration-150',
                         'border-primary-600 text-primary-700 dark:border-primary-400 dark:text-primary-300' => $actif,
                         'border-transparent text-ink-muted hover:border-slate-300 hover:text-ink dark:text-slate-400 dark:hover:text-white' => ! $actif])>
                     <x-dynamic-component :component="'heroicon-o-'.$icone" class="size-4.5" aria-hidden="true" />{{ $libelle }}

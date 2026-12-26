@@ -79,6 +79,16 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Registre des visiteurs
+
+- **Arrivée** (Visiteurs → Enregistrer une arrivée) : client visité (ou le centre), nom, société, téléphone, motif, pièce d'identité facultative. Un badge du jour est attribué (`V-001`, `V-002`… remis à zéro chaque jour) et s'ouvre en PDF au format carte 86 × 54 mm.
+- **Visiteurs annoncés** : le client annonce ses visiteurs depuis son portail (onglet Visiteurs, date et heure, jusqu'à 3 mois à l'avance) ; ils apparaissent « Attendu » dans le registre et l'accueil n'a qu'à cliquer « Arrivé » et compléter la pièce d'identité. Le client ou l'accueil peut annuler une annonce.
+- **Avis au client visité** à l'arrivée, sur ses canaux d'avis (e-mail, SMS, WhatsApp, comme pour le courrier), inscrits au journal des envois.
+- **Départ** pointé par l'accueil ; chaque nuit (`citywork:visiteurs`, 00 h 30), les annonces non honorées passent « Non venu » et les départs oubliés sont clôturés.
+- **Données personnelles** : téléphone et numéro de pièce chiffrés au repos, pièce masquée à l'affichage (`CIN ••••3456`), exclus de l'export ; fiches anonymisées après `CITYWORK_VISITEURS_CONSERVATION_MOIS` mois (12 par défaut).
+- **Historique et export Excel** par période (onglet Historique). Tuile « Visiteurs présents » au tableau de bord.
+- **Droit** : « Registre des visiteurs » (`visiteurs.gerer`), donné à l'administrateur et à l'accueil.
+
 ## Demandes et incidents
 
 - **Création** : par le client depuis son portail (Demandes), ou par l'accueil (Demandes → Nouvelle demande) pour un appel ou un passage au comptoir. Référence `DM-AAAA-NNNN`.

@@ -17,6 +17,7 @@ return [
     'bureaux.index' => 'Bureaux',
     'courrier.index' => 'Courrier',
     'demandes.index' => 'Demandes',
+    'visiteurs.index' => 'Visiteurs',
     'factures.index' => 'Factures',
     'devis.index' => 'Devis',
     'avis.index' => 'Avis d’échéance',

@@ -9,6 +9,7 @@ use App\Http\Controllers\LogoController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\SauvegardeController;
 use App\Http\Controllers\SignatureController;
+use App\Http\Controllers\VisiteurController;
 use App\Livewire\Audit\AuditIndex;
 use App\Livewire\Auth\AcceptInvitation;
 use App\Livewire\Bureaux\BureauIndex;
@@ -45,6 +46,7 @@ use App\Livewire\Portal\PortalFactures;
 use App\Livewire\Portal\PortalFlex;
 use App\Livewire\Portal\PortalHome;
 use App\Livewire\Portal\PortalSalles;
+use App\Livewire\Portal\PortalVisiteurs;
 use App\Livewire\Profile\ProfilePage;
 use App\Livewire\Prospects\DemandeVisite;
 use App\Livewire\Prospects\ProspectIndex;
@@ -62,6 +64,7 @@ use App\Livewire\Tresorerie\JournalCaisse;
 use App\Livewire\Tresorerie\PaiementsIndex;
 use App\Livewire\Tresorerie\RetenuesIndex;
 use App\Livewire\Users\UserIndex;
+use App\Livewire\Visiteurs\VisiteurIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -121,6 +124,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('permission:'.Permission::DemandesGerer->value)->group(function () {
             Route::get('/demandes', DemandeIndex::class)->name('demandes.index');
             Route::get('/demandes/{demande}', DemandeShow::class)->whereNumber('demande')->name('demandes.show');
+        });
+
+        // Registre des visiteurs.
+        Route::middleware('permission:'.Permission::VisiteursGerer->value)->group(function () {
+            Route::get('/visiteurs', VisiteurIndex::class)->name('visiteurs.index');
+            Route::get('/visiteurs/{visiteur}/badge', [VisiteurController::class, 'badge'])->whereNumber('visiteur')->name('visiteurs.badge');
         });
 
         // Prospects et visites.
@@ -305,6 +314,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/courrier', PortalCourrier::class)->name('courrier');
         Route::get('/flex', PortalFlex::class)->name('flex');
         Route::get('/demandes', PortalDemandes::class)->name('demandes');
+        Route::get('/visiteurs', PortalVisiteurs::class)->name('visiteurs');
         Route::get('/demandes/{demande}', PortalDemandeShow::class)->whereNumber('demande')->name('demandes.show');
         Route::post('/paiement/{type}/{id}', [PaiementController::class, 'payerPortail'])
             ->whereIn('type', ['facture', 'avis'])->whereNumber('id')->middleware('throttle:20,1')->name('payer');

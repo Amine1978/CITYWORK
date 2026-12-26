@@ -50,6 +50,12 @@
                     :href="route('dossiers.index', $dossiers['attente'] > 0 ? ['vue' => 'a_valider'] : [])" />
             @endif
 
+            @if ($visiteurs)
+                <x-ui.stat :label="__('visiteurs.dashboard.label')" :value="(string) $visiteurs['presents']" icon="identification" :tone="$visiteurs['presents'] > 0 ? 'amber' : 'success'"
+                    :hint="__('visiteurs.dashboard.hint', ['attendus' => $visiteurs['attendus']])"
+                    :href="route('visiteurs.index')" />
+            @endif
+
             @if ($demandes)
                 <x-ui.stat :label="__('demandes.dashboard.label')" :value="(string) $demandes['ouvertes']" icon="wrench-screwdriver" :tone="$demandes['retard'] > 0 ? 'danger' : ($demandes['ouvertes'] > 0 ? 'amber' : 'success')"
                     :hint="__('demandes.dashboard.hint', ['retard' => $demandes['retard']])"

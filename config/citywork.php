@@ -244,6 +244,11 @@ return [
     ],
 
     // Prospects et visites : rappel la veille (heure de Tunis), formulaire public.
+    'visiteurs' => [
+        // Durée de conservation des fiches avant anonymisation (mois).
+        'conservation_mois' => (int) env('CITYWORK_VISITEURS_CONSERVATION_MOIS', 12),
+    ],
+
     'prospects' => [
         'heure_rappel' => env('CITYWORK_RAPPEL_VISITES', '10:00'),
         'formulaire' => (bool) env('CITYWORK_FORMULAIRE_PUBLIC', true),

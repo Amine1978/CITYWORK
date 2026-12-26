@@ -17,6 +17,7 @@ use App\Models\Formule;
 use App\Models\Occupation;
 use App\Models\PieceType;
 use App\Models\User;
+use App\Models\Visiteur;
 use App\Services\Dossiers;
 use App\Services\TableauDeBord;
 use App\Services\Tresorerie;
@@ -161,6 +162,10 @@ class Dashboard extends Component
             'effets' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->indicateurs() : null,
             'retenues' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->certificatsARecevoir() : null,
             'dossiers' => $user->can(Permission::ClientsVoir->value) ? $this->dossiers() : null,
+            'visiteurs' => $user->can(Permission::VisiteursGerer->value) ? [
+                'presents' => Visiteur::query()->where('statut', 'present')->count(),
+                'attendus' => Visiteur::query()->where('statut', 'annonce')->whereBetween('attendu_le', [today(), today()->endOfDay()])->count(),
+            ] : null,
             'demandes' => $user->can(Permission::DemandesGerer->value) ? [
                 'ouvertes' => Demande::query()->whereIn('statut', Demande::OUVERTS)->count(),
                 'retard' => Demande::query()->enRetard()->count(),
