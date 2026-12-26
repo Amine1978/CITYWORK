@@ -7,13 +7,10 @@
                 <p class="mt-2 flex justify-between gap-3"><span class="text-ink-muted dark:text-slate-400">{{ __('depenses.fields.reste') }}</span><strong class="tabular text-ink dark:text-white">{{ $d->reste()->format() }}</strong></p>
             </div>
             <form id="paiement-form" wire:submit="payer" class="space-y-5">
-                @if ($retenues !== [])
-                    <x-ui.field :label="__('depenses.fields.retenue')" for="retenue" :hint="$montantRetenue->isPositive() ? __('depenses.payment.withholding_hint', ['retenue' => $montantRetenue->format()]) : null">
-                        <x-ui.select id="retenue" wire:model.live="retenue">
-                            <option value="">{{ __('depenses.payment.no_withholding') }}</option>
-                            @foreach ($retenues as $cle => $libelle)<option value="{{ $cle }}">{{ $libelle }}</option>@endforeach
-                        </x-ui.select>
-                    </x-ui.field>
+                @if ($peutRetenir)
+                    <x-depenses.retenue :$retenir :code="$rs_code" prefixe="paiement-rs">
+                        @if ($montantRetenue->isPositive())<p class="text-sm text-ink-muted dark:text-slate-400" aria-live="polite">{{ __('depenses.payment.withholding_hint', ['retenue' => $montantRetenue->format()]) }}</p>@endif
+                    </x-depenses.retenue>
                 @endif
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-ui.field :label="__('depenses.payment.amount')" for="paiement-montant" error="montant" required><x-ui.input id="paiement-montant" wire:model="montant" inputmode="decimal" suffix="TND" /></x-ui.field>

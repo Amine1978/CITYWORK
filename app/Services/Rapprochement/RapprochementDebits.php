@@ -136,7 +136,8 @@ final class RapprochementDebits
             if (strlen($numero) >= 4 && str_contains($compact, $numero)) {
                 $raisons[] = 'numero';
             }
-            if ($reste === $montant) {
+            // Virement net de la retenue à la source prévue.
+            if ($reste === $montant || ($d->rs_taux !== null && $reste - $d->retenuePrevue()->millimes === $montant)) {
                 $raisons[] = 'montant';
             }
             if (array_intersect(self::mots(strtoupper(Str::ascii($d->tiers()))), $mots) !== []) {
@@ -177,7 +178,11 @@ final class RapprochementDebits
                 if ($depense === null) {
                     throw new DomainException(__('rapprochement.debits.none_chosen'));
                 }
-                $paiement = $this->depenses->payer($depense, [
+                // La retenue prévue est opérée avec le paiement, sauf si le fournisseur a tout reçu.
+                $prevue = $depense->retenuePrevue();
+                $retenue = $prevue->isPositive() && $ligne->montant->plus($prevue)->lessThanOrEqual($depense->reste())
+                    ? ['rs_taux' => $depense->rs_taux, 'rs_base' => $depense->rs_base, 'rs_code' => $depense->rs_code] : [];
+                $paiement = $this->depenses->payer($depense, $retenue + [
                     'date' => $ligne->date_operation, 'mode' => $ligne->mode, 'montant' => $ligne->montant,
                     'reference' => Str::limit($ligne->libelle, 60, ''), 'numero' => $ligne->mode->exigeNumero() ? Str::limit($ligne->reference ?? '—', 30, '') : null,
                     'echeance' => $ligne->mode->exigeEcheance() ? $ligne->date_operation : null,

@@ -4,6 +4,7 @@ namespace App\Livewire\Depenses;
 
 use App\Enums\ModeReglement;
 use App\Enums\Permission;
+use App\Livewire\Concerns\SaisitRetenue;
 use App\Livewire\Concerns\Toasts;
 use App\Models\Depense;
 use App\Models\DepenseCategorie;
@@ -12,6 +13,7 @@ use App\Rules\MoneyAmount;
 use App\Services\Depenses\Depenses;
 use App\Services\Depenses\MontantsDepense;
 use App\Support\Money;
+use App\Support\RetenueSource;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Contracts\View\View;
@@ -28,7 +30,7 @@ use Livewire\WithFileUploads;
  */
 class FormulaireDepense extends Component
 {
-    use Toasts, WithFileUploads;
+    use SaisitRetenue, Toasts, WithFileUploads;
 
     /** Taux proposés, en centièmes de % ; « libre » : TVA saisie, telle qu'écrite sur la facture. */
     public const TAUX = ['1900', '1300', '700', '0', 'libre'];
@@ -72,6 +74,9 @@ class FormulaireDepense extends Component
     public bool $tva_deductible = true;
 
     public string $note = '';
+
+    /** Retenue déjà opérée : elle ne se change plus ici. */
+    public bool $retenueOperee = false;
 
     // Déjà payée.
     public bool $payee = false;
@@ -120,6 +125,8 @@ class FormulaireDepense extends Component
         $this->timbre = $this->avecTimbre ? $d->timbre->toInput() : '1';
         $this->tva_deductible = $d->tva_deductible;
         $this->note = (string) $d->note;
+        $this->remplirRetenue($d->rs_taux, $d->rs_base, $d->rs_code);
+        $this->retenueOperee = $d->paiements()->retenues()->exists();
         $this->ouvert = true;
     }
 
@@ -135,10 +142,14 @@ class FormulaireDepense extends Component
         return (string) (MontantsDepense::tauxDe($ht, $tva) ?? 'libre');
     }
 
-    /** Le fournisseur propose sa catégorie habituelle. */
+    /** Le fournisseur propose sa catégorie et sa retenue à la source habituelles. */
     public function updatedFournisseurId(): void
     {
-        $categorie = Fournisseur::query()->find((int) $this->fournisseur_id)?->categorie_id;
+        $f = Fournisseur::query()->find((int) $this->fournisseur_id);
+        $categorie = $f?->categorie_id;
+        if (! $this->retenueOperee) {
+            $this->remplirRetenue($f?->rs_taux, $f?->rs_base, $f?->rs_code);
+        }
         if ($categorie !== null && $this->categorie_id === '') {
             $this->categorie_id = (string) $categorie;
             $this->updatedCategorieId();
@@ -217,13 +228,21 @@ class FormulaireDepense extends Component
         return MontantsDepense::parTaux($saisie, $timbre);
     }
 
+    /** Montant retenu d'après la saisie. */
+    public function montantRetenue(?MontantsDepense $m): Money
+    {
+        $choix = $this->choixRetenue();
+
+        return $m === null || $choix === null ? Money::zero() : ($choix['base'] === RetenueSource::TVA ? $m->tva : $m->ht->plus($m->tva))->percent($choix['taux']);
+    }
+
     public function enregistrer(Depenses $depenses): void
     {
         $this->authorize(Permission::DepensesGerer->value);
         $mode = ModeReglement::tryFrom($this->mode);
         $payee = $this->payee && $this->depenseId === null;
         $this->validate([
-            'fournisseur_id' => ['nullable', Rule::exists('fournisseurs', 'id')],
+            'fournisseur_id' => [$this->retenir && ! $this->retenueOperee ? 'required' : 'nullable', Rule::exists('fournisseurs', 'id')],
             'categorie_id' => ['required', Rule::exists('depense_categories', 'id')],
             'libelle' => ['required', 'string', 'max:160'],
             'numero_piece' => ['nullable', 'string', 'max:60'],
@@ -236,11 +255,12 @@ class FormulaireDepense extends Component
             'lignes.*.tva' => ['nullable', 'required_if:lignes.*.taux,libre', new MoneyAmount(0, 1_000_000_000_000)],
             'timbre' => [$this->avecTimbre ? 'required' : 'nullable', new MoneyAmount(0, 100_000)],
             'note' => ['nullable', 'string', 'max:500'],
+            ...($this->retenueOperee ? [] : $this->reglesRetenue()),
             'mode' => ['required', Rule::in(array_map(fn (ModeReglement $m) => $m->value, self::modesDirects()))],
             'numero' => [$payee && $mode?->exigeNumero() ? 'required' : 'nullable', 'string', 'max:30'],
             'fichiers' => ['array', 'max:10'],
             'fichiers.*' => ['file', 'max:'.Depenses::TAILLE_MAX_KO, 'extensions:'.implode(',', Depenses::TYPES_FICHIERS)],
-        ], ['date.before_or_equal' => __('factures.errors.date_future'), 'lignes.*.tva.required_if' => __('depenses.errors.vat_required'), 'fichiers.*.extensions' => __('dossiers.errors.format')], __('depenses.fields') + ['fichiers.*' => __('depenses.fields.fichiers'), 'lignes.*.montant' => __('depenses.fields.montant'),
+        ], ['fournisseur_id.required' => __('depenses.errors.withholding_supplier'), 'date.before_or_equal' => __('factures.errors.date_future'), 'lignes.*.tva.required_if' => __('depenses.errors.vat_required'), 'fichiers.*.extensions' => __('dossiers.errors.format')], __('depenses.fields') + ['fichiers.*' => __('depenses.fields.fichiers'), 'lignes.*.montant' => __('depenses.fields.montant'),
             'lignes.*.taux' => __('depenses.fields.taux'), 'lignes.*.tva' => __('depenses.fields.tva')]);
 
         $m = $this->montants();
@@ -258,9 +278,9 @@ class FormulaireDepense extends Component
                     'categorie_id' => (int) $this->categorie_id, 'libelle' => trim($this->libelle), 'numero_piece' => trim($this->numero_piece) ?: null,
                     'date' => $date, 'echeance' => $this->echeance !== '' ? CarbonImmutable::parse($this->echeance) : null,
                     'tva_deductible' => $this->tva_deductible, 'note' => trim($this->note) ?: null,
-                ], $m, $depense);
+                ] + ($this->retenueOperee ? [] : $this->donneesRetenue()), $m, $depense);
                 if ($payee && $mode !== null) {
-                    $depenses->payer($depense, ['date' => $date, 'mode' => $mode, 'montant' => $depense->net, 'numero' => trim($this->numero) ?: null]);
+                    $depenses->payer($depense, ['date' => $date, 'mode' => $mode, 'montant' => $depense->net->minus($depense->retenuePrevue()), 'numero' => trim($this->numero) ?: null] + $this->donneesRetenue());
                 }
 
                 return $depense;
@@ -303,8 +323,13 @@ class FormulaireDepense extends Component
 
     public function render(): View
     {
+        $m = $this->montants();
+        $sousSeuil = $m !== null && str_starts_with($this->rs_code, 'RS7_') && $m->ht->plus($m->tva)->millimes < (int) config('tej.seuil_achats');
+
         return view('livewire.depenses.formulaire-depense', [
-            'm' => $this->montants(),
+            'm' => $m,
+            'montantRetenue' => $this->montantRetenue($m),
+            'sousSeuil' => $sousSeuil,
             'fournisseurs' => $this->ouvert ? Fournisseur::query()->where(fn ($q) => $q->where('actif', true)->orWhere('id', (int) $this->fournisseur_id))->orderBy('nom')->get(['id', 'nom']) : collect(),
             'categories' => $this->ouvert ? DepenseCategorie::query()->where(fn ($q) => $q->where('actif', true)->orWhere('id', (int) $this->categorie_id))->orderBy('position')->orderBy('nom')->get(['id', 'nom', 'compte']) : collect(),
             'modes' => self::modesDirects(),

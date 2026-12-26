@@ -123,7 +123,7 @@ it('refuse un justificatif d’un autre format et une date de paiement à venir'
 it('propose le reste moins la retenue dans le tiroir de paiement', function () {
     $d = ($this->depense)();
     Livewire::test(FormulairePaiement::class)->dispatch('depense-payer', id: $d->id)
-        ->assertSet('montant', '1190,000')->set('retenue', 'ttc:1000')->assertSet('montant', '1071,000')
+        ->assertSet('montant', '1190,000')->set('retenir', true)->set('rs_code', 'RS1_000002')->assertSet('retenue', 'ttc:1000')->assertSet('montant', '1071,000')
         ->set('mode', 'cheque')->call('payer')->assertHasErrors('numero')
         ->set('numero', '0099')->call('payer')->assertHasNoErrors();
     expect($d->fresh()->statut)->toBe(StatutDepense::Payee);
@@ -195,7 +195,7 @@ it('gère les fournisseurs : compte 401 proposé et unique, matricule chiffré, 
 
 it('réserve les dépenses à l’administrateur et au comptable, saisie retirable', function () {
     $d = ($this->depense)();
-    $routes = ['depenses.index', 'depenses.recurrentes', 'depenses.fournisseurs', 'depenses.budgets', 'depenses.retenues'];
+    $routes = ['depenses.index', 'depenses.recurrentes', 'depenses.fournisseurs', 'depenses.budgets', 'depenses.retenues', 'depenses.tej'];
     foreach ($routes as $r) {
         $this->get(route($r))->assertOk();
     }

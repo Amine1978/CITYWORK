@@ -21,6 +21,10 @@
 
     <div class="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div class="min-w-0 space-y-6">
+            @php $prevue = $d->retenuePrevue(); @endphp
+            @if ($prevue->isPositive())
+                <p class="flex items-start gap-2 rounded-xl bg-night-50 p-4 text-sm text-night-700 dark:bg-night-400/15 dark:text-night-200"><x-heroicon-o-receipt-percent class="size-5 shrink-0" aria-hidden="true" />{{ __('tej.prevue', ['montant' => $prevue->format()]) }}</p>
+            @endif
             <x-ui.table>
                 <x-slot:toolbar><h2 class="font-semibold text-ink dark:text-white">{{ __('depenses.payments') }}</h2></x-slot:toolbar>
                 <x-slot:head>

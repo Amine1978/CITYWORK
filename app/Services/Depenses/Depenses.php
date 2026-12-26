@@ -36,12 +36,16 @@ final class Depenses
     /**
      * Crée ou modifie une dépense. Une dépense préparée (brouillon) est confirmée.
      *
-     * @param  array{fournisseur_id: int|null, categorie_id: int, libelle: string, numero_piece: string|null, date: CarbonImmutable, echeance: CarbonImmutable|null, tva_deductible: bool, note?: string|null}  $donnees
+     * @param  array{fournisseur_id: int|null, categorie_id: int, libelle: string, numero_piece: string|null, date: CarbonImmutable, echeance: CarbonImmutable|null, tva_deductible: bool, note?: string|null, rs_taux?: int|null, rs_base?: string|null, rs_code?: string|null}  $donnees
      */
     public function enregistrer(array $donnees, MontantsDepense $m, ?Depense $depense = null): Depense
     {
         if (! $m->net()->isPositive()) {
             throw new DomainException(__('depenses.errors.zero'));
+        }
+
+        if (($donnees['rs_taux'] ?? null) !== null && $donnees['fournisseur_id'] === null) {
+            throw new DomainException(__('depenses.errors.withholding_supplier'));
         }
 
         return DB::transaction(function () use ($donnees, $m, $depense) {
@@ -84,7 +88,7 @@ final class Depenses
      * Paie tout ou partie d'une dépense, avec au besoin une retenue à la source : la retenue
      * et le paiement soldent ensemble la dette envers le fournisseur.
      *
-     * @param  array{date: CarbonImmutable, mode: ModeReglement, montant: Money, reference?: string|null, numero?: string|null, banque?: string|null, echeance?: CarbonImmutable|null, rs_taux?: int|null, rs_base?: string|null, source?: string, rapproche_le?: CarbonImmutable|null}  $p
+     * @param  array{date: CarbonImmutable, mode: ModeReglement, montant: Money, reference?: string|null, numero?: string|null, banque?: string|null, echeance?: CarbonImmutable|null, rs_taux?: int|null, rs_base?: string|null, rs_code?: string|null, source?: string, rapproche_le?: CarbonImmutable|null}  $p
      */
     public function payer(Depense $depense, array $p): DepensePaiement
     {
@@ -127,7 +131,7 @@ final class Depenses
 
             if ($retenue->isPositive()) {
                 $depense->paiements()->create(['date' => $p['date'], 'mode' => ModeReglement::RetenueSource, 'montant' => $retenue,
-                    'rs_taux' => $taux, 'rs_base' => $p['rs_base'] ?? RetenueSource::TTC, 'saisi_par' => auth()->id()]);
+                    'rs_taux' => $taux, 'rs_base' => $p['rs_base'] ?? RetenueSource::TTC, 'rs_code' => $p['rs_code'] ?? null, 'saisi_par' => auth()->id()]);
             }
             $paiement = $depense->paiements()->create([
                 'date' => $p['date'], 'mode' => $mode, 'montant' => $p['montant'], 'reference' => $p['reference'] ?? null,
@@ -246,6 +250,7 @@ final class Depenses
             $nombre += DB::transaction(function () use ($id, $limite) {
                 $r = DepenseRecurrente::query()->whereKey($id)->lockForUpdate()->firstOrFail();
                 $mois = $r->moisJusqua($limite);
+                $f = $r->fournisseur; // Sa retenue habituelle est reprise.
                 foreach ($mois as $m) {
                     $date = $r->dateDuMois($m);
                     $montants = new MontantsDepense($r->total_ht, $r->tva, $r->timbre);
@@ -254,6 +259,7 @@ final class Depenses
                         'libelle' => Str::limit($r->libelle, 140, '').' – '.Fmt::mois($m), 'date' => $date, 'echeance' => $date->addDays($r->echeance_jours),
                         'total_ht' => $r->total_ht, 'tva' => $r->tva, 'lignes_tva' => $montants->ventilation(), 'timbre' => $r->timbre, 'net' => $montants->net(),
                         'tva_deductible' => $r->tva_deductible, 'cout' => $montants->cout($r->tva_deductible), 'statut' => StatutDepense::Brouillon,
+                        'rs_taux' => $f?->rs_taux, 'rs_base' => $f?->rs_base, 'rs_code' => $f?->rs_code,
                     ]);
                     $r->prochain_mois = $r->apres($m);
                 }

@@ -13,6 +13,7 @@ use App\Services\Depenses\MontantsDepense;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 /**
  * Dépenses de démonstration : fournisseurs, budgets, récurrences, trois mois de dépenses
@@ -37,8 +38,11 @@ class DepensesSeeder extends Seeder
             ['Immobilière du Lac', '1122334/C/A/M/000', 'Loyer et charges locatives'], ['STEG', null, 'Électricité, eau et gaz'], ['Topnet', null, 'Internet et téléphone'],
             ['Clean Pro Services', '5566778/D/A/M/000', 'Entretien et nettoyage'], ['Cabinet Mansour', '9988776/E/A/P/000', 'Honoraires'], ['Bureau Plus', null, 'Équipement et mobilier'],
         ] as [$nom, $mf, $categorie]) {
-            $f[$nom] = Fournisseur::query()->create(['nom' => $nom, 'matricule_fiscal' => $mf, 'compte_comptable' => Fournisseur::compteSuivant(), 'categorie_id' => $cat[$categorie]])->id;
+            $f[$nom] = Fournisseur::query()->create(['nom' => $nom, 'matricule_fiscal' => $mf, ...($mf !== null ? ['adresse' => 'Les Berges du Lac, 1053 Tunis', 'telephone' => '71 000 000', 'email' => 'contact@'.Str::slug($nom).'.example'] : []), 'compte_comptable' => Fournisseur::compteSuivant(), 'categorie_id' => $cat[$categorie]])->id;
         }
+        // Retenues habituelles : loyer et honoraires au régime réel.
+        Fournisseur::query()->whereKey($f['Immobilière du Lac'])->update(['rs_taux' => 1000, 'rs_base' => 'ttc', 'rs_code' => 'RS1_000002']);
+        Fournisseur::query()->whereKey($f['Cabinet Mansour'])->update(['rs_taux' => 300, 'rs_base' => 'ttc', 'rs_code' => 'RS2_000002']);
 
         $saisir = function (string $libelle, string $categorie, ?string $fournisseur, string $ht, int $taux, CarbonImmutable $date, int $delai = 0, ?string $piece = null) use ($service, $cat, $f): ?Depense {
             return $date->isFuture() ? null : $service->enregistrer([
@@ -57,7 +61,7 @@ class DepensesSeeder extends Seeder
         for ($i = 2; $i >= 1; $i--) {
             $m = $mois->subMonthsNoOverflow($i);
             $cle = $m->format('ym');
-            $payer($saisir('Loyer du centre', 'Loyer et charges locatives', 'Immobilière du Lac', '1500', 1900, $m->setDay(1), 5, 'L-'.$cle), ModeReglement::Virement, $m->setDay(4), ['rs_taux' => 1000, 'rs_base' => 'ttc']);
+            $payer($saisir('Loyer du centre', 'Loyer et charges locatives', 'Immobilière du Lac', '1500', 1900, $m->setDay(1), 5, 'L-'.$cle), ModeReglement::Virement, $m->setDay(4), ['rs_taux' => 1000, 'rs_base' => 'ttc', 'rs_code' => 'RS1_000002']);
             $payer($saisir('Fibre et téléphone', 'Internet et téléphone', 'Topnet', '119', 1900, $m->setDay(3), 10, 'T-'.$cle), ModeReglement::Virement, $m->setDay(10));
             $payer($saisir('Électricité', 'Électricité, eau et gaz', 'STEG', $i === 1 ? '382,500' : '298', 1900, $m->setDay(12), 15, 'S-'.$cle), ModeReglement::Cheque, $m->setDay(20), ['numero' => '000'.(120 + $i), 'banque' => 'BIAT']);
             $payer($saisir('Salaire de l’accueil', 'Salaires', null, '1350', 0, $m->endOfMonth()->startOfDay()), ModeReglement::Virement, $m->endOfMonth()->startOfDay());

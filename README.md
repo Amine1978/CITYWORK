@@ -85,7 +85,8 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - **Dépense** : fournisseur (facultatif), catégorie, HT ou total payé, un ou plusieurs taux de TVA, échéance, justificatifs (photo ou PDF, stockage privé). Paiement total ou partiel ; un petit achat se saisit déjà payé.
 - **Récurrentes** : loyer, internet, salaires… préparés chaque nuit (`citywork:depenses`), à confirmer ou corriger.
 - **Budgets** mensuels par catégorie, avec alerte de dépassement.
-- **Retenues à la source** : retenues au paiement, suivies jusqu'au reversement, attestation PDF (le certificat officiel se fait sur TEJ).
+- **Retenues à la source** : case dans la dépense avec la nature (code TEJ) et le taux, opérées au paiement, suivies jusqu'au reversement, attestation PDF.
+- **Déclaration TEJ** : contrôle du mois, état Excel et fichier XML conforme au schéma officiel, à déposer sur la plateforme ; rectificatives après un dépôt.
 - **Liens** : débits du relevé bancaire, sorties et solde de caisse dans le journal, écritures d'achat dans l'export comptable, onglet « Résultat » de la direction.
 
 ## Tableau de bord de direction
@@ -437,6 +438,7 @@ Le guide complet est dans **[docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)**. Les sc
 | `php artisan citywork:mail-test [adresse]` | Affiche la configuration SMTP et envoie un e-mail de test |
 | `php artisan citywork:relances [--dry-run]` | Relances automatiques des factures en retard (planifiée chaque jour si `CITYWORK_RELANCES_AUTO=true`) |
 | `php artisan citywork:visites` | Rappel par e-mail, la veille, des visites des locaux prévues le lendemain (planifiée chaque jour) |
+| `php artisan citywork:tej` | Prépare le fichier TEJ du mois écoulé et prévient les gestionnaires (planifiée chaque jour à 6 h) |
 | `php artisan citywork:depenses` | Prépare les dépenses récurrentes du mois, à confirmer (planifiée chaque nuit) |
 | `php artisan citywork:carnets` | Rappel aux clients dont un carnet flex expire bientôt avec un solde (planifiée chaque jour) |
 

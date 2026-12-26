@@ -75,6 +75,20 @@
                 @endif
             </fieldset>
 
+            @if ($retenueOperee)
+                <p class="rounded-xl bg-slate-50 p-4 text-sm text-ink-muted dark:bg-white/4 dark:text-slate-400">{{ __('tej.deja_operee') }}</p>
+            @else
+                <x-depenses.retenue :$retenir :code="$rs_code" prefixe="depense-rs" :description="__('tej.case_hint')">
+                    @if ($montantRetenue->isPositive() && $m)
+                        <dl class="space-y-1 border-t border-slate-200 pt-3 text-sm tabular dark:border-white/10" aria-live="polite">
+                            <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('tej.retenu') }}</dt><dd class="font-semibold text-ink dark:text-white">{{ $montantRetenue->format() }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-ink-muted dark:text-slate-400">{{ __('tej.net_fournisseur') }}</dt><dd class="font-semibold text-ink dark:text-white">{{ $m->net()->minus($montantRetenue)->format() }}</dd></div>
+                        </dl>
+                    @endif
+                    @if ($sousSeuil)<p class="text-sm text-amber-700 dark:text-amber-300">{{ __('tej.remarques.seuil') }}</p>@endif
+                </x-depenses.retenue>
+            @endif
+
             @unless ($depenseId)
                 <x-ui.checkbox id="payee" wire:model.live="payee" :label="__('depenses.form.payee')" :description="__('depenses.form.payee_hint')" />
             @endunless

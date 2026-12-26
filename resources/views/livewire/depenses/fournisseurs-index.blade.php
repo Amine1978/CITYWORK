@@ -46,16 +46,25 @@
             <form id="fournisseur-form" wire:submit="enregistrer" class="space-y-5">
                 <x-ui.field :label="__('depenses.fields.nom')" for="nom" required><x-ui.input id="nom" wire:model="nom" maxlength="120" /></x-ui.field>
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <x-ui.field :label="__('depenses.fields.matricule_fiscal')" for="matricule_fiscal" :hint="__('depenses.fournisseurs.mf_hint')"><x-ui.input id="matricule_fiscal" wire:model="matricule_fiscal" maxlength="40" /></x-ui.field>
+                    <x-ui.field :label="__('depenses.fields.matricule_fiscal')" for="matricule_fiscal" :hint="__('depenses.fournisseurs.mf_hint')"><x-ui.input id="matricule_fiscal" wire:model.live.debounce.500ms="matricule_fiscal" maxlength="40" /></x-ui.field>
                     <x-ui.field :label="__('depenses.fields.compte_comptable')" for="compte_comptable" required><x-ui.input id="compte_comptable" wire:model="compte_comptable" class="font-mono" maxlength="20" /></x-ui.field>
                     <x-ui.field :label="__('depenses.fields.contact')" for="contact"><x-ui.input id="contact" wire:model="contact" /></x-ui.field>
                     <x-ui.field :label="__('depenses.fields.telephone')" for="telephone"><x-ui.input id="telephone" type="tel" wire:model="telephone" /></x-ui.field>
+                </div>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-ui.field :label="__('tej.personne')" for="personne" :hint="__('tej.personne_hint')">
+                        <x-ui.select id="personne" wire:model="personne"><option value="">{{ __('tej.personne_auto') }}</option><option value="PM">{{ __('tej.personnes.PM') }}</option><option value="PP">{{ __('tej.personnes.PP') }}</option></x-ui.select>
+                    </x-ui.field>
+                    @if ($date_naissance !== '' || preg_match('/^\d{8}$/', trim($matricule_fiscal)))
+                        <x-ui.field :label="__('tej.naissance')" for="date_naissance" :hint="__('tej.naissance_hint')"><x-ui.input id="date_naissance" type="date" wire:model="date_naissance" /></x-ui.field>
+                    @endif
                 </div>
                 <x-ui.field :label="__('depenses.fields.email')" for="email"><x-ui.input id="email" type="email" wire:model="email" /></x-ui.field>
                 <x-ui.field :label="__('depenses.fields.adresse')" for="adresse"><x-ui.input id="adresse" wire:model="adresse" /></x-ui.field>
                 <x-ui.field :label="__('depenses.fournisseurs.usual')" for="categorie_id" :hint="__('depenses.fournisseurs.usual_hint')">
                     <x-ui.select id="categorie_id" wire:model="categorie_id"><option value="">—</option>@foreach ($categories as $c)<option value="{{ $c->id }}">{{ $c->nom }}</option>@endforeach</x-ui.select>
                 </x-ui.field>
+                <x-depenses.retenue :$retenir :code="$rs_code" prefixe="fournisseur-rs" :label="__('tej.habituelle')" :description="__('tej.habituelle_hint')" />
             </form>
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="open = false">{{ __('ui.cancel') }}</x-ui.button>

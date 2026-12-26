@@ -29,6 +29,7 @@ use App\Livewire\Dashboard;
 use App\Livewire\Demandes\DemandeIndex;
 use App\Livewire\Demandes\DemandeShow;
 use App\Livewire\Depenses\BudgetsIndex;
+use App\Livewire\Depenses\DeclarationTejIndex;
 use App\Livewire\Depenses\DepenseIndex;
 use App\Livewire\Depenses\DepenseShow;
 use App\Livewire\Depenses\FournisseursIndex;
@@ -274,6 +275,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('/depenses/fournisseurs', FournisseursIndex::class)->name('fournisseurs');
             Route::get('/depenses/budgets', BudgetsIndex::class)->name('budgets');
             Route::get('/depenses/retenues', RetenuesOpereesIndex::class)->name('retenues');
+            Route::get('/depenses/tej', DeclarationTejIndex::class)->name('tej');
             Route::get('/depenses/retenues/{paiement}/attestation', [DepenseController::class, 'retenue'])->name('retenue-pdf');
             Route::get('/depenses/justificatifs/{fichier}', [DepenseController::class, 'fichier'])->name('fichier');
             Route::get('/depenses/{depense}', DepenseShow::class)->whereNumber('depense')->name('show');

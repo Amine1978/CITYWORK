@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\DateChiffree;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,18 +22,24 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string|null $adresse
  * @property int|null $categorie_id Catégorie habituelle.
  * @property bool $actif
+ * @property string|null $personne PM (morale) ou PP (physique), pour TEJ.
+ * @property CarbonImmutable|null $date_naissance Chiffrée ; exigée par TEJ avec une CIN.
+ * @property int|null $rs_taux Retenue à la source habituelle, en centièmes de %.
+ * @property string|null $rs_base
+ * @property string|null $rs_code Nature de l'opération TEJ.
  */
 class Fournisseur extends Model
 {
     use LogsActivity;
 
-    protected $fillable = ['nom', 'matricule_fiscal', 'compte_comptable', 'contact', 'telephone', 'email', 'adresse', 'categorie_id', 'actif'];
+    protected $fillable = ['nom', 'matricule_fiscal', 'compte_comptable', 'contact', 'telephone', 'email', 'adresse', 'categorie_id', 'actif',
+        'personne', 'date_naissance', 'rs_taux', 'rs_base', 'rs_code'];
 
     protected $attributes = ['actif' => true];
 
     protected function casts(): array
     {
-        return ['matricule_fiscal' => 'encrypted', 'actif' => 'boolean'];
+        return ['matricule_fiscal' => 'encrypted', 'actif' => 'boolean', 'rs_taux' => 'integer', 'date_naissance' => DateChiffree::class];
     }
 
     /** Prochain numéro libre de la série 401NNN. */

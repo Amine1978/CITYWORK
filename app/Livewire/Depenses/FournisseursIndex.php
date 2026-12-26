@@ -4,6 +4,7 @@ namespace App\Livewire\Depenses;
 
 use App\Enums\Permission;
 use App\Enums\StatutDepense;
+use App\Livewire\Concerns\SaisitRetenue;
 use App\Livewire\Concerns\Toasts;
 use App\Models\DepenseCategorie;
 use App\Models\Fournisseur;
@@ -19,7 +20,7 @@ use Livewire\WithPagination;
 #[Title('Fournisseurs')]
 class FournisseursIndex extends Component
 {
-    use Toasts, WithPagination;
+    use SaisitRetenue, Toasts, WithPagination;
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -44,9 +45,21 @@ class FournisseursIndex extends Component
 
     public string $categorie_id = '';
 
+    public string $personne = '';
+
+    public string $date_naissance = '';
+
+    /** Fiche à ouvrir en arrivant (lien depuis la déclaration TEJ). */
+    #[Url(except: '')]
+    public string $fiche = '';
+
     public function mount(): void
     {
         $this->authorize(Permission::DepensesVoir->value);
+        if (ctype_digit($this->fiche) && auth()->user()->can(Permission::DepensesGerer->value) && Fournisseur::query()->whereKey((int) $this->fiche)->exists()) {
+            $this->modifier((int) $this->fiche);
+        }
+        $this->fiche = '';
     }
 
     public function updatingSearch(): void
@@ -70,9 +83,11 @@ class FournisseursIndex extends Component
         $this->resetExcept('search');
         $this->resetErrorBag();
         $this->fournisseurId = $f->id;
-        foreach (['nom', 'matricule_fiscal', 'compte_comptable', 'contact', 'telephone', 'email', 'adresse', 'categorie_id'] as $champ) {
+        foreach (['nom', 'matricule_fiscal', 'compte_comptable', 'contact', 'telephone', 'email', 'adresse', 'categorie_id', 'personne'] as $champ) {
             $this->{$champ} = (string) $f->{$champ};
         }
+        $this->date_naissance = (string) $f->date_naissance?->toDateString();
+        $this->remplirRetenue($f->rs_taux, $f->rs_base, $f->rs_code);
         $this->ouvert = true;
     }
 
@@ -89,10 +104,13 @@ class FournisseursIndex extends Component
             'email' => ['nullable', 'email', 'max:160'],
             'adresse' => ['nullable', 'string', 'max:255'],
             'categorie_id' => ['nullable', Rule::exists('depense_categories', 'id')],
-        ], ['compte_comptable.regex' => __('depenses.fournisseurs.account_format', ['prefixe' => $prefixe])], __('depenses.fields'));
+            'personne' => ['nullable', 'in:PM,PP'],
+            'date_naissance' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+        ] + $this->reglesRetenue(), ['compte_comptable.regex' => __('depenses.fournisseurs.account_format', ['prefixe' => $prefixe])], __('depenses.fields'));
 
+        unset($donnees['rs_code'], $donnees['retenue']);
         $fournisseur = $this->fournisseurId !== null ? Fournisseur::query()->findOrFail($this->fournisseurId) : new Fournisseur;
-        $fournisseur->fill(array_map(fn (?string $v) => trim((string) $v) ?: null, $donnees))->save();
+        $fournisseur->fill(array_map(fn (?string $v) => trim((string) $v) ?: null, $donnees) + $this->donneesRetenue())->save();
         $this->ouvert = false;
         $this->toast('success', __('depenses.fournisseurs.saved'), $this->nom);
     }

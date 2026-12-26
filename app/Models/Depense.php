@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\MoneyCast;
 use App\Enums\StatutDepense;
+use App\Services\Depenses\Depenses;
 use App\Services\Depenses\MontantsDepense;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -36,6 +37,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property Money $montant_regle
  * @property StatutDepense $statut
  * @property string|null $note
+ * @property int|null $rs_taux Retenue à la source prévue, opérée au paiement.
+ * @property string|null $rs_base
+ * @property string|null $rs_code
  * @property int|null $cree_par
  */
 class Depense extends Model
@@ -43,14 +47,15 @@ class Depense extends Model
     use LogsActivity;
 
     protected $fillable = ['fournisseur_id', 'categorie_id', 'recurrente_id', 'periode', 'libelle', 'numero_piece', 'date', 'echeance',
-        'total_ht', 'tva', 'lignes_tva', 'timbre', 'net', 'tva_deductible', 'cout', 'montant_regle', 'statut', 'note', 'cree_par'];
+        'total_ht', 'tva', 'lignes_tva', 'timbre', 'net', 'tva_deductible', 'cout', 'montant_regle', 'statut', 'note', 'cree_par',
+        'rs_taux', 'rs_base', 'rs_code'];
 
     protected $attributes = ['tva' => 0, 'timbre' => 0, 'montant_regle' => 0, 'tva_deductible' => true, 'statut' => 'a_payer'];
 
     protected function casts(): array
     {
         return [
-            'date' => 'immutable_date', 'echeance' => 'immutable_date', 'statut' => StatutDepense::class, 'tva_deductible' => 'boolean', 'lignes_tva' => 'array',
+            'date' => 'immutable_date', 'echeance' => 'immutable_date', 'statut' => StatutDepense::class, 'tva_deductible' => 'boolean', 'lignes_tva' => 'array', 'rs_taux' => 'integer',
             'total_ht' => MoneyCast::class, 'tva' => MoneyCast::class, 'timbre' => MoneyCast::class, 'net' => MoneyCast::class,
             'cout' => MoneyCast::class, 'montant_regle' => MoneyCast::class,
         ];
@@ -87,6 +92,13 @@ class Depense extends Model
     public function reste(): Money
     {
         return $this->net->minus($this->montant_regle);
+    }
+
+    /** Retenue à la source prévue et pas encore opérée. */
+    public function retenuePrevue(): Money
+    {
+        return $this->rs_taux === null || $this->fournisseur_id === null || $this->paiements()->retenues()->exists()
+            ? Money::zero() : Depenses::retenue($this, $this->rs_taux, (string) $this->rs_base);
     }
 
     public function estBrouillon(): bool
@@ -184,7 +196,7 @@ class Depense extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('depenses')
-            ->logOnly(['fournisseur_id', 'categorie_id', 'libelle', 'numero_piece', 'date', 'echeance', 'total_ht', 'tva', 'timbre', 'net', 'statut'])
+            ->logOnly(['fournisseur_id', 'categorie_id', 'libelle', 'numero_piece', 'date', 'echeance', 'total_ht', 'tva', 'timbre', 'net', 'statut', 'rs_taux', 'rs_code'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }

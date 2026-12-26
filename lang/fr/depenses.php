@@ -4,7 +4,7 @@ return [
     'title' => 'Dépenses',
     'description' => 'Factures fournisseurs et petits achats : à payer, payées, avec leurs justificatifs.',
     'payments' => 'Paiements',
-    'tabs' => ['index' => 'Dépenses', 'recurrentes' => 'Récurrentes', 'fournisseurs' => 'Fournisseurs', 'budgets' => 'Budgets', 'retenues' => 'Retenues à reverser'],
+    'tabs' => ['index' => 'Dépenses', 'recurrentes' => 'Récurrentes', 'fournisseurs' => 'Fournisseurs', 'budgets' => 'Budgets', 'retenues' => 'Retenues à reverser', 'tej' => 'Déclaration TEJ'],
     'new' => 'Nouvelle dépense',
     'edit' => 'Modifier la dépense',
     'confirm_title' => 'Vérifier et confirmer',
@@ -54,7 +54,7 @@ return [
         'compte_comptable' => 'Compte fournisseur', 'compte' => 'Compte', 'detail' => 'Détail', 'debite_le' => 'Débité le',
         'nom' => 'Nom', 'matricule_fiscal' => 'Matricule fiscal ou CIN', 'contact' => 'Contact', 'telephone' => 'Téléphone', 'email' => 'E-mail', 'adresse' => 'Adresse',
         'frequence' => 'Fréquence', 'jour' => 'Jour du mois', 'echeance_jours' => 'Délai de paiement (jours)', 'prochain_mois' => 'Prochain mois', 'fin_mois' => 'Dernier mois',
-        'tva_deductible' => 'TVA déductible',
+        'tva_deductible' => 'TVA déductible', 'rs_code' => 'Nature de l’opération', 'personne' => 'Personne', 'date_naissance' => 'Date de naissance',
     ],
     'form' => [
         'saisie' => 'Montant saisi', 'ajouter_ligne' => 'Ajouter un taux de TVA', 'retirer' => 'Retirer', 'retirer_ligne' => 'Retirer la ligne :n',
@@ -123,7 +123,7 @@ return [
         'pdf' => 'Attestation PDF', 'pdf_title' => 'Attestation de retenue à la source',
         'tej' => 'N° du certificat TEJ', 'tej_add' => 'Saisir le n° TEJ', 'tej_saved' => 'N° TEJ enregistré',
         'tej_note' => 'Depuis le 1er janvier 2026, le certificat officiel s’établit sur la plateforme TEJ. L’attestation PDF informe le fournisseur ; elle ne le remplace pas.',
-        'empty_title' => 'Aucune retenue', 'empty_text' => 'Choisissez un taux de retenue en payant une dépense.',
+        'empty_title' => 'Aucune retenue', 'empty_text' => 'Cochez « Retenue à la source » en saisissant ou en payant une dépense.',
         'doc' => [
             'intro' => 'Nous attestons avoir retenu à la source, sur le paiement décrit ci-dessous, le montant suivant pour le compte de l’État.',
             'payer' => 'Établissement payeur', 'beneficiary' => 'Bénéficiaire', 'date' => 'Date du paiement', 'invoice' => 'Facture', 'object' => 'Objet',

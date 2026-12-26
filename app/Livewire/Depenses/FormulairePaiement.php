@@ -4,12 +4,12 @@ namespace App\Livewire\Depenses;
 
 use App\Enums\ModeReglement;
 use App\Enums\Permission;
+use App\Livewire\Concerns\SaisitRetenue;
 use App\Livewire\Concerns\Toasts;
 use App\Models\Depense;
 use App\Rules\MoneyAmount;
 use App\Services\Depenses\Depenses;
 use App\Support\Money;
-use App\Support\RetenueSource;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Contracts\View\View;
@@ -22,7 +22,7 @@ use Livewire\Component;
  */
 class FormulairePaiement extends Component
 {
-    use Toasts;
+    use SaisitRetenue, Toasts;
 
     public bool $ouvert = false;
 
@@ -42,9 +42,6 @@ class FormulairePaiement extends Component
 
     public string $echeance = '';
 
-    /** Taux de la retenue « base:taux » (ex. « ttc:1000 »), ou vide. */
-    public string $retenue = '';
-
     #[On('depense-payer')]
     public function ouvrir(int $id): void
     {
@@ -57,22 +54,16 @@ class FormulairePaiement extends Component
         $this->resetErrorBag();
         $this->depenseId = $d->id;
         $this->date = today()->toDateString();
-        $this->montant = $d->reste()->toInput();
+        if (! $d->paiements()->retenues()->exists()) {
+            $this->remplirRetenue($d->rs_taux, $d->rs_base, $d->rs_code);
+        }
+        $this->montant = Money::max(Money::zero(), $d->reste()->minus($this->montantRetenue($d)))->toInput();
         $this->ouvert = true;
     }
 
     private function depense(): ?Depense
     {
         return $this->depenseId === null ? null : Depense::query()->with(['fournisseur:id,nom', 'paiements'])->find($this->depenseId);
-    }
-
-    /**
-     * @return array{base: string, taux: int}|null
-     */
-    private function choixRetenue(): ?array
-    {
-        return array_key_exists($this->retenue, RetenueSource::options()) && preg_match('/^(ttc|tva):(\d{1,5})$/', $this->retenue, $m) === 1
-            ? ['base' => $m[1], 'taux' => (int) $m[2]] : null;
     }
 
     private function montantRetenue(Depense $d): Money
@@ -83,7 +74,7 @@ class FormulairePaiement extends Component
     }
 
     /** Le montant à verser devient le reste, moins la retenue. */
-    public function updatedRetenue(): void
+    protected function retenueChangee(): void
     {
         $d = $this->depense();
         if ($d !== null) {
@@ -107,17 +98,15 @@ class FormulairePaiement extends Component
             'numero' => [$mode?->exigeNumero() ? 'required' : 'nullable', 'string', 'max:30'],
             'banque' => ['nullable', 'string', 'max:60'],
             'echeance' => [$mode?->exigeEcheance() ? 'required' : 'nullable', 'date_format:Y-m-d'],
-            'retenue' => ['nullable', Rule::in(array_keys(RetenueSource::options()))],
+            ...$this->reglesRetenue(),
         ], ['date.before_or_equal' => __('factures.errors.date_future')], __('depenses.fields'));
 
-        $choix = $this->choixRetenue();
         try {
             $paiement = $depenses->payer($d, [
                 'date' => CarbonImmutable::parse($this->date), 'mode' => ModeReglement::from($this->mode), 'montant' => Money::parse($this->montant),
                 'reference' => trim($this->reference) ?: null, 'numero' => trim($this->numero) ?: null, 'banque' => trim($this->banque) ?: null,
                 'echeance' => $this->echeance !== '' ? CarbonImmutable::parse($this->echeance) : null,
-                'rs_taux' => $choix['taux'] ?? null, 'rs_base' => $choix['base'] ?? null,
-            ]);
+            ] + $this->donneesRetenue());
         } catch (DomainException $e) {
             $this->addError('montant', $e->getMessage());
 
@@ -137,7 +126,7 @@ class FormulairePaiement extends Component
             'modes' => Depenses::modes(),
             'modeChoisi' => ModeReglement::tryFrom($this->mode),
             'montantRetenue' => $d !== null ? $this->montantRetenue($d) : Money::zero(),
-            'retenues' => $d !== null && $d->fournisseur_id !== null && ! $d->paiements->contains(fn ($p) => $p->estRetenue()) ? RetenueSource::options() : [],
+            'peutRetenir' => $d !== null && $d->fournisseur_id !== null && ! $d->paiements->contains(fn ($p) => $p->estRetenue()),
         ]);
     }
 }

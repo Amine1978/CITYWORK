@@ -29,6 +29,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string $source manuel ou releve
  * @property int|null $rs_taux
  * @property string|null $rs_base
+ * @property string|null $rs_code Nature de l'opération TEJ.
  * @property CarbonImmutable|null $reverse_le Retenue reversée à l'État.
  * @property string|null $certificat_tej
  * @property int|null $saisi_par
@@ -38,7 +39,7 @@ class DepensePaiement extends Model
     use LogsActivity;
 
     protected $fillable = ['depense_id', 'date', 'mode', 'montant', 'reference', 'numero', 'banque', 'echeance', 'rapproche_le', 'source',
-        'rs_taux', 'rs_base', 'reverse_le', 'certificat_tej', 'saisi_par'];
+        'rs_taux', 'rs_base', 'rs_code', 'reverse_le', 'certificat_tej', 'saisi_par'];
 
     protected $attributes = ['source' => 'manuel'];
 

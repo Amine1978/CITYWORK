@@ -1,5 +1,5 @@
 {{-- Onglets du module Dépenses. --}}
-@php $onglets = ['index' => 'shopping-cart', 'recurrentes' => 'arrow-path', 'fournisseurs' => 'building-storefront', 'budgets' => 'chart-pie', 'retenues' => 'receipt-percent']; @endphp
+@php $onglets = ['index' => 'shopping-cart', 'recurrentes' => 'arrow-path', 'fournisseurs' => 'building-storefront', 'budgets' => 'chart-pie', 'retenues' => 'receipt-percent', 'tej' => 'cloud-arrow-up']; @endphp
 <nav aria-label="{{ __('depenses.title') }}" class="-mx-1 mb-6 overflow-x-auto pb-1">
     <ul class="flex w-max gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200/70 dark:bg-white/4 dark:ring-white/10">
         @foreach ($onglets as $cle => $icone)

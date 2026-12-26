@@ -48,6 +48,13 @@ Schedule::command('citywork:depenses')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Retenues à la source du mois écoulé : fichier TEJ préparé, puis rappel avant l'échéance.
+Schedule::command('citywork:tej')
+    ->dailyAt((string) config('tej.heure', '06:00'))
+    ->timezone('Africa/Tunis')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Rapport de direction du mois écoulé : le 1er du mois (rattrapé jusqu'au 7 en cas d'arrêt).
 Schedule::command('citywork:rapport-direction')
     ->dailyAt((string) config('citywork.direction.heure', '08:00'))
