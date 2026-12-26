@@ -11,6 +11,7 @@ use App\Models\Centre;
 use App\Models\Client;
 use App\Models\Contrat;
 use App\Models\Courrier;
+use App\Models\Demande;
 use App\Models\Facture;
 use App\Models\Formule;
 use App\Models\Occupation;
@@ -160,6 +161,10 @@ class Dashboard extends Component
             'effets' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->indicateurs() : null,
             'retenues' => $user->can(Permission::JournauxVoir->value) ? app(Tresorerie::class)->certificatsARecevoir() : null,
             'dossiers' => $user->can(Permission::ClientsVoir->value) ? $this->dossiers() : null,
+            'demandes' => $user->can(Permission::DemandesGerer->value) ? [
+                'ouvertes' => Demande::query()->whereIn('statut', Demande::OUVERTS)->count(),
+                'retard' => Demande::query()->enRetard()->count(),
+            ] : null,
             'user' => $user,
             'centre' => $centre,
             'steps' => $steps,

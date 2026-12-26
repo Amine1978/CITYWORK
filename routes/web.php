@@ -22,6 +22,8 @@ use App\Livewire\Contrats\ContratIndex;
 use App\Livewire\Courrier\CourrierIndex;
 use App\Livewire\Courrier\EnvoisIndex;
 use App\Livewire\Dashboard;
+use App\Livewire\Demandes\DemandeIndex;
+use App\Livewire\Demandes\DemandeShow;
 use App\Livewire\Devis\DevisIndex;
 use App\Livewire\Devis\DevisShow;
 use App\Livewire\Dossiers\DossierIndex;
@@ -35,6 +37,8 @@ use App\Livewire\Parametres\ModelesDocuments;
 use App\Livewire\Parametres\Sauvegardes;
 use App\Livewire\Portal\PortalAvis;
 use App\Livewire\Portal\PortalCourrier;
+use App\Livewire\Portal\PortalDemandes;
+use App\Livewire\Portal\PortalDemandeShow;
 use App\Livewire\Portal\PortalDevis;
 use App\Livewire\Portal\PortalDossier;
 use App\Livewire\Portal\PortalFactures;
@@ -112,6 +116,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tableau-de-bord', Dashboard::class)
             ->middleware('permission:'.Permission::TableauDeBordVoir->value)
             ->name('dashboard');
+
+        // Demandes et incidents des clients.
+        Route::middleware('permission:'.Permission::DemandesGerer->value)->group(function () {
+            Route::get('/demandes', DemandeIndex::class)->name('demandes.index');
+            Route::get('/demandes/{demande}', DemandeShow::class)->whereNumber('demande')->name('demandes.show');
+        });
 
         // Prospects et visites.
         Route::middleware('permission:'.Permission::ProspectsGerer->value)->group(function () {
@@ -294,6 +304,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/dossier', PortalDossier::class)->name('dossier');
         Route::get('/courrier', PortalCourrier::class)->name('courrier');
         Route::get('/flex', PortalFlex::class)->name('flex');
+        Route::get('/demandes', PortalDemandes::class)->name('demandes');
+        Route::get('/demandes/{demande}', PortalDemandeShow::class)->whereNumber('demande')->name('demandes.show');
         Route::post('/paiement/{type}/{id}', [PaiementController::class, 'payerPortail'])
             ->whereIn('type', ['facture', 'avis'])->whereNumber('id')->middleware('throttle:20,1')->name('payer');
         Route::get('/courrier/fichiers/{fichier}', CourrierFichierController::class)->name('courrier.fichier');

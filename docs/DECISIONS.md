@@ -939,3 +939,16 @@ Choix validés : obligatoire pour l'administrateur et le comptable ; délai de 7
 - **Blocage par middleware** (`ExigerDeuxFacteurs`, groupe web) : seules restent permises la page Profil, la déconnexion, les routes d'activation de Fortify et la confirmation du mot de passe. Les appels Livewire sont filtrés par le nom du composant (profil seulement), pour qu'un onglet resté ouvert ou la palette de commandes ne contournent pas le blocage.
 - **Désactivation impossible** pour ces rôles : on peut annuler une activation non confirmée, pas retirer une double authentification active. La route Fortify `DELETE /user/two-factor-authentication` est refusée aussi.
 - **Réinitialisation par l'administrateur** : mot de passe de l'administrateur (5 essais par minute), journal d'audit, et réactivation exigée dès la connexion suivante (le délai de 7 jours n'est pas redonné). Pas sur son propre compte : un administrateur qui perd téléphone et codes de secours passe par un second administrateur, ou par une intervention sur le serveur.
+
+## Après la phase 6 — Demandes et incidents (26/12/2026)
+
+Choix validés : création depuis le portail et par l'accueil ; priorité et délai cible par catégorie ; suivi par e-mail et sur le portail ; intervention facturable via les services.
+
+- **Tables** `demande_categories` (priorité, délai en heures, service proposé, active), `demandes` (statut, échéance calculée à la création, attribution, dates de prise en charge, résolution et fermeture, note, consommation liée) et `demande_messages` (du client, du personnel ou interne). Neuf catégories par défaut créées par la migration.
+- **Échéance figée à la création** (date + délai de la catégorie) et recalculée à la réouverture ; changer le délai d'une catégorie ne touche pas les demandes en cours.
+- **« Attente client » suspend le retard** : la demande reste ouverte mais n'est plus comptée en retard ; un message du client la remet « en cours ».
+- **Facturation par les consommations** (module Services) plutôt qu'une facture directe : l'intervention rejoint la prochaine facture du client avec ses autres services, et reste modifiable tant qu'elle n'est pas facturée. Option réservée au droit « Saisir des consommations ».
+- **Isolation du portail** : `Demande` utilise `RestreintAuPortail` ; les messages internes ne sont jamais chargés côté portail. Limite de 10 demandes par heure et par compte client.
+- **E-mails en file d'attente**, sans bloquer l'action si l'envoi échoue (erreur journalisée). Destinataire côté client : l'e-mail du client, sinon ses comptes du portail ; côté centre : la personne chargée de la demande, sinon l'e-mail du centre.
+- **Référence `DM-AAAA-NNNN`** dérivée de l'identifiant : pas de numérotation légale à garantir pour ces demandes, donc pas de table de séquence.
+

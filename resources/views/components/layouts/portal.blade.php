@@ -8,6 +8,7 @@
         ['portal.flex', 'ticket', __('flex.portal.tab')],
         ['portal.courrier', 'envelope', __('courrier.portal.tab')],
         ['portal.dossier', 'folder-open', __('dossiers.portal.tab')],
+        ['portal.demandes', 'wrench-screwdriver', __('demandes.portal.tab')],
     ];
 @endphp
 <!DOCTYPE html>

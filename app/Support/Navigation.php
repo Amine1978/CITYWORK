@@ -36,6 +36,7 @@ final class Navigation
                 ['flex.index', 'ticket', Permission::FlexPointer, 'flex.*'],
                 ['dossiers.index', 'folder-open', Permission::ClientsVoir, 'dossiers.*'],
                 ['courrier.index', 'envelope', Permission::CourrierVoir, 'courrier.*'],
+                ['demandes.index', 'wrench-screwdriver', Permission::DemandesGerer, 'demandes.*'],
             ],
             'facturation' => [
                 ['factures.index', 'document-currency-euro', Permission::FacturesVoir, 'factures.*'],

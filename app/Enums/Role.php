@@ -56,6 +56,7 @@ enum Role: string
                 Permission::DossiersGerer,
                 Permission::CourrierVoir,
                 Permission::CourrierGerer,
+                Permission::DemandesGerer,
                 Permission::BureauxVoir,
                 Permission::BureauxGerer,
                 Permission::FlexPointer,

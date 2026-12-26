@@ -79,6 +79,17 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Demandes et incidents
+
+- **Création** : par le client depuis son portail (Demandes), ou par l'accueil (Demandes → Nouvelle demande) pour un appel ou un passage au comptoir. Référence `DM-AAAA-NNNN`.
+- **Catégories** (bouton Catégories) : chacune a une priorité (basse, normale, haute, urgente) et un délai cible en heures (ex. Internet : urgente, 4 h ; Ménage : normale, 24 h), et éventuellement un service à facturer proposé à la résolution.
+- **Cycle** : nouvelle → en cours (prise en charge, attribution) → attente client (réponse du client nécessaire ; le délai ne court plus) → résolue → fermée (confirmée par le client, ou fermée par le centre). Le client peut rouvrir une demande résolue : nouveau délai.
+- **Retard** : délai dépassé pour une demande nouvelle ou en cours ; badge rouge, filtre « En retard » et tuile du tableau de bord.
+- **Échanges** : réponses au client (e-mail et portail) et notes internes invisibles pour le client. Le centre (ou la personne chargée de la demande) reçoit un e-mail pour une nouvelle demande du portail, un message ou une réouverture.
+- **Facturation** : à la résolution, « Facturer une intervention » ajoute un service (quantité, prix modifiable) aux services à facturer du client, sur sa prochaine facture.
+- **Satisfaction** : le client note la résolution de 1 à 5 ; note moyenne et délai moyen de résolution sur 90 jours en tête de liste.
+- **Droit** : « Demandes et incidents » (`demandes.gerer`), donné à l'administrateur et à l'accueil.
+
 ## Double authentification obligatoire (au choix, compte par compte)
 
 - **Facultative par défaut** pour l'administrateur et le comptable (activable depuis Profil). Elle devient **obligatoire** quand l'administrateur coche « Double authentification obligatoire » dans la fiche de l'utilisateur (Paramètres → Utilisateurs). La case n'existe que pour ces deux rôles ; l'accueil et les clients du portail se connectent avec leur mot de passe seul.

@@ -52,6 +52,7 @@ return [
         'salles.gerer' => ['label' => 'Gérer les salles de réunion', 'description' => 'Créer et modifier les salles, leurs formules et tarifs.'],
         'courrier.voir' => ['label' => 'Consulter le courrier', 'description' => 'Courrier reçu et remis.'],
         'courrier.gerer' => ['label' => 'Gérer le courrier', 'description' => 'Enregistrer une réception, marquer remis, notifier.'],
+        'demandes.gerer' => ['label' => 'Demandes et incidents', 'description' => 'Traiter les demandes des clients (internet, climatisation, ménage, badge…), répondre et facturer une intervention.'],
         'factures.voir' => ['label' => 'Consulter la facturation', 'description' => 'Factures, mémoires, devis, avis d’échéance, El Fatoora (lecture, PDF).'],
         'factures.gerer' => ['label' => 'Facturer', 'description' => 'Facturer les abonnements et les salles, facturer à l’avance, éditer la facture d’un mémoire.'],
         'factures.annuler' => ['label' => 'Annuler une facture', 'description' => 'Émettre un avoir ou annuler un mémoire de règlement.'],

@@ -50,6 +50,12 @@
                     :href="route('dossiers.index', $dossiers['attente'] > 0 ? ['vue' => 'a_valider'] : [])" />
             @endif
 
+            @if ($demandes)
+                <x-ui.stat :label="__('demandes.dashboard.label')" :value="(string) $demandes['ouvertes']" icon="wrench-screwdriver" :tone="$demandes['retard'] > 0 ? 'danger' : ($demandes['ouvertes'] > 0 ? 'amber' : 'success')"
+                    :hint="__('demandes.dashboard.hint', ['retard' => $demandes['retard']])"
+                    :href="route('demandes.index', $demandes['retard'] > 0 ? ['vue' => 'retard'] : [])" />
+            @endif
+
             @if ($graphes['facturation'])
                 <x-ui.card :title="__('dashboard.charts.billing')" :description="__('dashboard.charts.billing_hint')" class="sm:col-span-2">
                     <x-ui.chart type="bar" unit="money" :height="290" :label="__('dashboard.charts.billing')"
