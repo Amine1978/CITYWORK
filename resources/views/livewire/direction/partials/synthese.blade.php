@@ -11,7 +11,7 @@
         $series[] = ['name' => __('direction.objectif'), 'type' => 'line', 'data' => array_map(fn ($l) => $dinars($l['objectif']), $suivi)];
     }
 @endphp
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
     <x-direction.kpi :label="__('direction.kpi.mois', ['mois' => mb_strtolower($p->moisLabel())])" :value="$d['mois']['montant']->format()" :evolution="$d['mois']['evolution']"
         :reference="$d['mois']['evolution'] !== null ? __('direction.kpi.n1', ['montant' => $d['mois']['n1']->format()]) : __('direction.kpi.no_n1')" />
     <x-direction.kpi :label="__('direction.kpi.annee', ['annee' => $p->mois->year])" :value="$d['annee']['montant']->format()" :evolution="$d['annee']['evolution']"
@@ -24,7 +24,7 @@
     <x-direction.kpi :label="__('direction.kpi.memoires')" :value="$d['memoires']['montant']->format()" :hint="trans_choice('direction.kpi.memoires_hint', $d['memoires']['nombre'], ['count' => $d['memoires']['nombre']])" />
 </div>
 
-<div class="grid gap-6 xl:grid-cols-[1fr_360px]">
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
     <x-ui.card :title="__('direction.ca.title', ['annee' => $p->mois->year])" :description="__('direction.ca.hint')">
         <x-ui.chart type="mixte" unit="money" :height="320" :label="__('direction.ca.title', ['annee' => $p->mois->year])"
             :categories="array_column($suivi, 'libelle')" :series="$series" :colors="['serie1', 'repere', 'objectif']" />

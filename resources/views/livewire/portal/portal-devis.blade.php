@@ -1,7 +1,7 @@
 <div>
     <x-ui.page-header :title="__('portal.devis.title')" :description="__('portal.devis.description')" icon="clipboard-document-list" />
 
-    <x-ui.table :paginator="$this->devis">
+    <x-ui.table :paginator="$this->devis" blocs>
         <x-slot:head>
             <x-ui.th>{{ __('portal.devis.columns.devis') }}</x-ui.th>
             <x-ui.th class="hidden md:table-cell">{{ __('portal.devis.columns.periode') }}</x-ui.th>

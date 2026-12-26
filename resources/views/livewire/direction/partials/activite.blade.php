@@ -2,13 +2,13 @@
     $b = $d['bureaux']; $s = $d['salles']; $c = $d['commercial']; $k = $c['periode'];
     $pct = fn ($v) => $v === null ? '—' : str_replace('.', ',', (string) $v).' %';
 @endphp
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <x-direction.kpi :label="__('direction.activite.bureaux')" :value="$b['nombre'] ? $pct(end($b['taux'])) : '—'" :hint="__('direction.activite.occupes', ['occupes' => $b['occupes'], 'nombre' => $b['nombre'], 'date' => $p->au->format('d/m/Y')])" />
     <x-direction.kpi :label="__('direction.activite.par_bureau')" :value="$b['par_bureau']->format()" :hint="__('direction.activite.loyers', ['montant' => $b['loyers']->format()])" />
     <x-direction.kpi :label="__('direction.activite.salles')" :value="$pct($s['taux'])" :hint="trans_choice('direction.activite.demi_journees', $s['demi_journees'], ['count' => $s['demi_journees']]).' · '.$p->vueLabel()" />
     <x-direction.kpi :label="__('direction.activite.conversion')" :value="$pct($k['taux'])" :hint="__('direction.activite.conversion_hint', ['gagnes' => $k['gagnes'], 'perdus' => $k['perdus'], 'total' => $k['total']]).($k['delai_jours'] !== null ? ' · '.trans_choice('direction.activite.delai', $k['delai_jours'], ['count' => $k['delai_jours']]) : '')" />
 </div>
-<div class="grid gap-6 xl:grid-cols-2">
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
     <x-ui.card :title="__('direction.activite.occupation')" :description="__('direction.activite.occupation_hint')">
         <x-ui.chart type="area" unit="percent" :height="260" :label="__('direction.activite.occupation')" :categories="$b['categories']" :series="[['name' => __('direction.excel.occupation'), 'data' => $b['taux']]]" :colors="['serie1']" />
     </x-ui.card>
@@ -30,7 +30,7 @@
         <tr><td colspan="4" class="px-4 py-6 text-center text-sm text-ink-muted dark:text-slate-400">{{ __('direction.activite.aucun_bureau') }}</td></tr>
     @endforelse
 </x-ui.table>
-<div class="grid gap-6 xl:grid-cols-2">
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
     <x-ui.table>
         <x-slot:head><x-ui.th>{{ __('direction.excel.salle') }}</x-ui.th><x-ui.th align="right">{{ __('direction.excel.demi_journees') }}</x-ui.th><x-ui.th align="right">{{ __('direction.excel.occupation') }}</x-ui.th><x-ui.th align="right">{{ __('direction.excel.ca_ht') }}</x-ui.th></x-slot:head>
         @foreach ($s['salles'] as $l)

@@ -2,7 +2,7 @@
 @if ($d['activites'] === [])
     <x-ui.card><x-ui.empty-state :title="__('direction.ca.empty')" illustration="invoice" class="py-8" /></x-ui.card>
 @else
-    <div class="grid gap-6 xl:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <x-ui.card :title="__('direction.ca.activites')" :description="__('direction.ca.activites_hint')"><x-direction.parts :lignes="$d['activites']" /></x-ui.card>
         <x-ui.card :title="__('direction.ca.formules')" :description="__('direction.ca.formules_hint')"><x-direction.parts :lignes="$d['formules']" /></x-ui.card>
     </div>

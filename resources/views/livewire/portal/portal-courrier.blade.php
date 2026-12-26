@@ -28,7 +28,7 @@
                                         </div>
                                     @endif
                                 </div>
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-2 max-sm:w-full max-sm:pl-13">
                                     @if ($m->estNumerise())
                                         <x-ui.badge color="success" dot>{{ __('courrier.scan.states.fait') }}</x-ui.badge>
                                     @elseif ($m->scanDemande())

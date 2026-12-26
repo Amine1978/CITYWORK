@@ -1,7 +1,7 @@
 <div>
     <x-ui.page-header :title="__('portal.factures.title')" :description="__('portal.factures.description')" icon="document-currency-euro" />
 
-    <x-ui.table :paginator="$this->factures">
+    <x-ui.table :paginator="$this->factures" blocs>
         <x-slot:toolbar>
             <div class="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/6" role="group" aria-label="{{ __('portal.factures.title') }}">
                 @foreach (__('portal.factures.filters') as $cle => $libelle)

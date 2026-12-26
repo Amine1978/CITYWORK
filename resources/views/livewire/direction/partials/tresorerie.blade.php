@@ -1,12 +1,12 @@
 @php $imp = $d['impayes']; $prev = $d['previsions']; $voitClients = auth()->user()->can(\App\Enums\Permission::ClientsVoir->value); @endphp
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <x-direction.kpi :label="__('direction.kpi.impayes', ['date' => $p->au->format('d/m/Y')])" :value="$imp['total']->format()" :hint="trans_choice('direction.tresorerie.pieces', $imp['nombre'], ['count' => $imp['nombre']])" />
     <x-direction.kpi :label="__('direction.tresorerie.retard')" :value="$imp['retard']->format()" :tone="$imp['nombre_retard'] > 0 ? 'danger' : null" :hint="trans_choice('direction.tresorerie.pieces', $imp['nombre_retard'], ['count' => $imp['nombre_retard']])" />
     <x-direction.kpi :label="__('direction.tresorerie.delai')" :value="$d['delai'] === null ? '—' : trans_choice('direction.tresorerie.jours', $d['delai'], ['count' => $d['delai']])"
         :hint="$d['delai_n1'] !== null ? __('direction.tresorerie.delai_n1', ['jours' => $d['delai_n1']]) : __('direction.tresorerie.delai_hint')" />
     <x-direction.kpi :label="__('direction.tresorerie.attendu')" :value="$prev['total']->format()" :hint="__('direction.tresorerie.attendu_hint')" />
 </div>
-<div class="grid gap-6 xl:grid-cols-2">
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
     <x-ui.card :title="__('direction.tresorerie.anciennete')" :description="__('direction.excel.situation', ['date' => $p->au->format('d/m/Y')])">
         <x-direction.parts :lignes="array_map(fn ($t) => ['libelle' => $t['libelle'].' ('.$t['nombre'].')'] + $t, $imp['tranches'])" />
     </x-ui.card>
@@ -29,7 +29,7 @@
     </x-ui.card>
 </div>
 <x-ui.card :title="__('direction.tresorerie.previsions')" :description="__('direction.tresorerie.previsions_hint', ['date' => $p->aujourdhui->format('d/m/Y')])">
-    <div class="grid gap-6 xl:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <x-ui.chart type="bar" unit="money" stacked :height="280" :label="__('direction.tresorerie.previsions')" :categories="array_column($prev['mois'], 'libelle')" :colors="['serie1', 'serie2', 'serie3']"
             :series="array_map(fn ($c) => ['name' => __('direction.excel.'.$c), 'data' => array_map(fn ($l) => $l[$c]->millimes / 1000, $prev['mois'])], ['factures', 'abonnements', 'effets'])" />
         <div class="overflow-x-auto">

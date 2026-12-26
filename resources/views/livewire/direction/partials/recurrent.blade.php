@@ -4,14 +4,14 @@
     $pct = fn (?float $v) => $v === null ? '—' : str_replace('.', ',', (string) $v).' %';
     $mm = fn (int $v) => \App\Support\Money::ofMillimes($v)->format(false);
 @endphp
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
     <x-direction.kpi :label="__('direction.kpi.recurrent')" :value="$d['revenu']->format()" :hint="trans_choice('direction.kpi.clients', $d['clients'], ['count' => $d['clients']]).' · '.__('direction.recurrent.moyenne', ['montant' => $d['moyenne']->format()])" />
     <x-direction.kpi :label="__('direction.recurrent.renouvellement')" :value="$pct($f['taux'])"
         :hint="$f['termines'] > 0 ? __('direction.recurrent.renouvellement_hint', ['renouveles' => $f['renouveles'], 'termines' => $f['termines'], 'resilies' => $f['resilies'], 'expires' => $f['expires']]) : __('direction.recurrent.renouvellement_none')" />
     <x-direction.kpi :label="__('direction.recurrent.depart')" :value="$pct($f['taux_depart'])" :hint="__('direction.recurrent.depart_hint', ['partis' => $f['partis'], 'debut' => $f['clients_debut']])" />
     <x-direction.kpi :label="__('direction.recurrent.a_renouveler')" :value="$d['a_renouveler']['revenu']->format()" :hint="trans_choice('direction.recurrent.a_renouveler_hint', $d['a_renouveler']['nombre'], ['count' => $d['a_renouveler']['nombre']])" />
 </div>
-<div class="grid gap-6 xl:grid-cols-2">
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
     <x-ui.card :title="__('direction.recurrent.title')" :description="__('direction.recurrent.hint')">
         <x-ui.chart type="area" unit="money" :height="280" :label="__('direction.recurrent.title')" :categories="array_column($mvt, 'libelle')"
             :series="[['name' => __('direction.kpi.recurrent'), 'data' => array_map(fn ($l) => $l['revenu'] / 1000, $mvt)]]" :colors="['serie1']" />

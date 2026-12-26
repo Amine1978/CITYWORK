@@ -8,7 +8,7 @@
 @if ($d['a_confirmer'] > 0)
     <p class="flex items-start gap-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-400/10 dark:text-amber-200"><x-heroicon-o-exclamation-triangle class="size-5 shrink-0" aria-hidden="true" />{{ trans_choice('direction.resultat.a_confirmer', $d['a_confirmer'], ['count' => $d['a_confirmer']]) }}</p>
 @endif
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
     <x-direction.kpi :label="__('direction.resultat.du_mois', ['mois' => $mois])" :value="$d['mois']['resultat']->format()" :tone="$d['mois']['resultat']->isNegative() ? 'danger' : null" :hint="$n1($d['mois_n1'])" />
     <x-direction.kpi :label="__('direction.resultat.charges_mois', ['mois' => $mois])" :value="$d['mois']['charges']->format()" :hint="__('direction.resultat.sur_ca', ['montant' => $d['mois']['ca']->format()])" />
     <x-direction.kpi :label="__('direction.resultat.marge_mois')" :value="$pct($d['mois']['marge'])" :hint="__('direction.resultat.marge_hint')" />
@@ -18,7 +18,7 @@
 </div>
 
 <x-ui.card :title="__('direction.resultat.evolution', ['annee' => $p->mois->year])" :description="__('direction.resultat.note')">
-    <div class="grid gap-6 xl:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <x-ui.chart type="bar" unit="money" :height="300" :label="__('direction.resultat.evolution', ['annee' => $p->mois->year])" :categories="array_map(fn ($l) => \Carbon\CarbonImmutable::parse($l['cle'].'-01')->translatedFormat('M'), $ev)" :colors="['serie1', 'serie3']"
             :series="[['name' => __('direction.excel.ca_ht'), 'data' => array_map(fn ($l) => $l['ca']->millimes / 1000, $ev)], ['name' => __('direction.excel.charges'), 'data' => array_map(fn ($l) => $l['charges']->millimes / 1000, $ev)]]" />
         <div class="overflow-x-auto">
@@ -34,7 +34,7 @@
     </div>
 </x-ui.card>
 
-<div class="grid gap-6 xl:grid-cols-2">
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
     <x-ui.card :title="__('direction.resultat.categories')" :description="$p->vueLabel()">
         @if (collect($d['categories'])->contains(fn ($c) => $c['montant']->isPositive()))
             <x-direction.parts :lignes="array_values(array_filter($d['categories'], fn ($c) => $c['montant']->isPositive()))" />
@@ -45,7 +45,7 @@
     </x-ui.card>
     <x-ui.card :title="__('direction.resultat.budgets')" :description="$p->vueLabel()">
         @if ($budgets)
-            <table class="min-w-full text-sm">
+            <div class="relative overflow-x-auto"><table class="min-w-full text-sm">
                 <thead class="text-xs text-ink-muted dark:text-slate-400"><tr><th scope="col" class="py-2 text-left font-semibold">{{ __('direction.excel.categorie') }}</th>@foreach (['depense', 'budget', 'ecart'] as $c)<th scope="col" class="py-2 pl-3 text-right font-semibold">{{ __('direction.excel.'.$c) }}</th>@endforeach</tr></thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-white/6">
                     @foreach ($d['categories'] as $c)
@@ -53,7 +53,7 @@
                         <tr class="tabular text-ink dark:text-slate-300"><th scope="row" class="py-2 text-left font-medium">{{ $c['libelle'] }}</th><td class="py-2 pl-3 text-right whitespace-nowrap">{{ $c['montant']->format(false) }}</td><td class="py-2 pl-3 text-right whitespace-nowrap">{{ $c['budget']->format(false) }}</td><td class="py-2 pl-3 text-right font-semibold whitespace-nowrap {{ $c['depasse'] ? 'text-red-700 dark:text-red-300' : '' }}">{{ $c['ecart']->format(false) }}</td></tr>
                     @endforeach
                 </tbody>
-            </table>
+            </table></div>
         @else
             <p class="text-sm text-ink-muted dark:text-slate-400">{{ __('direction.resultat.sans_budget') }}</p>
         @endif
@@ -61,7 +61,7 @@
 </div>
 
 <x-ui.card :title="__('direction.resultat.previsions')" :description="__('direction.tresorerie.previsions_hint', ['date' => $p->aujourdhui->format('d/m/Y')])">
-    <div class="grid gap-6 xl:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <x-ui.chart type="bar" unit="money" :height="280" :label="__('direction.resultat.previsions')" :categories="array_column($prev, 'libelle')" :colors="['serie1', 'serie3']"
             :series="[['name' => __('direction.excel.entrees'), 'data' => array_map(fn ($l) => $l['entrees']->millimes / 1000, $prev)], ['name' => __('direction.excel.sorties'), 'data' => array_map(fn ($l) => $l['total']->millimes / 1000, $prev)]]" />
         <div class="overflow-x-auto">

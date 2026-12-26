@@ -1020,3 +1020,9 @@ Choix validés : factures fournisseurs avec échéance et paiements partiels ; d
 - **Sauvegarde du serveur** : exclut les ZIP de l'application, qui sont déjà des sauvegardes et feraient grossir chaque archive.
 - **Envois de fichiers** : 64 Mo par requête (Nginx et PHP), car plusieurs justificatifs peuvent partir ensemble.
 - **Diagnostic** : signale les services simulés et contrôle l'extension `curl`.
+
+## Affichage sur téléphone (26/12/2026)
+
+- **Largeurs contrôlées** : 390 px et 320 px, sans défilement latéral de la page. Un tableau large défile dans sa carte.
+- **`<x-ui.table blocs>`** : sur téléphone, chaque ligne devient un bloc, pour garder l'état et les actions visibles (portail, paiements d'une dépense). Les listes de gestion gardent le tableau défilant.
+- **Grilles** : toujours écrire `grid-cols-1` avant `sm:`/`xl:`, sinon le contenu le plus large élargit la page.

@@ -164,6 +164,16 @@
     }
 }
 
+/* Tableaux « en blocs » : sur téléphone, plus de défilement latéral pour voir l'état et les actions.
+   Hors calque, pour passer avant les classes utilitaires des cellules. */
+@media screen and (max-width: 47.99rem) {
+    .table-blocs, .table-blocs > tbody { display: block; }
+    .table-blocs > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .table-blocs > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.875rem 1rem; }
+    .table-blocs > tbody > tr > td { padding: 0; }
+    .table-blocs > tbody > tr > td[colspan], .table-blocs > tbody > tr > td:last-child { width: 100%; }
+}
+
 /* Feuille d'impression : on n'imprime que le contenu utile. */
 @media print {
     html, body {

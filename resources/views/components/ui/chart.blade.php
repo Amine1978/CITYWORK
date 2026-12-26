@@ -21,7 +21,8 @@
             </div>
         </div>
     </div>
-    <table class="sr-only">
+    <div class="sr-only">
+    <table>
         <caption>{{ $label }}</caption>
         @if ($type === 'donut')
             @foreach ($labels as $i => $l)
@@ -34,4 +35,5 @@
             @endforeach
         @endif
     </table>
+    </div>
 </figure>

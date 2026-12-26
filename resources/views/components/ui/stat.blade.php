@@ -30,9 +30,9 @@
         @endif
     </div>
     <div class="flex items-end justify-between gap-3">
-        <span class="font-display text-[1.65rem] leading-none font-bold text-ink tabular dark:text-white">{{ $value }}</span>
+        <span class="shrink-0 font-display text-[1.65rem] leading-none font-bold text-ink tabular dark:text-white">{{ $value }}</span>
         @if ($points)
-            <svg viewBox="0 0 100 30" class="h-8 w-24 overflow-visible" preserveAspectRatio="none" aria-hidden="true">
+            <svg viewBox="0 0 100 30" class="h-8 w-24 min-w-0 overflow-visible" preserveAspectRatio="none" aria-hidden="true">
                 <polyline points="{{ $points }}" fill="none" style="stroke: {{ $stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
             </svg>
         @endif

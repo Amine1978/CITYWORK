@@ -1,7 +1,7 @@
 <div>
     <x-ui.page-header :title="__('avis.portal.title')" :description="__('avis.portal.description')" icon="calendar-days" />
 
-    <x-ui.table :paginator="$this->avis">
+    <x-ui.table :paginator="$this->avis" blocs>
         <x-slot:head>
             <x-ui.th>{{ __('avis.columns.numero') }}</x-ui.th>
             <x-ui.th class="hidden md:table-cell">{{ __('avis.columns.period') }}</x-ui.th>
