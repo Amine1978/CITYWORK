@@ -20,7 +20,7 @@
 
         <section class="card mb-6 overflow-hidden" aria-labelledby="sig-lire">
             <h2 id="sig-lire" class="border-b border-slate-100 px-5 py-3 text-sm font-semibold dark:border-white/6">{{ __('signatures.page.read') }}</h2>
-            <div class="max-h-[60vh] overflow-y-auto bg-white px-5 py-6 text-ink sm:px-8" tabindex="0" aria-label="{{ $signature->acte['title'] }}">
+            <div class="max-h-[60vh] acte-lecture overflow-y-auto bg-white px-5 py-6 text-ink sm:px-8" tabindex="0" aria-label="{{ $signature->acte['title'] }}">
                 {!! $signature->document_html !!}
             </div>
             <p class="border-t border-slate-100 px-5 py-2 text-xs text-ink-muted dark:border-white/6 dark:text-slate-400">

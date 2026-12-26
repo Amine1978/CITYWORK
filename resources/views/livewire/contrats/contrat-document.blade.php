@@ -38,7 +38,7 @@
         <section class="card overflow-hidden print:border-0 print:shadow-none" aria-label="{{ $acte['title'] }}">
             <div class="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-white/6">
                 <p class="text-sm text-ink-muted dark:text-slate-400">{{ __('actes.page_hint') }}</p>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     @can('update', \App\Models\ModeleActe::class)
                         <x-ui.button variant="ghost" size="sm" icon="pencil-square" :href="route('modeles.edit', ['modele' => \App\Support\Actes::typeModele($acte)->value, 'apercu' => $contrat->id])" wire:navigate>{{ __('modeles.edit_link') }}</x-ui.button>
                     @endcan
@@ -46,8 +46,8 @@
                     @include('documents.partials.telecharger', ['liens' => $telechargements])
                 </div>
             </div>
-            <div class="overflow-x-auto bg-slate-100/70 p-3 sm:p-6 print:bg-white print:p-0 dark:bg-black/20">
-                <div class="mx-auto max-w-[820px] min-w-[640px] rounded-lg shadow-soft print:min-w-0 print:shadow-none">
+            <div class="acte-lecture overflow-x-auto bg-slate-100/70 p-3 sm:p-6 print:bg-white print:p-0 dark:bg-black/20">
+                <div class="mx-auto max-w-[820px] sm:min-w-[640px] rounded-lg shadow-soft print:min-w-0 print:shadow-none">
                     @include('documents.actes.'.$type, ['acte' => $acte])
                 </div>
             </div>

@@ -24,7 +24,7 @@
         @endforeach
     </div>
 
-    <x-ui.table :paginator="$page">
+    <x-ui.table :paginator="$page" blocs>
         <x-slot:toolbar>
             <div class="w-full sm:w-64">
                 <x-ui.input type="search" icon="magnifying-glass" wire:model.live.debounce.300ms="search" :placeholder="__('visiteurs.placeholders.recherche')" :aria-label="__('ui.search')" />

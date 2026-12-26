@@ -1026,3 +1026,5 @@ Choix validés : factures fournisseurs avec échéance et paiements partiels ; d
 - **Largeurs contrôlées** : 390 px et 320 px, sans défilement latéral de la page. Un tableau large défile dans sa carte.
 - **`<x-ui.table blocs>`** : sur téléphone, chaque ligne devient un bloc, pour garder l'état et les actions visibles (portail, paiements d'une dépense). Les listes de gestion gardent le tableau défilant.
 - **Grilles** : toujours écrire `grid-cols-1` avant `sm:`/`xl:`, sinon le contenu le plus large élargit la page.
+- **Contrat à signer** : la classe `acte-lecture` réduit les marges A4 sur petit écran. Le texte figé et son empreinte ne changent pas, le PDF non plus.
+- **Menus déroulants** : recalés à l'ouverture quand ils dépassent d'un bord de l'écran.

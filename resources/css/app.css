@@ -174,6 +174,17 @@
     .table-blocs > tbody > tr > td[colspan], .table-blocs > tbody > tr > td:last-child { width: 100%; }
 }
 
+/* Lecture d'un acte sur téléphone : le texte signé est figé avec ses marges de page A4.
+   On ne change que l'affichage à l'écran, jamais le texte ni son empreinte. */
+@media screen and (max-width: 39.99rem) {
+    .acte-lecture .acte { padding: 0.75rem; font-size: 14px; }
+    .acte-lecture .acte p { text-align: left; }
+    .acte-lecture .acte .acte-subtitle { text-align: center; }
+    .acte-lecture .acte-parties td, .acte-lecture .acte-sign td { display: block; width: 100%; }
+    .acte-lecture .acte-parties td + td { border-top: 0; }
+    .acte-lecture .acte-sign td + td { border-top: 0; border-left: 1px dashed #9aa8ae; }
+}
+
 /* Feuille d'impression : on n'imprime que le contenu utile. */
 @media print {
     html, body {
