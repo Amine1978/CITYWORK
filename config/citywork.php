@@ -153,6 +153,14 @@ return [
         'heure' => env('CITYWORK_RELANCES_HEURE', '08:00'),
     ],
 
+    // Rapport de direction (PDF) du mois écoulé, envoyé au début du mois aux destinataires
+    // (Paramètres → Direction).
+    'direction' => [
+        'rapport_actif' => false,
+        'heure' => '08:00',
+        'destinataires' => [],
+    ],
+
     // Modèles de facture disponibles.
     'modeles_facture' => ['classique', 'moderne', 'sobre'],
 

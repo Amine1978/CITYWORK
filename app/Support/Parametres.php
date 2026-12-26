@@ -44,6 +44,9 @@ final class Parametres
         'relances_automatique' => 'relances.automatique',
         'relances_intervalle_jours' => 'relances.intervalle_jours',
         'relances_heure' => 'relances.heure',
+        'rapport_direction_actif' => 'direction.rapport_actif',
+        'rapport_direction_heure' => 'direction.heure',
+        'rapport_direction_destinataires' => 'direction.destinataires',
     ];
 
     /**

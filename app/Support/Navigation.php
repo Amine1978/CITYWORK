@@ -25,6 +25,7 @@ final class Navigation
         $sections = [
             'pilotage' => [
                 ['dashboard', 'home', Permission::TableauDeBordVoir, 'dashboard'],
+                ['direction.index', 'chart-bar-square', Permission::DirectionVoir, 'direction.*'],
             ],
             'gestion' => [
                 ['prospects.index', 'user-plus', Permission::ProspectsGerer, 'prospects.*'],

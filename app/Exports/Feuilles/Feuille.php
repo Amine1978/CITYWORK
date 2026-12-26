@@ -27,18 +27,21 @@ abstract class Feuille implements Export, WithEvents, WithTitle
 
     public const FORMAT_DATE = 'dd/mm/yyyy';
 
+    /** Valeur déjà en pour cent (12,5 → « 12,5 % »). */
+    public const FORMAT_POURCENT = '0.0" %"';
+
     /**
-     * @return list<array{0: string, 1: string}> intitulé et type (texte, montant, date, entier) de chaque colonne
+     * @return list<array{0: string, 1: string}> intitulé et type (texte, montant, date, entier, pourcent) de chaque colonne
      */
     abstract protected function colonnes(): array;
 
     /**
-     * @return iterable<int, list<string|int|Money|CarbonInterface|null>>
+     * @return iterable<int, list<string|int|float|Money|CarbonInterface|null>>
      */
     abstract protected function lignes(): iterable;
 
     /**
-     * @return list<string|int|Money|CarbonInterface|null>|null
+     * @return list<string|int|float|Money|CarbonInterface|null>|null
      */
     protected function totaux(): ?array
     {
@@ -91,6 +94,7 @@ abstract class Feuille implements Export, WithEvents, WithTitle
             $format = match ($type) {
                 'montant' => self::FORMAT_MONTANT,
                 'date' => self::FORMAT_DATE,
+                'pourcent' => self::FORMAT_POURCENT,
                 default => null,
             };
             if ($format !== null && $r > 1) {
@@ -112,7 +116,7 @@ abstract class Feuille implements Export, WithEvents, WithTitle
     }
 
     /**
-     * @param  list<string|int|Money|CarbonInterface|null>  $valeurs
+     * @param  list<string|int|float|Money|CarbonInterface|null>  $valeurs
      */
     private function ligne(Worksheet $sheet, int $r, array $valeurs): void
     {
@@ -123,7 +127,7 @@ abstract class Feuille implements Export, WithEvents, WithTitle
                 $v === null || $v === '' => null,
                 $v instanceof Money => $cell->setValue($v->millimes / 1000),
                 $v instanceof CarbonInterface => $cell->setValue(ExcelDate::dateTimeToExcel($v->toDateTime())),
-                is_int($v) => $cell->setValue($v),
+                is_int($v) || is_float($v) => $cell->setValue($v),
                 default => $cell->setValueExplicit($v, DataType::TYPE_STRING),
             };
         }

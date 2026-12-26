@@ -363,6 +363,26 @@
             </x-ui.card>
         </div>
 
+        <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'direction'])>
+            <x-ui.card :title="__('parametres.cards.direction')" :description="__('parametres.cards.direction_hint')">
+                <label class="mb-4 flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                    <input type="checkbox" wire:model="parametres.rapport_direction_actif" class="mt-0.5 size-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                    <span>
+                        <span class="block font-semibold text-ink dark:text-white">{{ __('parametres.fields.rapport_direction_actif') }}</span>
+                        <span class="block text-xs text-ink-muted dark:text-slate-400">{{ __('parametres.hints.rapport_direction_actif') }}</span>
+                    </span>
+                </label>
+                <div class="space-y-5">
+                    <x-ui.field :label="__('parametres.fields.rapport_direction_destinataires')" for="parametres.rapport_direction_destinataires" error="parametres.rapport_direction_destinataires" :hint="__('parametres.hints.rapport_direction_destinataires')">
+                        <x-ui.textarea id="parametres.rapport_direction_destinataires" wire:model="parametres.rapport_direction_destinataires" rows="4" />
+                    </x-ui.field>
+                    <x-ui.field class="sm:max-w-[50%]" :label="__('parametres.fields.rapport_direction_heure')" for="parametres.rapport_direction_heure" error="parametres.rapport_direction_heure">
+                        <x-ui.input id="parametres.rapport_direction_heure" type="time" wire:model="parametres.rapport_direction_heure" />
+                    </x-ui.field>
+                </div>
+            </x-ui.card>
+        </div>
+
         <div @class(['grid gap-6 xl:grid-cols-2', 'hidden' => $onglet !== 'messagerie'])>
             {{-- Envoi des e-mails --}}
             <x-ui.card :title="__('messagerie.title')" :description="__('messagerie.description')">

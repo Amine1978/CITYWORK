@@ -39,6 +39,7 @@ class EditCentre extends Component
         'reservations' => 'calendar-days',
         'relances' => 'bell-alert',
         'tresorerie' => 'banknotes',
+        'direction' => 'chart-bar-square',
         'messagerie' => 'envelope',
     ];
 
@@ -51,6 +52,7 @@ class EditCentre extends Component
         'reservations' => ['form.annulation', 'parametres.matin', 'parametres.apres_midi', 'parametres.salles', 'parametres.flex'],
         'relances' => ['form.avis', 'parametres.avis_heure', 'parametres.relances'],
         'tresorerie' => ['form.cheque_retard_jours', 'form.retenues', 'parametres.paiement_actif', 'parametres.paiement_lien_emails', 'parametres.paiement_validite_jours'],
+        'direction' => ['parametres.rapport_direction'],
         'messagerie' => ['testDestinataire'],
     ];
 

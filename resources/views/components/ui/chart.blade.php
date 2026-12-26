@@ -3,12 +3,12 @@
     lecteurs d'écran. Usage : <x-ui.chart type="bar" :series="…" :categories="…" unit="money" label="…" />
     Les valeurs sont des nombres pour l'affichage uniquement (montants en dinars).
 --}}
-@props(['type' => 'bar', 'series' => [], 'categories' => [], 'labels' => [], 'unit' => null, 'colors' => null, 'height' => 280, 'label' => '', 'totalLabel' => null, 'empty' => null])
+@props(['type' => 'bar', 'series' => [], 'categories' => [], 'labels' => [], 'unit' => null, 'colors' => null, 'height' => 280, 'label' => '', 'totalLabel' => null, 'empty' => null, 'stacked' => null])
 
 @php
     $config = array_filter([
         'type' => $type, 'series' => $series, 'categories' => $categories, 'labels' => $labels, 'unit' => $unit,
-        'colors' => $colors, 'height' => $height, 'totalLabel' => $totalLabel, 'empty' => $empty ?? __('dashboard.charts.empty'),
+        'colors' => $colors, 'height' => $height, 'totalLabel' => $totalLabel, 'stacked' => $stacked, 'empty' => $empty ?? __('dashboard.charts.empty'),
     ], fn ($v) => $v !== null);
     $fmt = fn ($v) => match ($unit) { 'money' => \App\Support\Money::ofMillimes((int) round($v * 1000))->format(), 'percent' => round($v).' %', default => $v };
 @endphp
@@ -30,7 +30,7 @@
         @else
             <tr><th scope="col"></th>@foreach ($series as $s)<th scope="col">{{ $s['name'] }}</th>@endforeach</tr>
             @foreach ($categories as $i => $c)
-                <tr><th scope="row">{{ $c }}</th>@foreach ($series as $s)<td>{{ $fmt($s['data'][$i] ?? 0) }}</td>@endforeach</tr>
+                <tr><th scope="row">{{ $c }}</th>@foreach ($series as $s)<td>{{ ($s['data'][$i] ?? null) === null ? '' : $fmt($s['data'][$i]) }}</td>@endforeach</tr>
             @endforeach
         @endif
     </table>

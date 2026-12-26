@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\MoneyCast;
+use App\Enums\Activite;
 use App\Enums\Periode;
 use App\Support\Money;
 use App\Support\Percent;
@@ -88,6 +89,20 @@ class Formule extends Model
     public function estDomiciliation(): bool
     {
         return ! $this->reserve_bureau && str_contains(mb_strtolower($this->nom), 'domicil');
+    }
+
+    /**
+     * Activité du centre (analyse du chiffre d'affaires) : bureau réservé, domiciliation,
+     * salle de réunion (d'après le nom), sinon coworking flex.
+     */
+    public function activite(): Activite
+    {
+        return match (true) {
+            $this->reserve_bureau => Activite::Bureaux,
+            $this->estDomiciliation() => Activite::Domiciliation,
+            str_contains(mb_strtolower($this->nom), 'salle') => Activite::Salles,
+            default => Activite::Flex,
+        };
     }
 
     public function majorationLabel(): string

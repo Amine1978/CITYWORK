@@ -9,6 +9,8 @@ namespace App\Enums;
 enum Permission: string
 {
     case TableauDeBordVoir = 'tableau-de-bord.voir';
+    case DirectionVoir = 'direction.voir';
+    case ObjectifsGerer = 'objectifs.gerer';
 
     case ParametresGerer = 'parametres.gerer';
     case CharteGerer = 'charte.gerer';
@@ -65,7 +67,7 @@ enum Permission: string
     public function rubrique(): string
     {
         return match ($this) {
-            self::TableauDeBordVoir => 'pilotage',
+            self::TableauDeBordVoir, self::DirectionVoir, self::ObjectifsGerer => 'pilotage',
             self::ClientsVoir, self::ClientsGerer, self::ClientsSupprimer, self::ProspectsGerer,
             self::ContratsVoir, self::ContratsGerer, self::ContratsSigner, self::DossiersGerer,
             self::FormulesVoir, self::FormulesGerer => 'clients',

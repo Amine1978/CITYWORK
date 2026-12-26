@@ -6,6 +6,7 @@ use App\Models\Centre;
 use App\Rules\MoneyAmount;
 use App\Support\Money;
 use App\Support\Parametres;
+use Closure;
 use Livewire\Form;
 
 /**
@@ -78,6 +79,14 @@ class ParametresForm extends Form
 
     public string $relances_heure = '08:00';
 
+    // Rapport de direction
+    public bool $rapport_direction_actif = false;
+
+    public string $rapport_direction_heure = '08:00';
+
+    /** Une adresse par ligne (virgules et points-virgules acceptés). */
+    public string $rapport_direction_destinataires = '';
+
     /**
      * Valeurs effectives (enregistrées ou par défaut).
      */
@@ -118,6 +127,9 @@ class ParametresForm extends Form
             'relances_automatique' => (bool) $v('relances_automatique'),
             'relances_intervalle_jours' => (int) $v('relances_intervalle_jours'),
             'relances_heure' => (string) $v('relances_heure'),
+            'rapport_direction_actif' => (bool) $v('rapport_direction_actif'),
+            'rapport_direction_heure' => (string) $v('rapport_direction_heure'),
+            'rapport_direction_destinataires' => implode("\n", (array) $v('rapport_direction_destinataires')),
         ]);
     }
 
@@ -158,6 +170,20 @@ class ParametresForm extends Form
             'relances_automatique' => ['boolean'],
             'relances_intervalle_jours' => ['required', 'integer', 'min:1', 'max:60'],
             'relances_heure' => $heure,
+            'rapport_direction_actif' => ['boolean'],
+            'rapport_direction_heure' => $heure,
+            'rapport_direction_destinataires' => ['nullable', 'required_if_accepted:rapport_direction_actif', 'string', 'max:2000',
+                function (string $attribut, mixed $valeur, Closure $echec): void {
+                    $adresses = $this->adresses((string) $valeur);
+                    if (count($adresses) > 10) {
+                        $echec(__('parametres.errors.destinataires_max'));
+                    }
+                    foreach ($adresses as $a) {
+                        if (filter_var($a, FILTER_VALIDATE_EMAIL) === false) {
+                            $echec(__('parametres.errors.destinataire', ['adresse' => $a]));
+                        }
+                    }
+                }],
         ];
     }
 
@@ -178,6 +204,7 @@ class ParametresForm extends Form
             'matin_fin.after' => __('parametres.errors.matin'),
             'apres_midi_debut.after_or_equal' => __('parametres.errors.pause'),
             'apres_midi_fin.after' => __('parametres.errors.apres_midi'),
+            'rapport_direction_destinataires.required_if_accepted' => __('parametres.errors.destinataires'),
             'tva.regex' => __('parametres.errors.tva'),
             'compte_client_prefixe.regex' => __('parametres.errors.prefixe'),
         ];
@@ -221,7 +248,20 @@ class ParametresForm extends Form
             'relances_automatique' => $this->relances_automatique,
             'relances_intervalle_jours' => (int) $this->relances_intervalle_jours,
             'relances_heure' => $this->relances_heure,
+            'rapport_direction_actif' => $this->rapport_direction_actif,
+            'rapport_direction_heure' => $this->rapport_direction_heure,
+            'rapport_direction_destinataires' => $this->adresses($this->rapport_direction_destinataires),
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function adresses(string $texte): array
+    {
+        return array_values(array_unique(array_filter(array_map(
+            fn (string $a) => mb_strtolower(trim($a)), preg_split('/[\s,;]+/', $texte) ?: [],
+        ))));
     }
 
     public function save(Centre $centre): void

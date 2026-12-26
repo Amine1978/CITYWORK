@@ -194,7 +194,7 @@ class FacturerAbonnements
      *
      * Les services mensuels du contrat (avenants) suivent chaque ligne, au même prorata.
      *
-     * @return list<array{designation: string, quantite: int, unite: string|null, prix_unitaire: Money, du: CarbonImmutable, au: CarbonImmutable}>
+     * @return list<array{designation: string, quantite: int, unite: string|null, prix_unitaire: Money, formule_id: int|null, du: CarbonImmutable, au: CarbonImmutable}>
      */
     public static function lignesDuMois(Contrat $contrat, string $mois): array
     {
@@ -229,6 +229,7 @@ class FacturerAbonnements
                 'quantite' => 1,
                 'unite' => null,
                 'prix_unitaire' => self::prixDuMois($c, $mois, $du, $au),
+                'formule_id' => $c->formule_id,
                 'du' => $du,
                 'au' => $au,
             ];
@@ -240,6 +241,7 @@ class FacturerAbonnements
                     'quantite' => $s->quantite,
                     'unite' => $s->unite,
                     'prix_unitaire' => $jours >= $total ? $s->prix_unitaire : $s->prix_unitaire->multiplyFraction($jours, $total),
+                    'formule_id' => null,
                     'du' => $du,
                     'au' => $au,
                 ];

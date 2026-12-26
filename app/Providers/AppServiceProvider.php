@@ -3,6 +3,12 @@
 namespace App\Providers;
 
 use App\Listeners\RecordLogin;
+use App\Services\Direction\ChiffreAffaires;
+use App\Services\Direction\Encours;
+use App\Services\Direction\Exploitation;
+use App\Services\Direction\Objectifs;
+use App\Services\Direction\RapportDirection;
+use App\Services\Direction\RevenuRecurrent;
 use App\Services\Dossiers;
 use App\Services\Sauvegardes\BaseDeDonnees;
 use App\Services\Sauvegardes\MysqlBase;
@@ -37,6 +43,19 @@ class AppServiceProvider extends ServiceProvider
         // Paramètres réglés dans l'interface : ils remplacent config/citywork.php.
         Parametres::appliquer();
         Queue::before(fn () => Parametres::appliquer());
+
+        // Direction : les analyses partagent le même revenu récurrent (contrats lus une fois).
+        $this->app->bind(RapportDirection::class, function ($app) {
+            $recurrent = new RevenuRecurrent;
+
+            return new RapportDirection(
+                $app->make(ChiffreAffaires::class),
+                $recurrent,
+                $app->makeWith(Encours::class, ['recurrent' => $recurrent]),
+                $app->makeWith(Exploitation::class, ['recurrent' => $recurrent]),
+                $app->makeWith(Objectifs::class, ['recurrent' => $recurrent]),
+            );
+        });
 
         // Dates immuables, en français.
         Date::use(CarbonImmutable::class);

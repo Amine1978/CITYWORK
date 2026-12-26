@@ -2,6 +2,7 @@
 
 namespace App\Actions\Facturation;
 
+use App\Enums\Activite;
 use App\Enums\ModeleFacture;
 use App\Enums\NatureFacture;
 use App\Enums\TypeDocument;
@@ -9,6 +10,7 @@ use App\Enums\TypeFacture;
 use App\Models\Centre;
 use App\Models\Client;
 use App\Models\Facture;
+use App\Models\Formule;
 use App\Services\ElFatoora\ElFatoora;
 use App\Services\Numerotation;
 use App\Support\Money;
@@ -29,7 +31,7 @@ class EmettreFacture
     public function __construct(private readonly Numerotation $numerotation) {}
 
     /**
-     * @param  list<array{designation: string, quantite: int, unite?: string|null, prix_unitaire: Money}>  $lignes
+     * @param  list<array{designation: string, quantite: int, unite?: string|null, prix_unitaire: Money, formule_id?: int|null}>  $lignes
      * @param  array<string, mixed>  $attributs  contrat_id, devis_id, periode_du, periode_au, mois, mois_actif.
      * @param  bool|null  $memoire  mémoire de règlement ; null : réglage du centre.
      */
@@ -57,10 +59,15 @@ class EmettreFacture
                 'cree_par' => auth()->id(),
             ] + $attributs + $totaux->colonnes());
 
+            // Activité de chaque ligne (analyse du chiffre d'affaires), figée à l'émission.
+            $formules = Formule::query()->whereIn('id', array_filter(array_column($lignes, 'formule_id')))->get()->keyBy('id');
             foreach ($lignes as $i => $l) {
+                $formule = $formules->get($l['formule_id'] ?? 0);
                 $facture->lignes()->create([
                     'position' => $i + 1,
                     'designation' => $l['designation'],
+                    'activite' => $formule?->activite() ?? Activite::duType($type),
+                    'formule_id' => $formule?->id,
                     'quantite' => $l['quantite'],
                     'unite' => $l['unite'] ?? null,
                     'prix_unitaire' => $l['prix_unitaire'],

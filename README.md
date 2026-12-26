@@ -79,6 +79,14 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 - Pour un bureau, le statut porte sur le mois en cours, ou sur le premier mois d'une réservation à venir.
 - « Facturer maintenant » est coché d'office pour une salle payante et pour un contrat avec bureau, à la création comme au renouvellement. La case reste décochable.
 
+## Tableau de bord de direction
+
+- **Accès** : menu Direction, droit « Tableau de bord de direction » (`direction.voir`), donné à l'administrateur seul et accordable à une personne ; « Fixer les objectifs » (`objectifs.gerer`) est un droit séparé.
+- **Synthèse** : CA HT du mois et cumulé, comparés à la même date l'an dernier et aux objectifs, projection de fin d'année.
+- **Chiffre d'affaires** par activité, par formule et par client ; **revenu récurrent** (nouveaux clients, hausses, baisses, départs, renouvellements) ; **trésorerie** (impayés par ancienneté, délai de paiement, encaissements attendus) ; **occupation et commercial**.
+- **Objectifs mensuels** : CA HT, occupation des bureaux, nouveaux clients (bouton Objectifs).
+- **Rapport** : PDF, classeur Excel (une feuille par analyse) et envoi par e-mail. L'envoi automatique du rapport du mois écoulé (`citywork:rapport-direction`, le 1er du mois) s'active dans Paramètres → Direction, avec ses destinataires.
+
 ## Registre des visiteurs
 
 - **Arrivée** (Visiteurs → Enregistrer une arrivée) : client visité (ou le centre), nom, société, téléphone, motif, pièce d'identité facultative. Un badge du jour est attribué (`V-001`, `V-002`… remis à zéro chaque jour) et s'ouvre en PDF au format carte 86 × 54 mm.

@@ -99,6 +99,10 @@ const cssVar = (name, fallback) => getComputedStyle(document.documentElement).ge
 const palette = () => ({
     primary: cssVar('--color-primary-600', '#0E7C7B'), night: cssVar('--color-night-700', '#1F3A5F'),
     amber: cssVar('--color-accent-400', '#F5A524'), green: '#059669', red: '#DC2626', slate: '#94A3B8',
+    // Séries distinctes (contrôlées pour le daltonisme), une teinte par thème.
+    ...(Alpine.store('theme').isDark
+        ? { serie1: '#338ced', serie2: '#e76624', serie3: '#00a888', perte: '#eb6263', repere: '#64748B', objectif: '#E2E8F0' }
+        : { serie1: '#257de0', serie2: '#f47230', serie3: '#00b894', perte: '#ec4647', repere: '#CBD5E1', objectif: '#334155' }),
 });
 const montant = (v) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(v) + ' TND';
 const compact = (v) => new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
@@ -120,18 +124,20 @@ Alpine.data('chart', (cfg) => ({
         const text = dark ? '#cbd5e1' : '#475569';
         const grid = dark ? 'rgba(255,255,255,0.08)' : '#e2e8f0';
         const fmt = cfg.unit === 'money' ? montant : cfg.unit === 'percent' ? (v) => Math.round(v) + ' %' : (v) => v;
+        const mixte = cfg.type === 'mixte'; // colonnes et ligne (objectif) sur le même axe
         const base = {
             chart: {
-                type: cfg.type, height: cfg.height || 280, fontFamily: 'Inter Variable, ui-sans-serif, system-ui',
+                type: mixte ? 'line' : cfg.type, stacked: !!cfg.stacked, height: cfg.height || 280, fontFamily: 'Inter Variable, ui-sans-serif, system-ui',
                 toolbar: { show: false }, zoom: { enabled: false }, background: 'transparent', foreColor: text,
                 animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, speed: 200 },
             },
             theme: { mode: dark ? 'dark' : 'light' },
             colors: (cfg.colors || ['primary', 'amber']).map((c) => palette()[c] || c),
-            series: cfg.series,
+            // Barres empilées : un segment nul ne doit pas laisser de trait.
+            series: cfg.stacked ? cfg.series.map((s) => ({ ...s, data: s.data.map((v) => v || null) })) : cfg.series,
             dataLabels: { enabled: false },
             legend: { position: 'bottom', fontSize: '13px', markers: { size: 6, shape: 'circle', strokeWidth: 0 } },
-            tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: fmt } },
+            tooltip: { theme: dark ? 'dark' : 'light', y: { formatter: (v) => (v === null || v === undefined ? '—' : fmt(v)) } },
             grid: { borderColor: grid, strokeDashArray: 4 },
             noData: { text: cfg.empty || '' },
         };
@@ -151,9 +157,11 @@ Alpine.data('chart', (cfg) => ({
             yaxis: { min: cfg.unit === 'percent' ? 0 : undefined, max: cfg.unit === 'percent' ? 100 : undefined, tickAmount: 4,
                 labels: { formatter: cfg.unit === 'percent' ? (v) => Math.round(v) + ' %' : compact } },
             plotOptions: { bar: { borderRadius: 4, columnWidth: '55%' } },
-            stroke: cfg.type === 'bar' ? { show: true, width: 2, colors: ['transparent'] } : { curve: 'smooth', width: 3 },
+            stroke: mixte
+                ? { width: cfg.series.map((s) => (s.type === 'line' ? 2 : 0)), dashArray: cfg.series.map((s) => (s.type === 'line' ? 5 : 0)), curve: 'straight' }
+                : cfg.type === 'bar' ? { show: true, width: 2, colors: ['transparent'] } : { curve: 'smooth', width: cfg.fin ? 2 : 3 },
             fill: cfg.type === 'area' ? { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02 } } : { opacity: 1 },
-            markers: { size: cfg.type === 'bar' ? 0 : 3, strokeWidth: 0 },
+            markers: { size: mixte ? cfg.series.map((s) => (s.type === 'line' ? 4 : 0)) : cfg.type === 'bar' ? 0 : 3, strokeWidth: 0 },
         };
     },
 }));

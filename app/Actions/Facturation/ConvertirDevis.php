@@ -40,6 +40,7 @@ class ConvertirDevis
                 'quantite' => $l->quantite,
                 'unite' => $l->unite,
                 'prix_unitaire' => $l->prix_unitaire,
+                'formule_id' => $devis->formule_id,
             ])->values()->all(), [
                 'devis_id' => $devis->id,
                 'periode_du' => $devis->periode_du,

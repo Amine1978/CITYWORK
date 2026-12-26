@@ -976,3 +976,18 @@ Choix validés : prix, bureau, formule et services, date de fin et autres clause
 - **Mois déjà facturés** : simple avertissement, jamais de modification automatique des pièces émises (immutabilité) ; la régularisation reste une décision du centre (avoir ou facture complémentaire).
 - **Attestation de domiciliation** : période complète de la chaîne (début d'origine → fin de la dernière période), même après plusieurs avenants.
 
+## Après la phase 6 — Tableau de bord de direction (26/12/2026)
+
+Choix validés : revenu récurrent, répartition du CA, trésorerie et impayés, occupation et commercial ; objectifs mensuels ; revenus seuls (pas de module de dépenses) ; rapport PDF, envoi mensuel par e-mail et export Excel.
+
+- **CA HT = factures émises**, à leur date, hors factures annulées, moins les avoirs partiels à la date de l'avoir. Les mémoires de règlement ne sont pas du CA : leur total est affiché à part. L'état de facturation, lui, liste les factures sans déduire les avoirs partiels : les deux totaux peuvent différer de ce montant.
+- **Classement des lignes figé à l'émission** (`facture_lignes.activite`, `formule_id`) : renommer une formule ne change pas l'historique. La migration classe les lignes existantes d'après leur désignation et leur contrat. Un avoir partiel diminue l'activité de la première ligne de sa facture, pour que la répartition retombe toujours sur le CA.
+- **Comparaison à la même date** l'an dernier : un mois en cours n'est pas comparé à un mois complet.
+- **Revenu récurrent** : prix mensuel HT des contrats en cours et services mensuels, par client. Un contrat non renouvelé à sa fin est un départ, un retour compte comme un nouveau client. Un contrat sans prix négocié suit le prix actuel de sa formule : changer ce prix modifie aussi les mois passés.
+- **Taux de renouvellement** : renouvelés ÷ contrats arrivés à leur fin sur 12 mois (résiliés et expirés compris, avenants exclus).
+- **Impayés à une date passée** : reconstitués en ignorant les règlements et avoirs postérieurs ; une pièce annulée depuis n'y figure plus.
+- **Encaissements attendus** : à l'échéance, sans supposer de renouvellement (prudent) ; les retards sont à part. La **projection de CA**, elle, suppose les contrats renouvelés : réalisé + revenu récurrent + moyenne des autres ventes, pour chaque mois restant.
+- **Occupation des salles** : demi-journées réservées ÷ demi-journées du lundi au samedi (aucun jour de fermeture n'est réglé dans l'application).
+- **Mêmes données partout** : la page, le PDF et l'Excel lisent `RapportDirection` ; la page ne calcule que l'onglet affiché.
+- **Envoi mensuel** désactivé par défaut. Un seul message pour tous les destinataires ; un envoi manqué est rattrapé jusqu'au 7 du mois ; journal dans `rapports_envois` (adresses chiffrées).
+- **Couleurs des séries** fixes et contrôlées pour le daltonisme, indépendantes de la charte ; chaque graphique a son tableau de valeurs.

@@ -261,13 +261,14 @@ class Prospects
     }
 
     /**
-     * Statistiques de conversion par source sur une période (prospects créés depuis).
+     * Statistiques de conversion par source sur une période (prospects reçus depuis, jusqu'à).
      *
      * @return array{sources: list<array{source: string, total: int, gagnes: int, perdus: int, taux: int|null}>, total: int, gagnes: int, perdus: int, taux: int|null, delai_jours: int|null, visites: int, absents: int}
      */
-    public function statistiques(CarbonImmutable $depuis): array
+    public function statistiques(CarbonImmutable $depuis, ?CarbonImmutable $jusqua = null): array
     {
-        $lignes = Prospect::query()->where('created_at', '>=', $depuis)
+        $jusqua ??= CarbonImmutable::now()->addYears(10);
+        $lignes = Prospect::query()->whereBetween('created_at', [$depuis, $jusqua])
             ->selectRaw("source, count(*) as total, sum(etape = 'gagne') as gagnes, sum(etape = 'perdu') as perdus")
             ->groupBy('source')->toBase()->get();
         $taux = fn (int $g, int $p) => $g + $p > 0 ? (int) round($g * 100 / ($g + $p)) : null;
@@ -277,9 +278,9 @@ class Prospects
         ])->sortByDesc('total')->values()->all();
         $g = array_sum(array_column($sources, 'gagnes'));
         $p = array_sum(array_column($sources, 'perdus'));
-        $delais = Prospect::query()->where('created_at', '>=', $depuis)->whereNotNull('gagne_le')->get(['created_at', 'gagne_le'])
+        $delais = Prospect::query()->whereBetween('created_at', [$depuis, $jusqua])->whereNotNull('gagne_le')->get(['created_at', 'gagne_le'])
             ->map(fn (Prospect $x) => (int) $x->created_at->diffInDays($x->gagne_le));
-        $visites = Visite::query()->where('debut', '>=', $depuis)->whereIn('statut', ['faite', 'absent'])->selectRaw("count(*) as n, sum(statut = 'absent') as absents")->toBase()->first();
+        $visites = Visite::query()->whereBetween('debut', [$depuis, $jusqua])->whereIn('statut', ['faite', 'absent'])->selectRaw("count(*) as n, sum(statut = 'absent') as absents")->toBase()->first();
 
         return [
             'sources' => $sources,

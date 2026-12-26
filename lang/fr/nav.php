@@ -10,6 +10,7 @@ return [
         'administration' => 'Administration',
     ],
     'dashboard' => 'Tableau de bord',
+    'direction.index' => 'Direction',
     'prospects.index' => 'Prospects',
     'clients.index' => 'Clients',
     'contrats.index' => 'Contrats',

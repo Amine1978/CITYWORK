@@ -2,6 +2,7 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\CourrierFichierController;
+use App\Http\Controllers\DirectionController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DossierPieceController;
 use App\Http\Controllers\ElFatooraController;
@@ -28,6 +29,7 @@ use App\Livewire\Demandes\DemandeIndex;
 use App\Livewire\Demandes\DemandeShow;
 use App\Livewire\Devis\DevisIndex;
 use App\Livewire\Devis\DevisShow;
+use App\Livewire\Direction\DirectionIndex;
 use App\Livewire\Dossiers\DossierIndex;
 use App\Livewire\Factures\AvisEcheanceIndex;
 use App\Livewire\Factures\ElFatooraIndex;
@@ -120,6 +122,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/tableau-de-bord', Dashboard::class)
             ->middleware('permission:'.Permission::TableauDeBordVoir->value)
             ->name('dashboard');
+
+        // Tableau de bord de direction, rapport PDF et export Excel.
+        Route::middleware('permission:'.Permission::DirectionVoir->value)->group(function () {
+            Route::get('/direction', DirectionIndex::class)->name('direction.index');
+            Route::get('/direction/rapport.pdf', [DirectionController::class, 'pdf'])->middleware('throttle:20,1')->name('direction.pdf');
+            Route::get('/direction/export.xlsx', [DirectionController::class, 'excel'])->middleware('throttle:20,1')->name('direction.excel');
+        });
 
         // Demandes et incidents des clients.
         Route::middleware('permission:'.Permission::DemandesGerer->value)->group(function () {

@@ -41,6 +41,14 @@ Schedule::command('citywork:visites')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Rapport de direction du mois écoulé : le 1er du mois (rattrapé jusqu'au 7 en cas d'arrêt).
+Schedule::command('citywork:rapport-direction')
+    ->dailyAt((string) config('citywork.direction.heure', '08:00'))
+    ->timezone('Africa/Tunis')
+    ->when(fn () => (bool) config('citywork.direction.rapport_actif'))
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Registre des visiteurs : clôture de la veille (non venus, départs non pointés), anonymisation.
 Schedule::command('citywork:visiteurs')
     ->dailyAt('00:30')

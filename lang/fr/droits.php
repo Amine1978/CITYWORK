@@ -35,6 +35,8 @@ return [
     ],
     'permissions' => [
         'tableau-de-bord.voir' => ['label' => 'Tableau de bord', 'description' => 'Indicateurs, graphiques et factures à régler.'],
+        'direction.voir' => ['label' => 'Tableau de bord de direction', 'description' => 'Chiffre d’affaires, revenu récurrent, trésorerie, occupation et objectifs ; rapport PDF, export Excel et envoi par e-mail.'],
+        'objectifs.gerer' => ['label' => 'Fixer les objectifs', 'description' => 'Saisir les objectifs mensuels de chiffre d’affaires, d’occupation et de nouveaux clients.'],
         'clients.voir' => ['label' => 'Consulter les clients', 'description' => 'Liste et fiches clients, courrier et pièces du client.'],
         'clients.gerer' => ['label' => 'Créer et modifier les clients', 'description' => 'Nouveau client, coordonnées, compte comptable.'],
         'clients.supprimer' => ['label' => 'Supprimer un client', 'description' => 'Seulement sans facture ni devis ; courrier et réservations supprimés avec lui.'],
