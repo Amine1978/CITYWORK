@@ -59,7 +59,7 @@ final class Depenses
             if ($echeance->lessThan($donnees['date'])) {
                 throw new DomainException(__('depenses.errors.due_before'));
             }
-            $attributs = ['echeance' => $echeance, 'total_ht' => $m->ht, 'tva' => $m->tva, 'timbre' => $m->timbre, 'net' => $m->net(),
+            $attributs = ['echeance' => $echeance, 'total_ht' => $m->ht, 'tva' => $m->tva, 'lignes_tva' => $m->ventilation(), 'timbre' => $m->timbre, 'net' => $m->net(),
                 'cout' => $m->cout($donnees['tva_deductible'])] + $donnees;
 
             if ($depense === null) {
@@ -252,7 +252,7 @@ final class Depenses
                     Depense::query()->create([
                         'fournisseur_id' => $r->fournisseur_id, 'categorie_id' => $r->categorie_id, 'recurrente_id' => $r->id, 'periode' => $m,
                         'libelle' => Str::limit($r->libelle, 140, '').' – '.Fmt::mois($m), 'date' => $date, 'echeance' => $date->addDays($r->echeance_jours),
-                        'total_ht' => $r->total_ht, 'tva' => $r->tva, 'timbre' => $r->timbre, 'net' => $montants->net(),
+                        'total_ht' => $r->total_ht, 'tva' => $r->tva, 'lignes_tva' => $montants->ventilation(), 'timbre' => $r->timbre, 'net' => $montants->net(),
                         'tva_deductible' => $r->tva_deductible, 'cout' => $montants->cout($r->tva_deductible), 'statut' => StatutDepense::Brouillon,
                     ]);
                     $r->prochain_mois = $r->apres($m);

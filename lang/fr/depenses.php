@@ -57,6 +57,8 @@ return [
         'tva_deductible' => 'TVA déductible',
     ],
     'form' => [
+        'saisie' => 'Montant saisi', 'ajouter_ligne' => 'Ajouter un taux de TVA', 'retirer' => 'Retirer', 'retirer_ligne' => 'Retirer la ligne :n',
+        'sur_ht' => 'sur :ht HT', 'tva_par_taux' => 'TVA par taux',
         'base_ttc' => 'Total payé (TTC)', 'base_ht' => 'Montant HT',
         'taux_libre' => 'Autre (TVA saisie)', 'taux_zero' => 'Sans TVA',
         'timbre' => 'Droit de timbre sur la facture',
@@ -140,6 +142,7 @@ return [
         'empty_title' => 'Aucun mouvement d’espèces', 'empty_text' => 'Règlements, dépenses et mouvements en espèces apparaissent ici.',
     ],
     'errors' => [
+        'vat_required' => 'Saisissez la TVA de cette ligne.',
         'zero' => 'Le montant doit être supérieur à zéro.',
         'stamp' => 'Le timbre dépasse le montant saisi.',
         'duplicate' => 'La facture :numero de ce fournisseur est déjà enregistrée (:date).',

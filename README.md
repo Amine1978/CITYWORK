@@ -82,7 +82,7 @@ Pour les tests sous Sail, créez la base `citywork_test` dans le conteneur MySQL
 ## Dépenses et fournisseurs
 
 - **Accès** : menu Dépenses, droits « voir » (`depenses.voir`) et « gérer » (`depenses.gerer`), donnés à l'administrateur et au comptable.
-- **Dépense** : fournisseur (facultatif), catégorie, HT ou total payé, TVA, échéance, justificatifs (photo ou PDF, stockage privé). Paiement total ou partiel ; un petit achat se saisit déjà payé.
+- **Dépense** : fournisseur (facultatif), catégorie, HT ou total payé, un ou plusieurs taux de TVA, échéance, justificatifs (photo ou PDF, stockage privé). Paiement total ou partiel ; un petit achat se saisit déjà payé.
 - **Récurrentes** : loyer, internet, salaires… préparés chaque nuit (`citywork:depenses`), à confirmer ou corriger.
 - **Budgets** mensuels par catégorie, avec alerte de dépassement.
 - **Retenues à la source** : retenues au paiement, suivies jusqu'au reversement, attestation PDF (le certificat officiel se fait sur TEJ).

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\MoneyCast;
 use App\Enums\StatutDepense;
+use App\Services\Depenses\MontantsDepense;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +28,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property CarbonImmutable $echeance
  * @property Money $total_ht
  * @property Money $tva
+ * @property list<array{taux: int|null, ht: int, tva: int}>|null $lignes_tva Ventilation par taux (millimes).
  * @property Money $timbre
  * @property Money $net
  * @property bool $tva_deductible
@@ -41,14 +43,14 @@ class Depense extends Model
     use LogsActivity;
 
     protected $fillable = ['fournisseur_id', 'categorie_id', 'recurrente_id', 'periode', 'libelle', 'numero_piece', 'date', 'echeance',
-        'total_ht', 'tva', 'timbre', 'net', 'tva_deductible', 'cout', 'montant_regle', 'statut', 'note', 'cree_par'];
+        'total_ht', 'tva', 'lignes_tva', 'timbre', 'net', 'tva_deductible', 'cout', 'montant_regle', 'statut', 'note', 'cree_par'];
 
     protected $attributes = ['tva' => 0, 'timbre' => 0, 'montant_regle' => 0, 'tva_deductible' => true, 'statut' => 'a_payer'];
 
     protected function casts(): array
     {
         return [
-            'date' => 'immutable_date', 'echeance' => 'immutable_date', 'statut' => StatutDepense::class, 'tva_deductible' => 'boolean',
+            'date' => 'immutable_date', 'echeance' => 'immutable_date', 'statut' => StatutDepense::class, 'tva_deductible' => 'boolean', 'lignes_tva' => 'array',
             'total_ht' => MoneyCast::class, 'tva' => MoneyCast::class, 'timbre' => MoneyCast::class, 'net' => MoneyCast::class,
             'cout' => MoneyCast::class, 'montant_regle' => MoneyCast::class,
         ];
@@ -63,6 +65,23 @@ class Depense extends Model
     public function tiers(): string
     {
         return $this->fournisseur->nom ?? $this->libelle;
+    }
+
+    /**
+     * TVA par taux ; taux null : TVA saisie.
+     *
+     * @return list<array{taux: int|null, ht: Money, tva: Money}>
+     */
+    public function ventilation(): array
+    {
+        $lignes = $this->lignes_tva ?: (new MontantsDepense($this->total_ht, $this->tva, $this->timbre))->ventilation();
+
+        return array_map(fn (array $l) => ['taux' => $l['taux'], 'ht' => Money::ofMillimes($l['ht']), 'tva' => Money::ofMillimes($l['tva'])], $lignes);
+    }
+
+    public static function libelleTaux(?int $taux): string
+    {
+        return $taux === null ? __('depenses.form.taux_libre') : ($taux === 0 ? __('depenses.form.taux_zero') : rtrim(rtrim(number_format($taux / 100, 2, ',', ''), '0'), ',').' %');
     }
 
     public function reste(): Money

@@ -4,6 +4,7 @@ use App\Enums\ModeReglement;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Enums\StatutDepense;
+use App\Exports\DepensesExport;
 use App\Livewire\Depenses\BudgetsIndex;
 use App\Livewire\Depenses\DepenseIndex;
 use App\Livewire\Depenses\DepenseShow;
@@ -95,7 +96,7 @@ it('enregistre un petit achat en espèces en une seule étape, avec son justific
     Livewire::test(FormulaireDepense::class)
         ->dispatch('depense-nouvelle')->assertSet('ouvert', true)
         ->set('categorie_id', (string) DepenseCategorie::query()->where('nom', 'Fournitures et consommables')->value('id'))
-        ->set('libelle', 'Café')->set('montant', '23,800')->set('payee', true)
+        ->set('libelle', 'Café')->set('lignes.0.montant', '23,800')->set('payee', true)
         ->set('fichiers', [UploadedFile::fake()->image('ticket.jpg')])
         ->call('enregistrer')->assertHasNoErrors()->assertSet('ouvert', false);
 
@@ -113,7 +114,7 @@ it('enregistre un petit achat en espèces en une seule étape, avec son justific
 
 it('refuse un justificatif d’un autre format et une date de paiement à venir', function () {
     Livewire::test(FormulaireDepense::class)->dispatch('depense-nouvelle')
-        ->set('categorie_id', (string) $this->loyer->id)->set('libelle', 'X')->set('montant', '10')->set('payee', true)->set('date', '2027-03-11')
+        ->set('categorie_id', (string) $this->loyer->id)->set('libelle', 'X')->set('lignes.0.montant', '10')->set('payee', true)->set('date', '2027-03-11')
         ->set('fichiers', [UploadedFile::fake()->create('script.html', 1)])
         ->call('enregistrer')->assertHasErrors(['date', 'fichiers.0']);
     expect(Depense::query()->count())->toBe(0);
@@ -219,4 +220,38 @@ it('exporte les dépenses et les filtre', function () {
     Livewire::test(DepenseIndex::class)->set('mois', '2027-02')->assertSee('Ancien loyer')->assertDontSee('F-1')
         ->set('mois', '')->set('search', 'F-1')->assertDontSee('Ancien loyer')->set('etat', 'retard')->assertSee('F-1')
         ->call('export')->assertFileDownloaded();
+});
+
+it('accepte plusieurs taux de TVA sur une même facture', function () {
+    // Total payé saisi d'abord, puis second taux : la première ligne passe en HT.
+    $f = Livewire::test(FormulaireDepense::class)->dispatch('depense-nouvelle')
+        ->set('categorie_id', (string) $this->loyer->id)->set('libelle', 'Facture mixte')->set('lignes.0.montant', '119')
+        ->call('ajouterLigne')->assertSet('base', 'ht')->assertSet('lignes.0.montant', '100,000')->assertSet('lignes.1.taux', '1300')
+        ->set('lignes.1.taux', '700')->set('lignes.1.montant', '200')
+        ->call('ajouterLigne')->set('lignes.2.taux', '700')->set('lignes.2.montant', '50,005')
+        ->call('ajouterLigne')->set('lignes.3.taux', 'libre')->set('lignes.3.montant', '10')
+        ->call('enregistrer')->assertHasErrors('lignes.3.tva')
+        ->set('lignes.3.tva', '0,5')->set('avecTimbre', true)
+        ->call('enregistrer')->assertHasNoErrors();
+
+    $d = Depense::query()->sole();
+    // 7 % calculé une seule fois sur 250,005 : 17,500.
+    expect($d->lignes_tva)->toEqual([['taux' => 1900, 'ht' => 100_000, 'tva' => 19_000], ['taux' => 700, 'ht' => 250_005, 'tva' => 17_500], ['taux' => null, 'ht' => 10_000, 'tva' => 500]])
+        ->and($d->total_ht->millimes)->toBe(360_005)->and($d->tva->millimes)->toBe(37_000)
+        ->and($d->net->millimes)->toBe(398_005)->and($d->cout->millimes)->toBe(361_005);
+
+    $f->dispatch('depense-modifier', id: $d->id)->assertCount('lignes', 3)->assertSet('lignes.1.taux', '700')
+        ->call('retirerLigne', 2)->assertCount('lignes', 2)->call('enregistrer')->assertHasNoErrors();
+    expect($d->refresh()->net->millimes)->toBe(387_505)->and($d->ventilation())->toHaveCount(2);
+    Livewire::test(DepenseShow::class, ['depense' => $d])->assertSee('19 %')->assertSee('7 %');
+
+    $feuille = (new DepensesExport(Depense::query()->with(['fournisseur', 'categorie', 'paiements'])->get()))->sheets()[1];
+    expect($feuille->title())->toBe('TVA par taux');
+});
+
+it('garde au millime près la TVA d’un total payé quand on modifie la dépense', function () {
+    $d = $this->service->enregistrer(['fournisseur_id' => null, 'categorie_id' => $this->loyer->id, 'libelle' => 'Ticket', 'numero_piece' => null,
+        'date' => CarbonImmutable::parse('2027-03-01'), 'echeance' => null, 'tva_deductible' => true], MontantsDepense::duTotal(Money::ofMillimes(10_003), 1900, Money::zero()));
+    Livewire::test(FormulaireDepense::class)->dispatch('depense-modifier', id: $d->id)->call('enregistrer')->assertHasNoErrors();
+    expect($d->refresh()->net->millimes)->toBe(10_003);
 });

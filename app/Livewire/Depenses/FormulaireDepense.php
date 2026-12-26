@@ -30,8 +30,10 @@ class FormulaireDepense extends Component
 {
     use Toasts, WithFileUploads;
 
-    /** Taux proposés, en centièmes de % ; « libre » : TVA saisie (plusieurs taux sur la facture). */
+    /** Taux proposés, en centièmes de % ; « libre » : TVA saisie, telle qu'écrite sur la facture. */
     public const TAUX = ['1900', '1300', '700', '0', 'libre'];
+
+    public const LIGNES_MAX = 8;
 
     public bool $ouvert = false;
 
@@ -51,14 +53,17 @@ class FormulaireDepense extends Component
 
     public string $echeance = '';
 
-    /** Montant saisi : « ttc » (total payé, timbre compris) ou « ht ». */
+    /** Montant saisi : « ttc » (total payé, timbre compris ; un seul taux) ou « ht ». */
     public string $base = 'ttc';
 
-    public string $montant = '';
+    public const LIGNE = ['montant' => '', 'taux' => '1900', 'tva' => ''];
 
-    public string $taux = '1900';
-
-    public string $tva = '';
+    /**
+     * Une ligne par taux de TVA de la facture.
+     *
+     * @var array<int, array{montant?: string, taux?: string, tva?: string}>
+     */
+    public array $lignes = [self::LIGNE];
 
     public bool $avecTimbre = false;
 
@@ -106,9 +111,11 @@ class FormulaireDepense extends Component
         $this->date = $d->date->toDateString();
         $this->echeance = $d->echeance->toDateString();
         $this->base = 'ht';
-        $this->montant = $d->total_ht->toInput();
-        $this->taux = self::tauxDe($d->total_ht, $d->tva);
-        $this->tva = $d->tva->toInput();
+        $this->lignes = array_map(fn (array $l) => [
+            'montant' => $l['ht']->toInput(), 'tva' => $l['tva']->toInput(),
+            // Total payé réparti au millime près : la TVA enregistrée est reprise telle quelle.
+            'taux' => $l['taux'] !== null && $l['ht']->percent($l['taux'])->equals($l['tva']) ? (string) $l['taux'] : 'libre',
+        ], $d->ventilation());
         $this->avecTimbre = $d->timbre->isPositive();
         $this->timbre = $this->avecTimbre ? $d->timbre->toInput() : '1';
         $this->tva_deductible = $d->tva_deductible;
@@ -125,13 +132,7 @@ class FormulaireDepense extends Component
     /** Taux qui redonne exactement cette TVA, sinon « libre ». */
     public static function tauxDe(Money $ht, Money $tva): string
     {
-        foreach (self::TAUX as $t) {
-            if ($t !== 'libre' && $ht->percent((int) $t)->equals($tva)) {
-                return $t;
-            }
-        }
-
-        return 'libre';
+        return (string) (MontantsDepense::tauxDe($ht, $tva) ?? 'libre');
     }
 
     /** Le fournisseur propose sa catégorie habituelle. */
@@ -149,37 +150,71 @@ class FormulaireDepense extends Component
         $c = DepenseCategorie::query()->find((int) $this->categorie_id);
         if ($c !== null) {
             $this->tva_deductible = $c->tva_deductible;
-            if ($this->depenseId === null) {
-                $this->taux = $c->tva_deductible ? '1900' : '0';
+            if ($this->depenseId === null && count($this->lignes) === 1) {
+                $this->lignes[0]['taux'] = $c->tva_deductible ? '1900' : '0';
             }
         }
     }
 
-    public function updatedTaux(): void
+    public function updatedLignes(): void
     {
-        if ($this->taux === 'libre') {
+        if (in_array('libre', array_column($this->lignes, 'taux'), true)) {
             $this->base = 'ht';
+        }
+    }
+
+    public function ajouterLigne(): void
+    {
+        if (count($this->lignes) >= self::LIGNES_MAX) {
+            return;
+        }
+        // Avec plusieurs taux, la saisie se fait en HT : le total déjà saisi est converti.
+        if ($this->base === 'ttc') {
+            $m = $this->montants();
+            $this->base = 'ht';
+            if ($m !== null) {
+                $this->lignes[0]['montant'] = $m->ht->toInput();
+            }
+        }
+        $pris = array_column($this->lignes, 'taux');
+        $libre = array_values(array_diff(['1900', '1300', '700', '0'], $pris))[0] ?? '1900';
+        $this->lignes[] = ['taux' => $libre] + self::LIGNE;
+    }
+
+    public function retirerLigne(int $i): void
+    {
+        if (count($this->lignes) > 1 && isset($this->lignes[$i])) {
+            unset($this->lignes[$i]);
+            $this->lignes = array_values($this->lignes);
+            $this->resetErrorBag();
         }
     }
 
     /** Montants d'après la saisie, ou null tant qu'elle est incomplète. */
     public function montants(): ?MontantsDepense
     {
-        $montant = Money::tryParse($this->montant);
         $timbre = $this->avecTimbre ? Money::tryParse($this->timbre) : Money::zero();
-        if ($montant === null || $timbre === null || ! in_array($this->taux, self::TAUX, true)) {
+        if ($timbre === null || $this->lignes === []) {
             return null;
         }
-        if ($this->taux === 'libre') {
-            $tva = Money::tryParse($this->tva === '' ? '0' : $this->tva);
-
-            return $tva === null ? null : new MontantsDepense($montant, $tva, $timbre);
+        $saisie = [];
+        foreach ($this->lignes as $l) {
+            $montant = Money::tryParse($l['montant'] ?? '');
+            $taux = $l['taux'] ?? '';
+            if ($montant === null || ! in_array($taux, self::TAUX, true)) {
+                return null;
+            }
+            $tva = $taux === 'libre' ? Money::tryParse(($l['tva'] ?? '') === '' ? '0' : $l['tva']) : Money::zero();
+            if ($tva === null) {
+                return null;
+            }
+            $saisie[] = ['ht' => $montant, 'taux' => $taux === 'libre' ? null : (int) $taux, 'tva' => $tva];
         }
-        if ($this->base === 'ht') {
-            return MontantsDepense::duHt($montant, (int) $this->taux, $timbre);
+        if ($this->base === 'ttc' && count($saisie) === 1 && $saisie[0]['taux'] !== null) {
+            return $timbre->greaterThan($saisie[0]['ht']) ? null : MontantsDepense::duTotal($saisie[0]['ht'], $saisie[0]['taux'], $timbre);
         }
 
-        return $timbre->greaterThan($montant) ? null : MontantsDepense::duTotal($montant, (int) $this->taux, $timbre);
+        return MontantsDepense::parTaux($saisie, $timbre);
     }
 
     public function enregistrer(Depenses $depenses): void
@@ -195,20 +230,22 @@ class FormulaireDepense extends Component
             'date' => ['required', 'date_format:Y-m-d', ...($payee ? ['before_or_equal:today'] : [])],
             'echeance' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date'],
             'base' => ['required', 'in:ttc,ht'],
-            'montant' => ['required', new MoneyAmount(1, 1_000_000_000_000)],
-            'taux' => ['required', Rule::in(self::TAUX)],
-            'tva' => [$this->taux === 'libre' ? 'required' : 'nullable', new MoneyAmount(0, 1_000_000_000_000)],
+            'lignes' => ['required', 'array', 'min:1', 'max:'.self::LIGNES_MAX],
+            'lignes.*.montant' => ['required', new MoneyAmount(1, 1_000_000_000_000)],
+            'lignes.*.taux' => ['required', Rule::in(self::TAUX)],
+            'lignes.*.tva' => ['nullable', 'required_if:lignes.*.taux,libre', new MoneyAmount(0, 1_000_000_000_000)],
             'timbre' => [$this->avecTimbre ? 'required' : 'nullable', new MoneyAmount(0, 100_000)],
             'note' => ['nullable', 'string', 'max:500'],
             'mode' => ['required', Rule::in(array_map(fn (ModeReglement $m) => $m->value, self::modesDirects()))],
             'numero' => [$payee && $mode?->exigeNumero() ? 'required' : 'nullable', 'string', 'max:30'],
             'fichiers' => ['array', 'max:10'],
             'fichiers.*' => ['file', 'max:'.Depenses::TAILLE_MAX_KO, 'extensions:'.implode(',', Depenses::TYPES_FICHIERS)],
-        ], ['date.before_or_equal' => __('factures.errors.date_future'), 'fichiers.*.extensions' => __('dossiers.errors.format')], __('depenses.fields') + ['fichiers.*' => __('depenses.fields.fichiers')]);
+        ], ['date.before_or_equal' => __('factures.errors.date_future'), 'lignes.*.tva.required_if' => __('depenses.errors.vat_required'), 'fichiers.*.extensions' => __('dossiers.errors.format')], __('depenses.fields') + ['fichiers.*' => __('depenses.fields.fichiers'), 'lignes.*.montant' => __('depenses.fields.montant'),
+            'lignes.*.taux' => __('depenses.fields.taux'), 'lignes.*.tva' => __('depenses.fields.tva')]);
 
         $m = $this->montants();
         if ($m === null) {
-            $this->addError('montant', __('depenses.errors.stamp'));
+            $this->addError('lignes', __('depenses.errors.stamp'));
 
             return;
         }
@@ -229,7 +266,7 @@ class FormulaireDepense extends Component
                 return $depense;
             });
         } catch (DomainException $e) {
-            $this->addError('montant', $e->getMessage());
+            $this->addError('lignes', $e->getMessage());
 
             return;
         }

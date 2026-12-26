@@ -11,7 +11,7 @@ use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 /**
- * Dépenses (.xlsx) : feuilles « Dépenses » et « Paiements ».
+ * Dépenses (.xlsx) : feuilles « Dépenses », « TVA par taux » et « Paiements ».
  */
 final class DepensesExport implements Export, WithMultipleSheets
 {
@@ -39,6 +39,15 @@ final class DepensesExport implements Export, WithMultipleSheets
                 __('exports.total'), null, null, null, null, null, null, null,
                 $somme(fn (Depense $d) => $d->total_ht->millimes), $somme(fn (Depense $d) => $d->tva->millimes), $somme(fn (Depense $d) => $d->timbre->millimes),
                 $somme(fn (Depense $d) => $d->net->millimes), null, null, $somme(fn (Depense $d) => $d->montant_regle->millimes), $somme(fn (Depense $d) => $d->reste()->millimes),
+            ]),
+            new TableauFeuille(__('depenses.form.tva_par_taux'), [
+                [$t('piece'), 'texte'], [$t('date'), 'date'], [$t('fournisseur_id'), 'texte'], [$t('libelle'), 'texte'], [$t('taux'), 'texte'],
+                [$t('total_ht'), 'montant'], [$t('tva'), 'montant'], [$t('tva_deductible'), 'montant'],
+            ], $this->depenses->flatMap(fn (Depense $d) => array_map(fn (array $l) => [
+                $d->piece(), $d->date, $d->fournisseur?->nom, $d->libelle, Depense::libelleTaux($l['taux']), $l['ht'], $l['tva'], $d->tva_deductible ? $l['tva'] : Money::zero(),
+            ], $d->ventilation()))->values()->all(), [
+                __('exports.total'), null, null, null, null, $somme(fn (Depense $d) => $d->total_ht->millimes), $somme(fn (Depense $d) => $d->tva->millimes),
+                $somme(fn (Depense $d) => $d->tva_deductible ? $d->tva->millimes : 0),
             ]),
             new TableauFeuille(__('depenses.payments'), [
                 [$t('date'), 'date'], [$t('piece'), 'texte'], [$t('fournisseur_id'), 'texte'], [$t('libelle'), 'texte'], [$t('mode'), 'texte'], [$t('detail'), 'texte'],

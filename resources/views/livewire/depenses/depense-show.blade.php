@@ -99,6 +99,11 @@
                     'categorie_id' => $d->categorie->nom.' ('.$d->categorie->compte.')', 'compte_comptable' => $d->fournisseur?->compte_comptable, 'note' => $d->note,
                 ]) as $cle => $valeur)
                     <div class="flex justify-between gap-4 py-2.5"><dt class="text-ink-muted dark:text-slate-400">{{ __('depenses.fields.'.$cle) }}</dt><dd class="text-right font-medium tabular text-ink dark:text-slate-200">{{ $valeur }}</dd></div>
+                    @if ($cle === 'tva' && count($d->ventilation()) > 1)
+                        @foreach ($d->ventilation() as $l)
+                            <div class="flex justify-between gap-4 py-2 pl-4 text-xs"><dt class="text-ink-muted dark:text-slate-400">{{ \App\Models\Depense::libelleTaux($l['taux']) }} · {{ __('depenses.form.sur_ht', ['ht' => $l['ht']->format(false)]) }}</dt><dd class="text-right tabular text-ink-muted dark:text-slate-400">{{ $l['tva']->format() }}</dd></div>
+                        @endforeach
+                    @endif
                 @endforeach
             </dl>
         </x-ui.card>
