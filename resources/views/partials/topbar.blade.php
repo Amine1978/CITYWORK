@@ -2,19 +2,19 @@
 
 <header class="no-print sticky top-0 z-30 border-b border-slate-200/70 bg-canvas/85 backdrop-blur-md dark:border-white/6 dark:bg-[#0d1a1d]/85">
     <div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <button type="button" class="rounded-lg p-2 text-ink-muted hover:bg-slate-200/60 lg:hidden dark:text-slate-300 dark:hover:bg-white/8" x-on:click="$store.sidebar.mobileOpen = true">
+        <button type="button" class="shrink-0 rounded-lg p-2 text-ink-muted hover:bg-slate-200/60 lg:hidden dark:text-slate-300 dark:hover:bg-white/8" x-on:click="$store.sidebar.mobileOpen = true">
             <span class="sr-only">{{ __('ui.open_menu') }}</span><x-heroicon-o-bars-3 class="size-6" aria-hidden="true" />
         </button>
 
         {{-- Recherche globale : ouvre la palette de commandes --}}
         <button type="button" x-on:click="$dispatch('open-command-palette')"
-            class="group flex h-10 w-full max-w-md items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 text-left text-sm text-slate-400 shadow-xs transition duration-150 hover:border-primary-300 dark:border-white/10 dark:bg-white/4 dark:hover:border-primary-400/40">
+            class="group flex h-10 w-full max-w-md min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 text-left text-sm text-slate-400 shadow-xs transition duration-150 hover:border-primary-300 dark:border-white/10 dark:bg-white/4 dark:hover:border-primary-400/40">
             <x-heroicon-o-magnifying-glass class="size-4.5 shrink-0 text-slate-400 group-hover:text-primary-600" aria-hidden="true" />
-            <span class="flex-1 truncate">{{ __('ui.search_placeholder') }}</span>
+            <span class="min-w-0 flex-1 truncate">{{ __('ui.search_placeholder') }}</span>
             <kbd class="hidden rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans text-[0.7rem] font-semibold text-slate-500 sm:inline dark:border-white/10 dark:bg-white/5 dark:text-slate-400">Ctrl K</kbd>
         </button>
 
-        <div class="ml-auto flex items-center gap-1.5">
+        <div class="ml-auto flex shrink-0 items-center gap-1.5">
             {{-- Thème --}}
             <button type="button" x-on:click="$store.theme.cycle()" class="rounded-xl p-2 text-ink-muted transition hover:bg-slate-200/60 hover:text-ink dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white"
                 :aria-label="{ system: @js(__('ui.theme.system')), light: @js(__('ui.theme.light')), dark: @js(__('ui.theme.dark')) }[$store.theme.mode]"

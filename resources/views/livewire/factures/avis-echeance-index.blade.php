@@ -90,7 +90,7 @@
                             <x-ui.badge color="warning" dot>{{ __('avis.states.a_envoyer') }}</x-ui.badge>
                         @endif
                         @if ($piece)
-                            <a href="{{ route('factures.show', $piece->id) }}" wire:navigate :title="__('avis.billed_by', ['numero' => $piece->numero])">
+                            <a href="{{ route('factures.show', $piece->id) }}" wire:navigate title="{{ __('avis.billed_by', ['numero' => $piece->numero]) }}">
                                 <x-ui.badge :color="$piece->estMemoire() ? 'info' : 'primary'">{{ $piece->numero }}</x-ui.badge>
                             </a>
                         @endif

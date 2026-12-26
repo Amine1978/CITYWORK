@@ -13,9 +13,9 @@
         </div>
     </section>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Indicateurs --}}
-        <div class="grid content-start gap-4 sm:grid-cols-2 lg:col-span-2">
+        <div class="grid grid-cols-1 content-start gap-4 sm:grid-cols-2 lg:col-span-2">
             <x-ui.stat :label="__('dashboard.kpi.clients')" :value="$kpi['clients']" icon="users" tone="primary"
                 :hint="__('dashboard.kpi.clients_hint')" :href="auth()->user()->can('viewAny', \App\Models\Client::class) ? route('clients.index', ['etat' => 'en_cours']) : null" />
             <x-ui.stat :label="__('dashboard.kpi.occupancy')" :value="$kpi['occupation'] === null ? '—' : $kpi['occupation'].' %'" icon="building-office-2" tone="success" :trend="$graphes['occupation'] ? array_slice($graphes['occupation']['taux'], -6) : []"
@@ -87,7 +87,7 @@
                                         <span class="text-ink dark:text-slate-200"> · {{ $f->client->raison_sociale }}</span>
                                         <p class="text-xs text-ink-muted dark:text-slate-400">{{ __('factures.due_on', ['date' => \App\Support\Fmt::date($f->echeance)]) }}</p>
                                     </div>
-                                    <div class="flex items-center gap-3">
+                                    <div class="flex flex-wrap items-center gap-3">
                                         <x-ui.badge :color="$f->statutColor()" dot>{{ $f->estEnRetard() ? $f->statutLabel() : $f->statut->label() }}</x-ui.badge>
                                         <span class="w-28 text-right font-semibold tabular">@money($f->reste())</span>
                                         @can('pay', $f)

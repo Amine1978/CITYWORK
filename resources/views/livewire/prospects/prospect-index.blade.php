@@ -49,7 +49,7 @@
 
     @if ($vue === 'tableau')
         {{-- Colonnes par étape : glisser une carte d'une colonne à l'autre, ou utiliser « Déplacer vers ». --}}
-        <div class="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6"
+        <div class="relative -mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6"
             x-data="{
                 glisse: null,
                 deposer(evt, etape) {
