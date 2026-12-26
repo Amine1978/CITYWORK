@@ -1005,3 +1005,11 @@ Choix validés : factures fournisseurs avec échéance et paiements partiels ; d
 - **Débits du relevé** : importés à côté des crédits (`releve_lignes.sens`), dont les règles ne changent pas. Seul un chèque ou une traite de même numéro et même montant est rapproché d'office ; tout le reste est une proposition à valider. Un relevé importé avant ce module n'a pas de débits.
 - **Caisse** : le solde se calcule depuis le dernier comptage (compté en fin de journée), l'écart étant affiché. Il part de zéro sans comptage.
 - **Résultat de direction** : CA HT − dépenses confirmées, à leur date de facture. Investissements à part ; ni amortissement, ni impôt, ni reversement de TVA. C'est un indicateur de gestion, pas un résultat comptable.
+
+## Préparation de la mise en production (26/12/2026)
+
+- **Paiement simulé refusé en production** : la page fictive solderait de vraies factures sans encaissement. Le paiement en ligne reste inactif tant qu'un vrai prestataire n'est pas configuré.
+- **El Fatoora désactivé** dans le `.env` de production jusqu'à l'ouverture du compte TTN : en simulation, les factures réelles porteraient une référence fictive.
+- **Sauvegarde du serveur** : exclut les ZIP de l'application, qui sont déjà des sauvegardes et feraient grossir chaque archive.
+- **Envois de fichiers** : 64 Mo par requête (Nginx et PHP), car plusieurs justificatifs peuvent partir ensemble.
+- **Diagnostic** : signale les services simulés et contrôle l'extension `curl`.

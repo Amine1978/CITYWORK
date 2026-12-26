@@ -108,14 +108,14 @@ class PaiementController extends Controller
     /** Page de paiement fictive (prestataire « simulation » seulement). */
     public function simulation(PaiementEnLigne $paiement): View
     {
-        abort_unless($paiement->prestataire === 'simulation' && $paiement->estEnAttente(), 404);
+        abort_unless(! app()->isProduction() && $paiement->prestataire === 'simulation' && $paiement->estEnAttente(), 404);
 
         return view('paiements.simulation', ['paiement' => $paiement, 'centre' => Centre::current()]);
     }
 
     public function simuler(Request $request, PaiementEnLigne $paiement): RedirectResponse
     {
-        abort_unless($paiement->prestataire === 'simulation' && $paiement->estEnAttente(), 404);
+        abort_unless(! app()->isProduction() && $paiement->prestataire === 'simulation' && $paiement->estEnAttente(), 404);
         Cache::put(Simulation::cle($paiement), $request->input('issue') === 'paye' ? 'paye' : 'echoue', now()->addHour());
 
         return redirect()->route('paiement.retour', $paiement);

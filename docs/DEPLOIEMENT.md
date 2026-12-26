@@ -33,6 +33,10 @@ Cible : un VPS **Ubuntu 24.04 LTS** (2 vCPU, 2 à 4 Go de RAM, 40 Go de disque s
 2. **Le domaine** : créez un enregistrement DNS `A` (par exemple `app.citywork.tn`) qui pointe vers l'adresse IP du VPS. Sans lui, l'installation se fait quand même, mais il n'y aura pas encore de HTTPS.
 3. **La boîte d'envoi** des e-mails, chez l'hébergeur du domaine. Voir « Envoi des e-mails » dans le README.
 
+La base installée est **vide** : aucun client, facture ni compte de démonstration n'est copié du poste de développement.
+
+**Services externes** : sur un serveur neuf, SMS et WhatsApp sont en simulation (rien n'est envoyé), El Fatoora est désactivé et le paiement en ligne simulé est refusé. Chacun s'active dans `shared/.env` avec les accès du prestataire, puis `deployer.sh --recharger`.
+
 ## 2. Installation (une fois)
 
 Depuis le poste de développement (Git Bash, à la racine du projet) :
@@ -128,7 +132,7 @@ Il faut alors une clé de déploiement en lecture seule pour l'utilisateur `city
 
 Chaque nuit à 02:30, `sauvegarder.sh` écrit `/var/backups/citywork/citywork-AAAAMMJJ-HHMM.tar.gz`, qui contient :
 - `base.sql.gz`, la base ;
-- `storage.tar`, les signatures, les contrats signés, le logo et les relevés importés ;
+- `storage.tar`, les signatures, les contrats signés, le logo, les justificatifs et les relevés importés (sans les ZIP de Paramètres → Sauvegardes) ;
 - `env`, la configuration, avec APP_KEY.
 
 Les archives de plus de 14 jours sont supprimées. Le journal est dans `shared/storage/logs/sauvegardes.log`.
@@ -182,7 +186,8 @@ Le diagnostic contrôle :
 - le planificateur, qui doit s'être exécuté il y a moins de 5 minutes ;
 - les e-mails ;
 - l'écriture dans le stockage ;
-- l'âge de la dernière sauvegarde.
+- l'âge de la dernière sauvegarde ;
+- les services encore en simulation (paiement en ligne, El Fatoora, SMS, WhatsApp).
 
 Un service gratuit de supervision (UptimeRobot ou équivalent) qui appelle `/up` toutes les 5 minutes prévient en cas de panne.
 

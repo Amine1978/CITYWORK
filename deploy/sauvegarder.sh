@@ -24,7 +24,8 @@ echo "[$(date '+%F %T')] Sauvegarde $horodatage"
 mysqldump --defaults-file="$HOME/.my.cnf" --single-transaction --quick --routines --no-tablespaces \
     --default-character-set=utf8mb4 citywork | gzip -9 > "$travail/base.sql.gz"
 gzip -t "$travail/base.sql.gz"
-tar -cf "$travail/storage.tar" -C "$APP_DIR/shared/storage" app
+# Sans les archives ZIP de l'application (déjà des sauvegardes) ni les envois temporaires.
+tar -cf "$travail/storage.tar" --exclude='app/private/sauvegardes' --exclude='livewire-tmp' -C "$APP_DIR/shared/storage" app
 cp "$APP_DIR/shared/.env" "$travail/env"
 [[ -f "$APP_DIR/current/REVISION" ]] && cp "$APP_DIR/current/REVISION" "$travail/REVISION"
 basename "$(readlink -f "$APP_DIR/current")" > "$travail/VERSION"

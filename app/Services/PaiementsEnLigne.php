@@ -45,7 +45,13 @@ class PaiementsEnLigne
 
     public function actif(): bool
     {
-        return (bool) config('citywork.paiement.actif');
+        return (bool) config('citywork.paiement.actif') && ! $this->simulationInterdite();
+    }
+
+    /** En production, la page de paiement fictive solderait de vraies factures sans encaissement. */
+    public function simulationInterdite(): bool
+    {
+        return app()->isProduction() && $this->nomPrestataire() === 'simulation';
     }
 
     public function lienDansEmails(): bool
